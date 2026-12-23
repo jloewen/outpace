@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Driftline stage lab</title>
+<style>body{margin:0;background:#1d2233;color:#fff;font:14px ui-monospace,monospace}canvas{position:fixed;left:-9999px}#out{display:grid;gap:4px;padding:4px}figure{margin:0;position:relative}img{width:100%;display:block;image-rendering:pixelated}figcaption{position:absolute;left:4px;bottom:4px;background:#000a;padding:1px 6px}</style></head>
+<body><div id="out"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script src="palettes.js"></script><script src="mega.js"></script><script src="world.js"></script><script src="st_core.js"></script>
+<script>for (const f of (new URLSearchParams(location.search).get('f') || '').split(',').filter(Boolean)) document.write('<script src="' + f + '"><\/script>');</script>
+<script src="player.js"></script><script src="view.js"></script><script src="lab.js"></script><script src="audit.js"></script></body></html>

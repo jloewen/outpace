@@ -1,0 +1,59 @@
+// Stage lab: build any stage on its own, check it, ride it, photograph it. Development only.
+const Lab = (() => {
+  const W = World, Q = 46, E = 15; View.reload(); let N0 = W.LIB && {}; for (const k in W.LIB) N0[k] = 0;
+  const find = name => { for (const k in W.LIB) { const e = W.LIB[k].find(e => e.name === name); if (e) return e; } throw Error('no stage called ' + name); };
+  // Build one instance. Returns a stand-alone cell with its lint in .lint
+  function trial(e, seed) {
+    if (typeof e === 'string') e = find(e); const zi = 40 + seed * 5, g = W.zone(zi, (seed * 7) % 50, (seed * 3) % 40 - 20), T = W.tools(W.stream(seed, 3, 5, 9));
+    const c = { i: 0, j: 0, k: 0, z: g, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], lint: [], role: e.role }, K = W.maker(c, g), r = W.stream(seed, 11, 13, 17), id = { ox: 0, oy: 0, oz: 0, sx: 1, sz: 1, swap: false };
+    let s; W.lint = c.lint;
+    if (e.role === 'quad') { const x = T.int(22, 30), z = T.int(22, 30); K.block(-E * 2, -1, -E * 2, 0, 0, z - E, 'top'); K.block(0, -1, -E * 2, x - E, 0, 0, 'top'); c.start = [-6, 0, -6]; s = K.stage(id, { a: [0, Q], b: [0, Q], h: [-14, T.pick([24, 24, 68])] }, r, { edgeA: x - E, edgeB: z - E }); }
+    if (e.role === 'float') s = K.stage(id, { a: [0, Q], b: [0, Q], h: [-14, 24] }, r);
+    if (e.role === 'tower') { K.block(-24, -1, 1, 24, 0, 11, 'top'); K.block(-24, 23, 1, 24, 24, 11, 'top'); K.block(-34, -2, -24, -24, 0, 24, 'top'); K.block(24, 22, -24, 34, 24, 24, 'top'); K.block(-34, 46, -24, -24, 48, 24, 'top'); c.start = [-29, 0, 0]; c.goals = [[29, 24, 0], [-29, 48, 0]]; s = K.stage(id, { a: [-34, 34], b: [-50, 50], h: [0, 48] }, r, { storey: seed & 1, style: r() }, [[-50, 0.5, 0, 50, 11.5, 8.5], [-50, 0.5, 24, 50, 11.5, 32.5]]); }
+    if (e.role === 'hub') { const hx = T.int(22, 30), hz = T.int(22, 30); K.block(-hx, -1, -E, hx, 0, E, 'top'); K.block(-E, -1, E, E, 0, hz, 'top'); K.block(-E, -1, -hz, E, 0, -E, 'top'); c.start = [0, 0, 0]; s = K.stage(id, { a: [-hx, hx], b: [-hz, hz], h: [-22, T.pick([24, 40])] }, r, { hx, hz, lane: E }, [[-hx, -13, 0, hx, 13, 9], [-13, -hz, 0, 13, hz, 9]]); }
+    if (e.role === 'route') { const gap = T.int(66, 84), dy = T.int(-12, 12); K.block(-14, -1, -8, 0, 0, 8, 'top'); K.block(gap, dy - 1, -8, gap + 14, dy, 8, 'top'); c.start = [-3, 0, 0]; c.goals = [[gap + 3, dy, 0]]; s = K.stage(id, { a: [0, gap], b: [-5.5, 5.5], h: [Math.min(0, dy) - 12, Math.max(0, dy) + 18] }, r, { gap, dy, y: t => dy * t }); }
+    if (e.role === 'slide') { const gap = T.int(66, 84), drop = T.int(28, 58); K.block(-14, -1, -10, 0, 0, 10, 'top'); K.block(gap, -drop - 1, -10, gap + 60, -drop, 10, 'top'); c.start = [-6, 0, 0]; c.goals = [[gap + 4, -drop, 0]]; c.gap = gap; c.drop = drop;
+      const cl = (v, a, b) => Math.max(a, Math.min(b, v)), prof = (a, b) => { const area = 1 - (a + b) / 2; return t => (t < a ? t * t / (2 * a) : t < 1 - b ? t - a / 2 : area - (1 - t) * (1 - t) / (2 * b)) / area; };
+      s = K.stage(id, { a: [0, gap], b: [-7, 7], h: [-drop - 12, 16] }, r, { gap, drop, y: t => -drop * prof(0.06, 0.3)(t) });
+      s.path = (o = {}) => { const n = o.n || 16, Y = o.y || (t => -drop * prof(o.lip || 0.06, o.run || 0.3)(t)); s.y = Y; for (let m = 0; m < n; m++) { const t0 = m / n, t1 = (m + 1) / n, tm = (t0 + t1) / 2; if (o.skip && o.skip(tm)) continue; const wd = (o.wide ? o.wide(tm) : 9) / 2, sh = cl(o.shift ? o.shift(tm) : 0, wd - 7, 7 - wd); s.ramp('a', gap * t0, Y(t0), gap * t1, Y(t1), sh - wd, sh + wd, o.m || 'slide'); } }; }
+    if (e.role === 'slide') K.openTop(s, c.gap);
+    if (e.role === 'mutator') { const b = trial(T.pick(W.LIB.quad), seed); Object.assign(c, b, { role: 'mutator', lint: [], deco: b.deco.slice() }); W.lint = c.lint; const K2 = W.maker(c, g); let n = 0; s = { ...W.tools(r), g, c, boxes: c.boxes.slice(), mat: g.mat, deco: (x0, y0, z0, x1, y1, z1, m = 'leaf') => { if (n++ < 220 && x1 > x0 && y1 > y0 && z1 > z0) K2.block(x0, y0, z0, x1, y1, z1, m, { deco: true }); } }; }
+    const t0 = performance.now(); try { e.build(s); } catch (err) { c.lint.push('THREW ' + err.message); } if (e.role === 'quad' || e.role === 'tower' || e.role === 'hub' || e.role === 'float') K.tidy(0); c.ms = performance.now() - t0; W.lint = null; W.index(c); return c;
+  }
+  // Which tops can you stand on, and how hard is the hardest move needed to reach each?
+  // easy = one jump and a grab. skill = air jumps, dashes and wall kicks as well.
+  function reach(c) {
+    const P = []; for (const b of c.boxes) { if (b.kind === 'tree') continue; if (b.step) { const s = b.step; for (const [u, y] of [[s.u0, s.y0], [s.u1, s.y1]]) P.push({ x0: s.ax ? s.w - s.wide / 2 : u - 0.5, x1: s.ax ? s.w + s.wide / 2 : u + 0.5, z0: s.ax ? u - 0.5 : s.w - s.wide / 2, z1: s.ax ? u + 0.5 : s.w + s.wide / 2, y, ramp: b, steep: Math.abs((s.y1 - s.y0) / (s.u1 - s.u0)) > 0.87 }); } else if (b.h[0] > 0.6 && b.h[2] > 0.6) { const y = b.y + b.h[1]; let cov = 0; for (let n = 0; n < 5; n++) { const x = b.x + [0, 0.7, -0.7, 0.7, -0.7][n] * b.h[0], z = b.z + [0, 0.7, 0.7, -0.7, -0.7][n] * b.h[2]; if (W.ray(x, y + 0.05, z, 0, 1, 0, 2)) cov++; } if (cov < 5) P.push({ x0: b.x - b.h[0], x1: b.x + b.h[0], z0: b.z - b.h[2], z1: b.z + b.h[2], y, pad: b.kind === 'pad' ? b.pow : 0, launch: b.kind === 'launch' }); } }
+    const walls = c.boxes.filter(b => !b.step && b.h[1] > 3), near = (p, q) => Math.hypot(Math.max(0, p.x0 - q.x1, q.x0 - p.x1), Math.max(0, p.z0 - q.z1, q.z0 - p.z1));
+    const tier = Array(P.length).fill(9), st = c.start ? { x0: c.start[0] - 1, x1: c.start[0] + 1, z0: c.start[2] - 1, z1: c.start[2] + 1, y: c.start[1] } : null, open = [];
+    P.forEach((p, n) => { if (st ? Math.abs(p.y - st.y) < 0.6 && near(p, st) < 0.2 : n === 0) { tier[n] = 0; open.push(n); } });
+    while (open.length) { const n = open.shift(), p = P[n]; P.forEach((q, m) => { const d = near(p, q), up = q.y - p.y; let t = 9; if (p.ramp && q.ramp === p.ramp && !p.steep) t = 0; else if (up <= 5 && d <= 13 - Math.max(0, up) * 1.4 + Math.max(0, -up) * 0.4) t = up < 0.7 && d < 0.6 ? 0 : 1; else if (up <= 15 && d <= 34 - Math.max(0, up)) t = 2; else if (p.pad && up < p.pad * p.pad / 52 + 2 && d < 14) t = 2; else if (up < 40 && d < 16 && walls.some(b => b.y + b.h[1] > q.y - 9 && b.y - b.h[1] < p.y + 9 && near({ x0: b.x - b.h[0], x1: b.x + b.h[0], z0: b.z - b.h[2], z1: b.z + b.h[2] }, p) < 7)) t = 2; const v = Math.max(tier[n], t); if (v < tier[m]) { tier[m] = v; open.push(m); } }); }
+    const share = k => P.length ? tier.filter(t => t <= k).length / P.length : 0, top = P.reduce((a, p, n) => p.y > P[a].y ? n : a, 0);
+    const goals = (c.goals || []).map(g => { let b = 9; P.forEach((p, n) => { if (Math.abs(p.y - g[1]) < 0.6 && g[0] > p.x0 && g[0] < p.x1 && g[2] > p.z0 && g[2] < p.z1) b = Math.min(b, tier[n]); }); return b; });
+    return { surfaces: P.length, easy: share(1), all: share(2), top: P.length ? Math.round(P[top].y) : 0, topTier: tier[top], goals };
+  }
+  // Slides: does a runner who just holds slide and steers to the middle get down, and how fast?
+  function ride(c) { const q = new Player(); let crash = 0, stuck = 0, v = 0, t = 0; q.on = e => { if (e === 'crash') crash = 1; }; q.reset({ x: -8, y: 0, z: 0 }); for (; t < 14 && q.p.x < c.gap + 2; t += 1 / 120) { q.step({ x: 1, z: Math.max(-0.6, Math.min(0.6, -q.p.z * 0.3)), slide: true, jump: false }, 1 / 120); v = Math.max(v, Math.hypot(q.v.x, q.v.y)); if (q.p.y < -c.drop - 8) break; } return { ok: q.p.x >= c.gap + 2 && q.p.y > -c.drop - 1, crash, t: +t.toFixed(1), out: Math.round(q.speed), max: Math.round(v) }; }
+  // Check every stage added by the ?f= files (or one by name) over many seeds
+  function check(name, n = 40) {
+    const list = name ? [name.build ? name : find(name)] : Object.values(W.LIB).flatMap(l => l.slice(N0[l[0]?.role] || 0)).filter(e => !core.has(e.name) && e.role !== 'region'), out = {};
+    for (const e of list) {
+      const st = { role: e.role, boxes: 0, maxBoxes: 0, deco: 0, ms: 0, lint: {} }, R = [], prints = new Set(), rides = [];
+      for (let s = 1; s <= n; s++) { const c = trial(e, s); st.boxes += c.boxes.length / n; st.maxBoxes = Math.max(st.maxBoxes, c.boxes.length); st.deco += c.deco.length / n; st.ms += c.ms / n; for (const l of c.lint) st.lint[l] = (st.lint[l] || 0) + 1; prints.add(JSON.stringify(c.boxes.map(b => [b.x, b.y, b.z, ...b.h].map(v => Math.round(v * 2))))); W.solo = [c]; if (e.role !== 'mutator') R.push(reach(c)); if (e.role === 'slide') rides.push(ride(c)); W.solo = null; }
+      const m = f => +(R.reduce((a, r) => a + f(r), 0) / (R.length || 1)).toFixed(2); st.boxes = Math.round(st.boxes); st.deco = Math.round(st.deco); st.ms = +st.ms.toFixed(2); st.unique = prints.size + '/' + n;
+      if (R.length) Object.assign(st, { easy: m(r => r.easy), all: m(r => r.all), top: m(r => r.top) }); if (R[0]?.goals.length) st.goals = R[0].goals.map((_, g) => ({ easy: R.filter(r => r.goals[g] <= 1).length / n, any: R.filter(r => r.goals[g] <= 2).length / n }));
+      if (rides.length) st.ride = { ok: rides.filter(r => r.ok).length / n, crash: rides.filter(r => r.crash).length / n, out: Math.round(rides.reduce((a, r) => a + r.out, 0) / n), slowest: Math.max(...rides.map(r => r.t)) }; out[e.name] = st;
+    } return out;
+  }
+  const core = new Set(['Ledge tower', 'Stepping arc', 'Kick shaft', 'Garden', 'Drift blocks', 'Hoop line', 'Ramp wrap', 'Plain bridge', 'Broken bridge', 'Kick panels', 'Straight', 'Weaver', 'Rock keel', 'Isles', 'Void', 'Thicket', 'Tufts']);
+  const bounds = c => { const m = [0, 1, 2].map(a => (c.lo[a] + c.hi[a]) / 2), r = Math.hypot(...[0, 1, 2].map(a => c.hi[a] - c.lo[a])) / 2; return { m, r }; };
+  function photo(c, turn = 0, lift = 0.55) { const { m, r } = bounds(c), a = 0.8 + turn, d = r * 1.2 + 6; return View.shoot(View.meshOf(c, 0, 0, 0), [m[0] + Math.sin(a) * d, m[1] + d * lift, m[2] + Math.cos(a) * d], m); }
+  function put(pics, cols) { const o = document.getElementById('out'); o.style.gridTemplateColumns = `repeat(${cols},1fr)`; o.innerHTML = pics.map(([u, t]) => `<figure><img src="${u}"><figcaption>${t}</figcaption></figure>`).join(''); return pics.length; }
+  // One stage, many seeds
+  const show = (name, n = 9, cols = 3, first = 1) => put(Array.from({ length: n }, (_, k) => [photo(trial(name, first + k)), name + ' #' + (first + k)]), cols);
+  // Many stages, one seed each. No names = everything from the ?f= files
+  const sheet = (names, seed = 1, cols = 4) => { names = names && names.length ? names : Object.values(W.LIB).flat().filter(e => !core.has(e.name) && e.role !== 'region').map(e => e.name); return put(names.map(n => [photo(trial(n, seed)), n]), cols); };
+  // What a region looks like in the real world: a block of cells from three places
+  function region(name, n = 3, cols = 2) { const keep = W.LIB.region.map(e => e.w); W.LIB.region.forEach(e => { e.w = e.name === name ? 1 : 0; }); const pics = []; for (let s = 0; s < n; s++) { W.reseed(1000 + s); const g = new THREE.Group(); for (let i = 20; i < 24; i++) for (let j = 20; j < 24; j++) for (let k = 5; k < 9; k++) { const c = W.cell(i, j, k); if (c.boxes.length) g.add(View.meshOf(c, i * 128, k * 48, j * 128)); } const m = [22 * 128, 6.5 * 48, 22 * 128], z = W.zone(21, 21, 6); pics.push([View.shoot(g, [m[0] + 420, m[1] + 190, m[2] + 420], m, 640, 420, 55), z.title + ' (wide)']); const D = [...Array(4)].map((_, q) => W.deck(21 + (q & 1), 21 + (q >> 1), 6)).find(d => d && !d.spire) || { x: m[0], y: m[1], z: m[2] }; pics.push([View.shoot(g, [D.x - 4, D.y + 9, D.z + 34], [D.x + 14, D.y + 8, D.z - 30], 640, 420, 85), 'from the ground']); } W.LIB.region.forEach((e, q) => { e.w = keep[q]; }); W.reseed(7); return put(pics, cols); }
+  return { trial, reach, ride, check, show, sheet, region, photo, find };
+})();

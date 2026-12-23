@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Driftline</title>
+<meta name="claude:search" content="Driftline is a third-person 3D parkour playground that runs in the browser. You run, slide down slopes, wall run, wall jump and time dash jumps for a speed boost through an endless pixel-art voxel world of floating islands, towers, slides and launch ramps, climbing and falling as far as you like in either direction. A smooth stick-figure runner with a scarf and snappy hand-keyed poses grabs ledges and ragdolls into walls. Also described as a movement prototype, platformer or parkour simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=VT323&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#dcf1f6;color:#24335a;font:21px/1.2 VT323,ui-monospace,sans-serif}
+canvas{display:block;position:fixed;inset:0}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .3s}
+.playing .hud{opacity:1}
+#keys,#stats{background:#24335ad9;color:#fff!important;padding:8px 14px;line-height:1.1}
+#meter{left:50%;bottom:26px;transform:translateX(-50%);width:min(430px,calc(100vw - 24px));display:grid;grid-template-columns:1fr 104px 1fr;gap:8px 12px;align-items:end;background:#24335ad9;color:#fff;padding:12px 18px 14px;font-size:19px;line-height:1}
+.box{display:flex;flex-direction:column;gap:7px;align-items:center}
+.pips{display:flex;justify-content:center;width:100%;gap:8px;height:26px}
+.pips i{flex:0 1 22px;min-width:8px;background:#ffffff2e;transition:background .15s}
+.pips b{display:block;width:100%;height:100%;background:#9fb4e6;transform-origin:bottom}
+.pips .full b{background:#fff}.pips .full{animation:pop .22s}
+#jumps i{clip-path:polygon(33% 0,67% 0,67% 25%,100% 25%,100% 60%,67% 60%,67% 100%,33% 100%,33% 60%,0 60%,0 25%,33% 25%)}
+#dashes i{clip-path:polygon(0 0,50% 0,50% 25%,100% 25%,100% 75%,50% 75%,50% 100%,0 100%)}
+#dashes.hot b,#dashes.hot i{background:#ffc62b}
+#stamBox{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+#stamBar{height:9px;background:#ffffff2e;overflow:hidden}#stam{height:100%;background:#7fe0a0;transform-origin:left}
+.empty{animation:no .3s;color:#ff9c8a}
+@keyframes pop{50%{transform:scale(1.3)}}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#speed{font-size:48px;line-height:1;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
+#call{left:50%;top:27%;transform:translateX(-50%);font-family:"Pixelify Sans",VT323,monospace;font-size:44px;color:#fff;text-shadow:0 3px 0 #24335a55;white-space:nowrap}
+#combo{left:50%;top:16px;transform:translateX(-50%);width:200px;text-align:center;color:var(--c,#fff);background:#24335ad9;padding:8px 16px 12px;opacity:0!important;line-height:1}
+.playing #combo.on{opacity:1!important}
+#combo .n{font-family:"Pixelify Sans",VT323,monospace;font-size:46px;display:inline-block;transform:scale(var(--z,1));font-variant-numeric:tabular-nums}#combo .n small{font-size:30px}
+#combo.hit .n{animation:hit .28s steps(5)}@keyframes hit{0%{transform:scale(1.9)}}
+#comboMove{font-size:20px;color:#fff;min-height:20px}#comboUp{font-size:22px;white-space:pre;margin:2px 0 8px}
+#combo .bar{height:7px;background:#ffffff2e;overflow:hidden;margin-top:4px}#combo .bar div{height:100%;transform-origin:left;background:var(--c,#fff)}#combo .bar.t{height:4px}#combo .bar.t div{background:#fff}#combo.low .bar.t div{background:#ff7f68}
+#combo.max .n,#combo.max #comboUp,#speed.prism{animation:hue 1.6s linear infinite;color:#ff6a8a!important}@keyframes hue{to{filter:hue-rotate(360deg)}}
+#zone{left:24px;bottom:26px;font-size:40px;line-height:1;color:#fff;text-shadow:0 3px 0 #24335a}#zone::before{content:attr(data-new);display:block;font-size:22px;color:#ffe08a}#zone.in{animation:zone .5s steps(5)}@keyframes zone{from{transform:translateX(-40px)}}
+#stats{white-space:pre;text-align:right;right:24px;top:20px;font-size:22px;color:#24335a}
+#keys{left:24px;top:20px;font-size:20px;color:#24335a}
+:root{--ink:#161c3a;--panel:#212a55;--raise:#2e3a72;--line:#4a5aa0;--text:#f6f1e4;--soft:#b4bfe8;--gold:#ffd23f;--coral:#ff6f57;--cyan:#6fe0ff}
+button{font:23px/1 VT323,ui-monospace,monospace;min-height:42px;padding:6px 16px;border:0;background:var(--raise);color:var(--text);cursor:pointer;box-shadow:inset 0 -4px 0 #0004,inset 0 3px 0 #ffffff1c}
+button:hover{background:#3b4a8c}button:active{box-shadow:inset 0 4px 0 #0005;padding-top:9px;padding-bottom:3px}
+:focus-visible{outline:4px solid var(--cyan);outline-offset:0}
+#go,#rNext{background:var(--coral);color:#24101a;font-size:28px;min-height:56px}#go:hover,#rNext:hover{background:#ff8a72}
+h1{font:700 44px/1 "Pixelify Sans",VT323,monospace;margin:0;color:var(--gold);text-shadow:0 4px 0 #0006}h2{font:700 30px/1 "Pixelify Sans",VT323,monospace;margin:0}
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:236px minmax(0,1fr);background:#0d122bb8;color:var(--text)}.playing #menu,.done #menu{display:none}
+#rail{background:var(--ink);border-right:4px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:8px;overflow:auto}#rail h1{margin:0 0 14px 4px}
+#rail button{text-align:left}#rail .gap{height:14px;flex:none}#rail [data-page]{background:none;box-shadow:none;font-size:26px;color:var(--soft)}#rail [data-page]:hover{color:var(--text);background:var(--panel)}
+#rail [data-page][aria-current=page]{background:var(--gold);color:var(--ink)}#rail .foot{margin-top:auto;color:var(--soft);font-size:19px;padding:12px 4px 0}
+#pages{overflow:auto;padding:24px 28px 40px}.page{max-width:1120px}.page[hidden]{display:none}.page>h2{margin-bottom:18px}
+#levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));gap:14px}
+.tile{padding:0;background:var(--panel);text-align:left;box-shadow:0 0 0 4px var(--ink);display:flex;flex-direction:column}.tile:active{padding:0}
+.tile img{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated}.tile span{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px 0;font-size:24px;white-space:nowrap}
+.tile em{font-style:normal;font-size:20px;color:var(--soft);padding:3px 10px 9px;min-height:32px;display:flex;gap:8px;align-items:center}.tile:hover{box-shadow:0 0 0 4px var(--soft)}.tile.on{box-shadow:0 0 0 4px var(--gold)}.tile:focus-visible{outline-offset:4px}
+#settings{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;align-items:start}#subs{display:flex;flex-direction:column;gap:6px}#subs b{font-weight:400;color:var(--soft);font-size:19px;margin:10px 0 0 4px}#subs b:first-child{margin-top:0}
+#subs button{text-align:left;background:var(--panel)}#subs button:hover{background:var(--raise)}#subs button[aria-current=true]{background:var(--cyan);color:var(--ink)}
+.sheet{background:var(--panel);border:4px solid var(--line);padding:18px 20px}.sheet[hidden]{display:none}.sheet h3{font:700 24px/1 "Pixelify Sans",VT323,monospace;margin:0 0 12px;color:var(--gold)}
+.set{display:grid;grid-template-columns:minmax(130px,1fr) minmax(120px,1.4fr) 56px 66px;gap:14px;align-items:center;min-height:46px;border-top:2px solid #ffffff14;font-size:22px}.set output{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+.set .rs{min-height:32px;padding:2px 8px;font-size:19px;color:var(--soft)}.set .rs.same{visibility:hidden}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;background:linear-gradient(var(--cyan),var(--cyan)) 0/var(--f,50%) 10px no-repeat,linear-gradient(var(--ink),var(--ink)) 0/100% 10px no-repeat;background-position:0 50%;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:26px;background:var(--text);box-shadow:inset 0 -4px 0 #0004}input[type=range]::-moz-range-thumb{width:14px;height:26px;border:0;border-radius:0;background:var(--text)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:56px;height:28px;margin:0;background:var(--ink);position:relative;cursor:pointer}input[type=checkbox]::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;background:var(--soft)}input[type=checkbox]:checked{background:var(--cyan)}input[type=checkbox]:checked::after{left:32px;background:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#bindNote{min-height:2.4em;margin:0 0 10px;color:var(--soft)}#binds{display:grid;grid-template-columns:minmax(140px,1fr) 1fr 1fr;gap:6px 10px;align-items:center;font-size:22px}.slot{display:flex;gap:4px}.slot button{min-height:38px;padding:4px 8px;font-size:21px;flex:1;min-width:0}.slot .x{flex:0 0 34px}.slot .none{color:#8f9bcb}.slot .wait{background:var(--gold);color:var(--ink)}
+dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:22px}dt{color:var(--cyan)}dd{margin:0}
+#result{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:#0d122b88;color:var(--text)}.done #result{display:flex}
+#result .card{width:min(500px,100%);text-align:center;background:var(--panel);border:4px solid var(--line);padding:26px}#rName{font-size:26px}#rTime{font:700 72px/1.1 "Pixelify Sans",VT323,monospace;color:var(--gold);font-variant-numeric:tabular-nums}#rStats{white-space:pre-wrap;font-size:21px;color:var(--soft)}#result .row{justify-content:center}
+.medal{font-style:normal;color:#24335a;background:#dfe4ee;padding:1px 8px}.medal.Bronze{background:#d99a63}.medal.Silver{background:#c9d1dc}.medal.Gold{background:#ffc62b}.medal.Prism{background:linear-gradient(90deg,#ff9ab8,#ffe08a,#9cf0c0,#9ad4ff,#d2a8ff)}#rMedal{display:inline-block;font-size:26px;padding:3px 16px}
+#run,#mark{display:none}.level #run{display:block}.level.playing #mark{display:block}.level #stats{display:none}
+#run{right:24px;top:20px;background:#161c3ae6;color:#fff;padding:12px 16px;text-align:right;border:4px solid var(--line)}#runT{font-size:42px;line-height:1;font-variant-numeric:tabular-nums}#runG{font-size:24px;display:flex;justify-content:space-between;gap:18px;margin-top:8px}#runG b{font-weight:400;color:var(--gold)}#gPips{display:flex;gap:3px;margin:6px 0 4px;min-width:210px}#gPips i{flex:1;height:10px;background:#ffffff26}#gPips i.ok{background:var(--gold)}#gPips i.now{background:var(--cyan)}#runN{font-size:20px;color:var(--soft)}
+#runG.hit b{animation:hit .3s steps(4)}
+#mark{left:0;top:0;text-align:center;color:#fff;font-size:22px;text-shadow:0 2px 0 #24335a}#mark i{display:block;width:26px;height:22px;margin:0 auto 2px;background:#ffc62b;clip-path:polygon(38% 0,62% 0,62% 25%,81% 25%,81% 50%,100% 50%,100% 80%,0 80%,0 50%,19% 50%,19% 25%,38% 25%)}
+#keys{white-space:pre}#err{color:#ff9c8a}
+@media(max-width:900px){#run{top:auto;bottom:150px}#stats{top:auto;bottom:150px}#keys{display:none}#zone{bottom:150px}#settings{grid-template-columns:1fr}#subs{flex-flow:row wrap}#subs b{width:100%}}
+@media(max-width:700px){#menu{grid-template-columns:1fr;grid-template-rows:auto 1fr}#rail{flex-flow:row wrap;border-right:0;border-bottom:4px solid var(--line);padding:12px}#rail h1{width:100%;margin:0}#rail .gap,#rail .foot{display:none}#pages{padding:16px}.set{grid-template-columns:1fr 56px 66px}.set input{grid-column:1/-1;grid-row:2}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}#binds{grid-template-columns:1fr 1fr}#binds>span{grid-column:1/-1}}</style>
+</head>
+<body>
+<div class="hud" id="call"></div>
+<div class="hud" id="stats"></div>
+<div class="hud" id="run"><div id="runT">0:00.00</div><div id="runG"><span>Gate <b id="gN">0</b> of <span id="gAll">0</span></span><span id="gLeft"></span></div><div id="gPips"></div><div id="runN"></div></div>
+<div class="hud" id="mark"><i></i><span></span></div>
+<div class="hud" id="combo"><div class="n"><small>&times;</small><span id="comboN">0</span></div><div id="comboUp"></div><div id="comboMove"></div><div class="bar"><div id="comboFill"></div></div><div class="bar t"><div id="comboBar"></div></div></div>
+<div class="hud" id="zone"></div>
+<div class="hud" id="meter">
+  <div class="box" id="jumpBox"><div class="pips" id="jumps"></div>Air jumps</div>
+  <div id="speed">0</div>
+  <div class="box" id="dashBox"><div class="pips" id="dashes"></div>Dashes</div>
+  <div id="stamBox">Stamina<div id="stamBar"><div id="stam"></div></div></div>
+</div>
+<div class="hud" id="keys">Shift dash &nbsp; C slide &nbsp; Space jump &nbsp; R last ledge &nbsp; Esc menu</div>
+<div id="menu">
+  <nav id="rail" aria-label="Menu">
+    <h1>Driftline</h1>
+    <button id="go">Play</button><button id="restart">Back to start</button><button id="fresh">New world</button>
+    <div class="gap"></div>
+    <button data-page="levels" aria-current="page">Levels</button><button data-page="settings">Settings</button><button data-page="controls">Controls</button><button data-page="how">How to play</button>
+    <p id="err" hidden></p>
+  </nav>
+  <div id="pages">
+    <section class="page" data-for="levels"><h2>Levels</h2><div id="levels"></div></section>
+    <section class="page" data-for="settings" hidden><h2>Settings</h2><div id="settings"><div id="subs"></div><div id="tune"></div></div></section>
+    <section class="page" data-for="controls" hidden><h2>Controls</h2><div class="sheet"><p id="bindNote" role="status"></p><div id="binds"></div><div class="row"><button id="bindReset">Reset controls</button></div></div></section>
+    <section class="page" data-for="how" hidden><h2>How to play</h2><div class="sheet"><dl>
+    <dt data-k="move">WASD</dt><dd>Move, with the mouse to look</dd>
+    <dt data-k="jump">Space</dt><dd>Jump, again in the air, or off a wall</dd>
+    <dt data-k="dash"></dt><dd>Dash. Jump when the ring turns yellow for a boost</dd>
+    <dt data-k="slide"></dt><dd>Hold to slide. Tap just before landing for a boost</dd>
+    <dt>Gates</dt><dd>Take them in order. A blue curtain reaches the sky and counts at any height. A yellow one counts only inside its frame. Miss one and you go back to it, 3 seconds down</dd>
+    <dt>Lights</dt><dd>They mark the line through a level. Every one you touch keeps your speed up</dd>
+    <dt>Ledges</dt><dd>Hold jump at an edge to grab it, then slide to shoot forward</dd>
+    <dt>Hoops</dt><dd>Follow the arrows: they show where you&rsquo;ll be thrown. More rings, more speed</dd>
+    <dt>Combo</dt><dd>Chain different moves to run and boost faster, up to double at 10</dd>
+    <dt>Bounce pads</dt><dd>Jump right as you land to go higher. Lazy bounces fade</dd>
+    <dt data-k="ledge">R</dt><dd>Back to the last solid spot, or the last gate in a level</dd>
+    <dt data-k="again">T</dt><dd>Restart the level</dd>
+    <dt>Wind streams</dt><dd>They carry you along but never steer. Hold jump to rise, hold slide to sink. The gate targets are optional: hit them for speed</dd>
+    <dt>Corners</dt><dd>Read the arrow board: blue is easy, orange is tighter, pink is hard. Look where you want to go and dash to swing all your speed that way</dd>
+    <dt>Striped ramps</dt><dd>In levels. Arrive at 28 or faster and you keep all your speed to the top. Slower? Take the way beside it</dd>
+    <dt>Ramps</dt><dd>Ride a blue slide into the yellow lip. Faster in, higher up</dd>
+    <dt>Crashes</dt><dd>Jump the instant you hit a wall, or go flying</dd>
+  </dl></div></section>
+  </div>
+</div>
+<div id="result"><div class="card"><div id="rName"></div><div id="rTime"></div><div id="rMedal"></div><p id="rNote"></p><p id="rStats"></p><div class="row"><button id="rNext">Next level</button><button id="rAgain">Try again</button><button id="rMenu">All levels</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script src="palettes.js"></script><script src="mega.js"></script><script src="world.js"></script>
+<script src="st_core.js"></script>
+<script src="st_climb.js"></script>
+<script src="st_build.js"></script>
+<script src="st_air.js"></script>
+<script src="st_flow.js"></script>
+<script src="st_tower.js"></script>
+<script src="st_region.js"></script>
+<script src="levels.js"></script><script src="lv_a.js"></script><script src="lv_b.js"></script>
+<script src="previews.js"></script><script src="player.js"></script><script src="run.js"></script>
+<script src="view.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

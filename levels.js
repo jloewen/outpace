@@ -1,0 +1,141 @@
+// The toolkit the ten levels are built with. The levels themselves live in lv_a.js and lv_b.js.
+// A level is laid like track: a cursor walks forward, every section builds in its own frame (a = forward, b = right, h = up)
+// and then moves the cursor on. Along the way it records gates to pass and the route a runner would take.
+const Levels = (() => {
+  const list = [], P = World.PAT, DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // turning right steps through these
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function site(K, all, z, def) {
+    let seed = def.seed | 0; const r = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const f = { x: 0, y: 0, z: 0, d: 0 }, later = [], gates = [], route = [], keep = []; let strings = 0;
+    const zone3 = (...e) => { const p = S.at(e[0], e[1], e[2]), q = S.at(e[3], e[4], e[5]); return { lo: p.map((v, n) => Math.min(v, q[n])), hi: p.map((v, n) => Math.max(v, q[n])) }; };
+    const S = {
+      ...World.tools(r), P, f, gates, route, keep, clamp,
+      at(a, b, h) { const F = DIR[f.d]; return [f.x + F[0] * a - F[1] * b, f.y + h, f.z + F[1] * a + F[0] * b]; },
+      dir(a, b, h) { const F = DIR[f.d]; return [F[0] * a - F[1] * b, h, F[1] * a + F[0] * b]; },
+      get yaw() { const F = DIR[f.d]; return Math.atan2(-F[0], -F[1]); },
+      get low() { return (def.sea ?? -200) - f.y; }, // how far down the ground, sea or lava is from here
+      // ---------- blocks ----------
+      box(a0, b0, h0, a1, b1, h1, m = 'body', o = {}) {
+        const p = S.at(a0, b0, h0), q = S.at(a1, b1, h1), lo = p.map((v, n) => Math.min(v, q[n])), hi = p.map((v, n) => Math.max(v, q[n])), n = lo.map((v, k) => Math.max(1, Math.ceil((hi[k] - v) / 90))); if (hi.some((v, k) => v - lo[k] < 0.05)) return;
+        const dir = o.dir && [S.dir(...o.dir, 0)[0], S.dir(...o.dir, 0)[2]]; // big things are cut into pieces no wider than a cell
+        for (let i = 0; i < n[0]; i++) for (let j = 0; j < n[1]; j++) for (let k = 0; k < n[2]; k++) { const e = (a, t, c) => lo[a] + (hi[a] - lo[a]) * t / c; K.block(e(0, i, n[0]), e(1, j, n[1]), e(2, k, n[2]), e(0, i + 1, n[0]), e(1, j + 1, n[1]), e(2, k + 1, n[2]), m, dir ? { ...o, dir } : o); }
+      },
+      deco(a0, b0, h0, a1, b1, h1, m = 'accent') { S.box(a0, b0, h0, a1, b1, h1, m, { deco: true }); },
+      // Slope forward from (a0,h0) to (a1,h1), b0..b1 wide
+      ramp(a0, h0, a1, h1, b0, b1, m = 'top', o = {}) {
+        const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 45)); for (let k = 0; k < n; k++) { const e = (x, y, t) => x + (y - x) * t / n, w = (b0 + b1) / 2, p = S.at(e(a0, a1, k), w, e(h0, h1, k)), q = S.at(e(a0, a1, k + 1), w, e(h0, h1, k + 1)), ax = DIR[f.d][0] ? 0 : 1; K.slope(ax, p[ax ? 2 : 0], p[1], q[ax ? 2 : 0], q[1], p[ax ? 0 : 2], Math.abs(b1 - b0), m, o); }
+      },
+      // Slope sideways from (b0,h0) to (b1,h1), a0..a1 wide
+      cross(b0, h0, b1, h1, a0, a1, m = 'top', o = {}) { const w = (a0 + a1) / 2, p = S.at(w, b0, h0), q = S.at(w, b1, h1), ax = DIR[f.d][0] ? 1 : 0; K.slope(ax, p[ax ? 2 : 0], p[1], q[ax ? 2 : 0], q[1], p[ax ? 0 : 2], Math.abs(a1 - a0), m, o); },
+      // A blue slide with an easy lip and a long run-out. bend(t) = sideways shift
+      slide(a0, h0, a1, h1, o = {}) {
+        const lip = o.lip ?? 0.08, run = o.run ?? 0.3, w = o.w || 10, n = o.n || Math.max(8, Math.round((a1 - a0) / 6)), area = 1 - (lip + run) / 2, prof = t => (t < lip ? t * t / (2 * lip) : t < 1 - run ? t - lip / 2 : area - (1 - t) * (1 - t) / (2 * run)) / area, y = t => h0 + (h1 - h0) * prof(t), bend = o.bend || (() => 0);
+        for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, b = (o.b || 0) + bend((t0 + t1) / 2), wd = (o.wide ? o.wide((t0 + t1) / 2) : w) / 2; if (o.skip && o.skip((t0 + t1) / 2)) continue; S.ramp(a0 + (a1 - a0) * t0, y(t0), a0 + (a1 - a0) * t1, y(t1), b - wd, b + wd, 'slide'); if (o.rail) for (const s of [-1, 1]) S.box(a0 + (a1 - a0) * t0, b + s * wd, Math.min(y(t0), y(t1)) - 2, a0 + (a1 - a0) * t1, b + s * (wd + 1), Math.max(y(t0), y(t1)) + (o.rail === true ? 0.8 : o.rail), o.railM || 'trim'); }
+        S.way(a0, (o.b || 0) + bend(0), h0); for (const t of [0.25, 0.5, 0.75, 1]) S.way(a0 + (a1 - a0) * t, (o.b || 0) + bend(t), y(t)); return t => y(t);
+      },
+      // Curved ramp with a yellow lip: 20 m long, 11.2 m high. Your speed becomes height
+      launch(a, b, h, wide = 10, pow = 1) { const p = S.at(a, b, h), F = DIR[f.d], ax = F[0] ? 0 : 1; K.launch(ax, p[ax ? 2 : 0], F[0] + F[1], p[1], p[ax ? 0 : 2], wide, pow); S.way(a, b, h); S.way(a + 19, b, h + 11); },
+      // Where a launch lip should throw you. land = touch down there, otherwise fly through it
+      aim(a0, b, h0, a1, to, land) { const w = zone3(a0, b - 7, h0, a1, b + 7, h0 + 14); all.vols.push({ id: 5e8 + strings++, type: 'aim', ...w, to: S.at(...to), land: !!land }); },
+      // Speed ramp: steep, striped, and only climbable if you arrive fast enough. Holds your speed all the way up
+      rush(a0, a1, H, b0, b1, o = {}) {
+        const L = a1 - a0, lip = o.lip ?? 0.25, area = 1 - lip, prof = o.easy ? t => t : t => (t < lip ? t * t / (2 * lip) : t < 1 - lip ? t - lip / 2 : area - (1 - t) * (1 - t) / (2 * lip)) / area, h0 = o.h || 0, n = Math.round(L / 2.8), b = (b0 + b1) / 2, w = (b1 - b0) / 2, F = S.dir(1, 0, 0), R = S.dir(0, 1, 0);
+        if (!o.easy) { for (let k = 0; k < n; k++) { const x = a0 + L * k / n, y = a0 + L * (k + 1) / n, u = h0 + H * prof(k / n), v = h0 + H * prof((k + 1) / n); S.ramp(x, u, y, v, b0, b1, k % 3 ? 'accent' : 'white'); for (const s of [-1, 1]) S.deco(x, b + s * (w + 0.3) - 0.3, u - 0.6, y, b + s * (w + 0.3) + 0.3, v + 0.5, 'glow'); }
+          for (const s of [-1, 1]) S.deco(a0 - 0.5, b + s * (w + 1) - 0.6, h0, a0 + 0.7, b + s * (w + 1) + 0.6, h0 + 9, 'accent'); S.deco(a0 - 0.5, b0 - 1.6, h0 + 9, a0 + 0.7, b1 + 1.6, h0 + 10.6, 'glow'); }
+        all.vols.push({ id: 5e8 + strings++, type: 'rush', ...zone3(a0, b0, h0, a1, b1, h0 + H), o: S.at(a0, b, h0), F: [F[0], F[2]], R: [R[0], R[2]], L, H, w: w - 0.3, prof, min: Levels.slow && !o.easy ? 1e9 : o.min || 28, easy: !!o.easy });
+        if (!o.easy) for (const t of [0, 0.25, 0.5, 0.75, 1]) S.way(a0 + L * t, b, h0 + H * prof(t));
+      },
+      // A real curve: a quarter circle of radius R, with an arrow board you can read from the straight before it.
+      // tier 1 = easy (wide, with a run-off strip outside), 2 = tighter, 3 = hard. The cursor comes out at the far end, turned
+      curve(turn, R, o = {}) {
+        const tier = o.tier || 1, wi = o.wi || o.w || 11, wo = o.wo || o.w || 11, off = o.off ?? [0, 9, 4, 0][tier], hue = 'hoop' + tier, deep = o.deep || 9, st = 2.5, arc = (r, g) => [Math.sin(g) * r, turn * (R - Math.cos(g) * r)];
+        const sector = (ri, ro, m, h0, h1) => { for (let a = 0; a < ro; a += st) { const e = Math.min(ro, a + st), yo = Math.sqrt(Math.max(0, ro * ro - a * a)), yi = e < ri ? Math.sqrt(ri * ri - e * e) : 0; if (yo - yi > 0.1) S.box(a, turn * (R - yo), h0, e, turn * (R - yi), h1, m); } };
+        sector(R - wi, R + wo, o.m || 'top', -2, 0); if (off) sector(R + wo, R + wo + off, o.edge || 'alt', -2, -0.02); sector(R - wi + 2, R + wo - 2, o.under || 'body', -deep, -2);
+        if (o.legs !== false) for (let k = 1; k < 4; k++) { const [a, b] = arc(R, k * Math.PI / 8); S.box(a - 3, b - 3, def.sea !== undefined ? S.low - 1 : -70, a + 3, b + 3, -deep, 'stone'); }
+        const N = Math.round(R / 3); for (let k = 0; k < N; k++) { const g = (k + 0.5) / N * Math.PI / 2; for (const [r, m, s] of [[R - wi + 0.6, 'white', 0.6], [R + wo - 0.6, hue, 0.8]]) { const [a, b] = arc(r, g); S.deco(a - s, b - s, 0, a + s, b + s, 0.25, m); } if (k % 2) { const [a, b] = arc(R, g); S.deco(a - 0.7, b - 0.7, 0, a + 0.7, b + 0.7, 0.06, hue); } }
+        // Arrow on a board: rows of boxes. ax 0 faces the straight, ax 1 faces along it
+        const board = (a, b, h, u, ax, n) => { const put = (x0, x1, y0, y1, d0, d1, m) => ax ? S.deco(a + x0, b + turn * d0, y0, a + x1, b + turn * d1, y1, m) : S.deco(a + d0, b + turn * x0, y0, a + d1, b + turn * x1, y1, m), W = (4 + n * 4) * u; put(-W, W, h - 5.6 * u, h + 5.6 * u, 0.2, 1.2, 'dark');
+          for (let q = 0; q < n; q++) for (let r = -4; r <= 4; r++) { const x = (q - (n - 1) / 2) * 7 * u, t = (4.5 - Math.abs(r)) * 1.05 * u; if (n === 1) put(Math.abs(r) <= 1 ? -6 * u : 0, t + 0.4 * u, h + (r - 0.5) * u, h + (r + 0.5) * u, -0.3, 0.2, hue); else put(x - 4 * u + t, x + t, h + (r - 0.5) * u, h + (r + 0.5) * u, -0.3, 0.2, hue); } };
+        const far = R + wo + off + 7; board(far, 0, 15, 1.9, 0, tier); S.box(far + 0.3, -1.5, -30, far + 1.1, 1.5, 5, 'stone', { deco: true });
+        for (const g of [0.55, 0.95]) { const [a, b] = arc(R + wo + off + 3, g); board(a, b, 5.5, 0.62, 0, tier); } // smaller ones round the outside
+        const L = zone3(-8, turn * -(wo + off), -3, R + wo + off, turn * (R + 6), 14); all.vols.push({ id: 5e8 + strings++, type: 'turn', ...L, R, tier, o: S.at(0, 0, 0), F: S.dir(1, 0, 0), side: S.dir(0, turn, 0) });
+        for (let k = 1; k < 6; k++) S.way(...arc(R, k * Math.PI / 12), 0); for (let k = 0; k < 10; k++) for (const r of [R + wo + off, R - wi]) keep.push(S.at(...arc(r, k * Math.PI / 18), 0)); keep.push(S.at(far, -14, 0), S.at(far, 14, 0));
+        S.go(R, turn * R, 0, turn);
+      },
+      // A jet stream along a0..a1. mid(a) = [sideways, height] of its centre line; gates = targets at { a, b, h }
+      stream(a0, a1, mid, gates) { const F = S.dir(1, 0, 0), R = S.dir(0, 1, 0), z = zone3(a0 - 3, -24, -22, a1, 24, mid(a1)[1] + 24); all.vols.push({ id: 5e8 + strings++, type: 'stream', ...z, v: [F[0] * 44, 0, F[2] * 44], o: S.at(0, 0, 0), F: [F[0], F[2]], R: [R[0], R[2]], a0: a0 - 3, a1, mid, gates }); },
+      // Walls in here never floor you: hit one fast and the speed goes up it. still = it just stops you, and you slide on down
+      soft(a0, b0, h0, a1, b1, h1, still) { all.vols.push({ id: 5e8 + strings++, type: 'soft', still, ...zone3(a0, b0, h0, a1, b1, h1) }); },
+      // Two ways up, side by side: a speed ramp straight ahead, and a slower way beside it
+      climb(H, o) {
+        const w = o.w, n = route.length; o.floor(0, o.foot, w, 0); S.rush(o.foot - 1, o.top, H, -w + 2, w - 2); o.floor(o.top - 0.5, o.len, w, H); S.way(o.top + 4, 0, H);
+        const fast = route.splice(n), F = { ...f }, p = S.at(0, o.side, 0); f.x = p[0]; f.z = p[2]; S.way(4, 0, 0); o.slow(); Object.assign(f, F); const slow = route.splice(n); keep.push(...slow); route.push(...(Levels.slow ? slow : fast)); keep.push(...fast);
+      },
+      // Low kicker, 10 m long and 5 m high, for hops
+      kick(a, b, h, wide = 8, pow = 0.6, to) { if (to) S.aim(a + 3, b, h, a + 13, to, true); S.ramp(a, h, a + 6, h + 1.5, b - wide / 2, b + wide / 2, 'slide'); S.ramp(a + 6, h + 1.5, a + 10, h + 5, b - wide / 2, b + wide / 2, 'up', { kind: 'launch', pow }); S.way(a, b, h); S.way(a + 9, b, h + 5); },
+      pad(a, b, h, rise = 14, size = 5) { S.box(a - size / 2 - 0.5, b - size / 2 - 0.5, h - 1.5, a + size / 2 + 0.5, b + size / 2 + 0.5, h - 0.25, 'white'); S.box(a - size / 2, b - size / 2, h - 1, a + size / 2, b + size / 2, h, 'up', { kind: 'pad', pow: Math.sqrt(52 * rise) }); },
+      // The inside of a kick shaft: a pad to start you off, and ledges to grab or rest on, so skill is speed rather than a wall you can't pass
+      shaft(a, half, H, w = 7) { S.soft(a - 13, -half - 1, -1, a + 11, half + 1, H + 6); S.pad(a, 0, 0.6, 17, 4); S.way(a - 6, 0, 0); S.way(a, 0, 0.6); let s = 1; for (let h = 10; h < H - 5; h += 9) { S.box(a - w / 2, s * half, h - 1.2, a + w / 2, s * (half - 2.6), h, 'white'); S.way(a, s * (half - 2), h); s = -s; } },
+      boost(a0, b0, a1, b1, h, pow = 32, dir = [1, 0]) { S.box(a0, b0, h - 0.4, a1, b1, h + 0.12, 'boost', { kind: 'boost', dir, pow }); },
+      wall(a0, b0, h0, a1, b1, h1) { S.box(a0, b0, h0, a1, b1, h1, 'wall'); },
+      wind(a0, b0, h0, a1, b1, h1, v) {
+        const p = S.at(a0, b0, h0), q = S.at(a1, b1, h1); all.vols.push({ id: 5e8 + strings++, type: 'wind', lo: p.map((x, n) => Math.min(x, q[n])), hi: p.map((x, n) => Math.max(x, q[n])), v: S.dir(v[0], v[1], v[2]), hold: !v[0] && !v[1] });
+        const n = clamp((a1 - a0) * (b1 - b0) * (h1 - h0) / 150 | 0, 8, 60), L = Math.hypot(...v) || 1; for (let m = 0; m < n; m++) { const c = [S.num(a0, a1), S.num(b0, b1), S.num(h0, h1)], q = v.map(x => 0.2 + Math.abs(x) / L * 4); S.deco(c[0], c[1], c[2], c[0] + q[0], c[1] + q[1], c[2] + q[2], 'white'); }
+      },
+      // A string of hoops through the given points. tier = 1..3 or n => tier. cap = top speed along it
+      hoops(pts, o = {}) {
+        const Q = pts.map(p => S.at(...p)), str = 'L' + strings++, unit = (a, b) => { const v = b.map((x, n) => x - a[n]), l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+        Q.forEach((p, n) => { const tier = typeof o.tier === 'function' ? o.tier(n, Q.length) : o.tier || (n === Q.length - 1 ? 2 : 1); all.vols.push({ id: 5e8 + strings++, type: 'hoop', x: p[0], y: p[1], z: p[2], d: o.dir ? S.dir(...o.dir) : Q.length > 1 ? unit(Q[Math.max(0, n - 1)], Q[Math.min(Q.length - 1, n + 1)]) : S.dir(1, 0, 0), rad: o.rad || 4.4, tier, cap: (typeof o.cap === 'function' ? o.cap(n, Q.length) : o.cap) || 80, str, next: Q[n + 1], prev: Q[n - 1] }); S.way(...pts[n].map((v, k) => k === 2 ? v - 0.9 : v)); });
+      },
+      tree(a, b, h, k = 1) { const t = S.num(3, 6) * k, w = S.num(4, 7) * k; S.box(a - 0.5 * k, b - 0.5 * k, h, a + 0.5 * k, b + 0.5 * k, h + t, 'wood', { thin: true }); S.box(a - w / 2, b - w / 2, h + t, a + w / 2, b + w / 2, h + t + 2.4 * k, 'leaf', { thin: true }); S.box(a - w / 4, b - w / 4, h + t + 2.4 * k, a + w / 4, b + w / 4, h + t + 4 * k, 'leaf', { thin: true }); },
+      // ---------- layout ----------
+      way(a, b, h) { route.push(S.at(a, b, h)); },
+      go(a, b, h, turn = 0) { const p = S.at(a, b, h); f.x = p[0]; f.y = p[1]; f.z = p[2]; f.d = (f.d + turn + 4) % 4; S.way(0, 0, 0); },
+      // Scenery, kept only if it stays clear of the route. fn builds it with the cursor standing at that spot
+      far(a, b, h, radius, fn) { later.push({ f: { x: 0, y: 0, z: 0, d: f.d }, p: S.at(a, b, h), radius, fn }); },
+      // Scenery sprinkled along a stretch
+      sprinkle(n, a0, a1, b0, b1, radius, fn) { for (let k = 0; k < n; k++) S.far(S.num(a0, a1), S.num(b0, b1) * S.pick([1, -1]), 0, radius, fn); },
+      // A checkpoint on solid ground, 14 m long. The first one is the start, the last the finish.
+      // Two kinds: a sky gate (tall) stands wherever the section before it throws you into the air, and counts at any height;
+      // a ground gate is just its frame. What you see is exactly what counts
+      gate(kind = 'check', o = {}) {
+        const w = o.w || 9, len = o.len || 14, m = kind === 'check' ? 'glow' : 'white', n = gates.length, c = S.at(6, 0, 0), k = kind === 'finish' ? 1.35 : 1;
+        const thrown = v => v.type === 'aim' ? Math.hypot(v.to[0] - c[0], v.to[2] - c[2]) : v.type === 'hoop' ? Math.hypot(v.x - c[0], v.z - c[2]) : v.type === 'stream' || v.type === 'rush' ? Math.hypot((v.lo[0] + v.hi[0]) / 2 - c[0], (v.lo[2] + v.hi[2]) / 2 - c[2]) - 30 : 1e9;
+        const tall = n > 0 && (o.tall ?? def.sky ?? all.vols.some(v => thrown(v) < 100)), W = tall ? o.side || 20 : w + 2, up = tall ? o.up || 400 : 14 * k - 4;
+        if (!o.bare) S.box(0, -w, -2, len, w, 0, o.m || 'top');
+        gates.push({ kind, tall, p: S.at(6, 0, 4), stand: S.at(3, 0, 0.05), near: true, n: S.dir(1, 0, 0), side: W + 1, up, yaw: S.yaw, route: route.length }); S.way(2, 0, 0); S.way(6, 0, 0);
+        const c1 = kind === 'check' ? m : 'white', c2 = kind === 'check' ? 'white' : 'dark', H = tall ? Math.min(up, 60) : 12 * k, step = tall ? 4 : 2 * k, r = tall ? 1.6 : 0.9;
+        for (const s of [-1, 1]) for (let y = tall ? -8 : 0, q = 0; y < H; y += step, q++) S.box(6 - r, s * W - r, y, 6 + r, s * W + r, Math.min(H, y + step), q & 1 ? c2 : c1, { deco: true });
+        if (!tall) for (let q = 0; q < 10; q++) { const b0 = -W - 0.9 + (2 * W + 1.8) * q / 10, b1 = -W - 0.9 + (2 * W + 1.8) * (q + 1) / 10; S.deco(5, b0, 12 * k, 7, b1, 14 * k, q & 1 ? c2 : c1); if (kind !== 'check') S.deco(5, b0, 14 * k, 7, b1, 16 * k, q & 1 ? c1 : c2); }
+        if (kind !== 'check') for (let q = 0; q < 6; q++) S.deco(5.5, -w + q * w / 3, 0.01, 6.5, -w + (q + 1) * w / 3, 0.08, q & 1 ? 'dark' : 'white');
+        if (n && kind === 'check') S.deco(-0.4, -w, -1.4, 0, w, -0.4, 'glow'); if (!o.stay) S.go(len, 0, 0);
+      },
+      // A small ground gate in the middle of a section, standing in the gap you are meant to take. w = half width.
+      // stand = where you come back to, if just in front of it won't do. high = clearance, for stretches you cross in the air
+      mark(a, b, h, w = 4, o = {}) {
+        const H = o.tall ? 44 : o.high || 10, at = o.stand || [a - (o.back || 6), b, h + (o.drop || 0)]; gates.push({ kind: 'check', mark: true, tall: !!o.tall, p: S.at(a, b, h + 4), stand: S.at(at[0], at[1], at[2] + 0.05), near: !o.stand, n: S.dir(1, 0, 0), side: w + 1, up: o.tall ? 400 : H - 3, yaw: S.yaw, route: route.length }); S.way(a, b, h);
+        for (const s of [-1, 1]) for (let q = 0; q < H / 2; q++) S.deco(a - 0.6, b + s * (w + 0.3) - 0.45, h + q * 2, a + 0.6, b + s * (w + 0.3) + 0.45, h + q * 2 + 2, q & 1 ? 'white' : 'glow');
+        if (!o.tall) for (let q = 0; q < 6; q++) S.deco(a - 0.6, b - w - 0.75 + (2 * w + 1.5) * q / 6, h + H, a + 0.6, b - w - 0.75 + (2 * w + 1.5) * (q + 1) / 6, h + H + 1, q & 1 ? 'white' : 'glow');
+      },
+      // A checkpoint you fall through. The cursor stays put; h is its height, and you wait on a ledge at (a,b) if you come back
+      drop(h, ledge, o = {}) { gates.push({ kind: o.kind || 'check', p: S.at(o.a || 0, o.b || 0, h), stand: S.at(ledge[0], ledge[1], ledge[2] + 0.05), near: false, n: [0, -1, 0], side: o.side || 60, up: 0, yaw: S.yaw, route: route.length }); },      sea(m, tile = 90, pad = 420) { S.seaOf = { m, tile, pad }; }
+    };
+    S.finish = () => {
+      // Scenery last, once the whole route is known
+      const dense = []; for (let n = 1; n < route.length; n++) { const a = route[n - 1], b = route[n], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(1, Math.ceil(l / 12)); for (let k = 0; k < m; k++) dense.push(a.map((v, q) => v + (b[q] - v) * k / m)); }
+      for (const g of later) { if (dense.some(p => Math.hypot(p[0] - g.p[0], p[2] - g.p[2]) < g.radius + 16) || keep.some(p => Math.hypot(p[0] - g.p[0], p[2] - g.p[2]) < g.radius + 16)) continue; Object.assign(f, { x: g.p[0], y: g.p[1], z: g.p[2], d: g.f.d }); g.fn(S); }
+      if (S.seaOf) { const xs = route.map(p => p[0]), zs = route.map(p => p[2]), { m, tile, pad } = S.seaOf, y = def.sea; for (let x = Math.min(...xs) - pad; x < Math.max(...xs) + pad; x += tile) for (let zz = Math.min(...zs) - pad; zz < Math.max(...zs) + pad; zz += tile) K.block(x, y - 3, zz, x + tile, y, zz + tile, m); }
+      // Falling this far below the stretch you're on sends you back to the last gate
+      gates.forEach((g, n) => { const e = gates[Math.min(n + 1, gates.length - 1)]; let lo = Infinity; for (let k = Math.max(0, g.route - 1); k <= Math.min(route.length - 1, e.route + 1); k++) lo = Math.min(lo, route[k][1]); g.dead = Math.max(lo - (def.fall || 42), def.sea !== undefined ? def.sea + 1.2 : -1e9); });
+      let len = 0; for (let n = 1; n < route.length; n++) len += Math.hypot(...route[n].map((v, k) => v - route[n - 1][k]));
+      // Lights along the line, wherever the level isn't already leading you by the hand
+      const lights = [], busy = q => gates.some(g => Math.hypot(g.p[0] - q[0], g.p[2] - q[2]) < 5 && Math.abs(g.p[1] - q[1]) < 9) || all.vols.some(v => v.type === 'hoop' ? Math.hypot(v.x - q[0], v.y - q[1], v.z - q[2]) < 12 : (v.type === 'stream' || v.type === 'rush' || v.type === 'wind') && q.every((x, n) => x > v.lo[n] - 1 && x < v.hi[n] + 1));
+      if (!def.free) route.forEach((q, n) => { const l = lights[lights.length - 1]; if (n < 2 || (l && Math.hypot(l.x - q[0], l.y - q[1] - 1.1, l.z - q[2]) < 9) || busy(q)) return; lights.push({ x: q[0], y: q[1] + 1.1, z: q[2], route: n }); });
+      return { def, gates, route, lights, length: Math.round(len) };
+    };
+    return S;
+  }
+  const add = def => { def.make = (K, all, z) => { const S = site(K, all, z, def); def.build(S); return S.finish(); }; list.push(def); };
+  return { list, add };
+})();
