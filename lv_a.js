@@ -43,7 +43,7 @@
         take(() => ways[mid](H)); take(() => lane(-out * LANE, () => { S.way(4, 0, 0); ways[alt](H); S.way(TOP + 8, 0, H); }));
         take(() => lane(out * LANE, () => { deck(0, 42, 0); S.way(4, 0, 0); S.boost(8, -5, 20, 5, 0, 38); S.rush(40, 104, H, -7, 7, { min: 32, lip: 0.2 }); deck(103.5, LEN, H); S.way(108, 0, H); }));
         const b0 = Math.min(W, -out * (LANE + W)), b1 = Math.max(-W, -out * (LANE + W)), lo = Math.min(b0, b1, -W), hi = Math.max(b0, b1, W); S.box(TOP, lo, H - 2, LEN, hi, H, 'top'); S.box(TOP + 6, lo + 2, H - 8, LEN - 2, hi - 2, H - 2, 'body');
-        for (const b of [0, -out * LANE]) { S.wall(TOP - 0.4, b - 7, H - 13, TOP + 0.6, b + 7, H - 2.2); S.soft(TOP - 14, b - 9, 1, TOP + 1, b + 9, H + 5); }
+        for (const b of [0, -out * LANE]) { S.wall(TOP - 0.4, b - 9, 0.5, TOP + 0.6, b + 9, H - 2.2); S.soft(TOP - 14, b - 9, 1, TOP + 1, b + 9, H + 5); }
         S.box(LEN * 0.6, lo - 0.5, H - 1.4, LEN, lo, H - 0.4, 'accent'); S.box(LEN * 0.6, hi, H - 1.4, LEN, hi + 0.5, H - 0.4, 'accent'); S.boost(104, -4, 118, 4, H, 36); // speed for the bend, and for the next ramp
         const pick = Levels.way || 0; runs.forEach((r, k) => { if (k !== pick) S.keep.push(...r); }); S.route.push(...runs[pick]); S.way(LEN - 24, 0, H); S.go(LEN, 0, H);
       };
@@ -104,7 +104,7 @@
         const y = S.slide(2, -D + 40, 2 * R + 40, -D, { w: 2 * R, lip: 0.01, run: 0.9, n: 20 }); S.route.length -= 5; for (const a of [R, 2 * R, 2 * R + 30]) S.way(a, 0, y((a - 2) / (2 * R + 38)));
         for (const s of [-1, 1]) S.box(2 * R + 5, s * (R + 0.6) - 0.6, -D - 4, 2 * R + 40, s * (R + 0.6) + 0.6, -D + 1.2, 'accent'); S.box(2 * R + 40, -R, -D - 2, 2 * R + 66, R, -D, 'top'); S.box(2 * R + 41, -R + 1, -D - 9, 2 * R + 65, R - 1, -D - 2, 'body');
         if (o.out) { const s = o.out, N = Math.round(D / 20), way = S.route.splice(n0), B = s * (W + 14), E = 2 * R + 46; S.way(-10, B, 0); S.box(-9, B - 5, 0, -7, B - 4, 9, 'accent'); S.box(-9, B + 4, 0, -7, B + 5, 9, 'accent'); S.box(-9, B - 5, 9, -7, B + 5, 11, 'glow');
-          S.hoops(Array.from({ length: N }, (_, n) => { const t = n / (N - 1), a = 8 + (E - 8) * t ** 2.2, k = S.clamp((a - 2 * R - 9) / (E - 2 * R - 9), 0, 1); return [a, B + (s * (R - 9) - B) * k, 2.5 - (D - 4) * (1 - (1 - t) ** 1.5)]; }), { cap: 74, tier: n => n % 3 === 1 ? 2 : 1, rad: 5 }); const alt = S.route.splice(n0); S.keep.push(...(Levels.way ? way : alt)); S.route.push(...(Levels.way ? alt : way)); }
+          S.hoops([[-14, B, 3], [3, B, 1.5]].concat(Array.from({ length: N }, (_, n) => { const t = n / (N - 1), a = 12 + (E - 12) * t ** 2.2, k = S.clamp((a - 2 * R - 9) / (E - 2 * R - 9), 0, 1); return [a, B + (s * (R - 9) - B) * k, -14 - (D - 20.5) * (1 - (1 - t) ** 1.5)]; })), { cap: 74, tier: n => n % 3 === 1 ? 2 : 1, rad: 5 }); const alt = S.route.splice(n0); S.keep.push(...(Levels.way ? way : alt)); S.route.push(...(Levels.way ? alt : way)); }
         S.way(2 * R + 50, 0, -D); deep(120); S.go(2 * R + 66, 0, -D);
       };
       // A winding chute
