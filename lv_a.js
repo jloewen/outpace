@@ -71,7 +71,7 @@
     } });
 
   // ---------- 3. Terminal Drop: a kilometre down, in and out of six wells ----------
-  add({ id: 'drop', par: 64, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
+  add({ id: 'drop', par: 66, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
     build(S) {
       const R = 24, W = R + 5, frame = (a0, b0, a1, b1, h) => { for (const [x0, y0, x1, y1] of [[a0 - 1, b0 - 1, a1 + 1, b0], [a0 - 1, b1, a1 + 1, b1 + 1], [a0 - 1, b0, a0, b1], [a1, b0, a1 + 1, b1]]) S.deco(x0, y0, h - 0.5, x1, y1, h + 0.5, 'glow'); };
       const ahead = (a, fn) => { const F = { ...S.f }, p = S.at(a, 0, 0); S.f.x = p[0]; S.f.z = p[2]; fn(); Object.assign(S.f, F); };
@@ -88,13 +88,23 @@
         fins(h) { for (let k = 0; k < 4; k++) { const y = h - k * 10; if (k < 2) S.box(k ? 7 : -R, -R, y - 2, k ? R : -7, R, y, 'leaf'); else S.box(-R, k === 2 ? 7 : -R, y - 2, R, k === 2 ? R : -7, y, 'body'); } S.way(0, 0, h); S.way(0, 0, h - 32); },
         quad(h, q) { const [x, y] = [[1, 1], [-1, 1], [-1, -1], [1, -1]][q % 4]; S.box(x > 0 ? -R : 0, -R, h - 3, x > 0 ? 0 : R, R, h, 'stone'); S.box(x > 0 ? 0 : -R, y > 0 ? -R : 0, h - 3, x > 0 ? R : 0, y > 0 ? 0 : R, h, 'stone'); frame(x > 0 ? 1 : -R + 1, y > 0 ? 1 : -R + 1, x > 0 ? R - 1 : -1, y > 0 ? R - 1 : -1, h); S.way(x * 12, y * 12, h); }
       }; const seen = {};
-      // A well in a wide square. You drop in, and the bottom is one big scoop that turns the fall into speed. out = a string of hoops down that outer side instead
+      // Second ways down, beside a well: no faster than falling, just a different ride. s = which side, E = how far down, L = how far along
+      const ledges = (s, n, D, wall) => { for (let q = 0; q < n; q++) { const a = 14 + q * 20, h = -D * (q + 1), b = s * (q & 1 ? 40 : 48); S.box(a, b - 7, h - 2, a + 17, b + 7, h, q & 1 ? 'alt' : 'top'); S.box(a + 1, b - 6, h - 12, a + 16, b + 6, h - 2, 'body'); S.deco(a, b - 7.1, h - 1, a + 17, b + 7.1, h - 0.4, 'glow'); if (wall) S.wall(a - 14, s * 57 - 1, h, a + 10, s * 57 + 1, h + 20); S.way(a + 5, b, h); S.way(a + 14, b, h); } };
+      const steep = { w: 12, rail: 1, railM: 'accent', lip: 0.06, run: 0.2 }, outer = {
+        // Ledges down to one long winding chute
+        chute(s, E, L) { ledges(s, 3, 22); S.slide(70, -70, L, -E, { ...steep, n: 30, bend: t => s * (45 + 9 * Math.sin(t * Math.PI * 2)) }); },
+        // Two chutes with a gap to fly across
+        gap(s, E, L) { S.slide(0, 0, L * 0.47, -E * 0.46, { ...steep, n: 18, b: s * 45 }); S.slide(L * 0.55, -E * 0.52, L, -E, { ...steep, w: 16, n: 18, b: s * 45 }); },
+        // Two bigger drops, with a red wall to run along, then a wide chute
+        steps(s, E, L) { ledges(s, 2, 36, true); S.slide(50, -78, L, -E, { ...steep, w: 16, n: 20, b: s * 45 }); }
+      };
+      // A well in a wide square. You drop in, and the bottom is one big scoop that turns the fall into speed. out = a second way down on that side
       const well = (row, o = {}) => {
         const list = row.split(' '), D = 46 + list.reduce((s, k) => s + (k === 'fins' ? 66 : 38), 0) + (o.end ? 10 : 34), n0 = S.route.length;
         S.box(-22, -W - 26, -2, 0, W + 26, 0, 'top'); for (let k = 0; k < 12; k++) S.deco(-3, -R + k * 4, 0, 0.1, -R + k * 4 + 4, 0.12, k & 1 ? 'dark' : 'up'); for (const a of [-1.5, 2 * R + 3.5]) for (const s of [-1, 1]) for (let k = 0; k < 5; k++) S.deco(a - 1.2, s * (R + 2.5) - 1.2, k * 3, a + 1.2, s * (R + 2.5) + 1.2, k * 3 + 3, k & 1 ? 'dark' : 'up');
         S.deco(2 * R + 2, -13, 9, 2 * R + 3, 13, 33, 'dark'); for (let k = 0; k < 9; k++) S.deco(2 * R + 1.6, -(k + 1) * 1.15, 11 + k * 1.2, 2 * R + 2, (k + 1) * 1.15, 12.2 + k * 1.2, 'up'); S.deco(2 * R + 1.6, -4, 21.8, 2 * R + 2, 4, 31, 'up'); for (const s of [-1, 1]) S.deco(2 * R + 2, s * 11 - 0.8, 0, 2 * R + 3, s * 11 + 0.8, 9, 'dark'); // a big arrow: down here
         S.way(-4, 0, 0); let h = -46, half = 0;
-        ahead(R, () => { list.forEach((k, n) => { if (!half && n && -h > D / 2 - 10) { half = 1; const y = h + 19; S.box(-R, -6, y - 2, -R + 8, 6, y, 'white'); S.drop(y, [-R + 4, 0, y], { side: 95 }); frame(-R + 1, -R + 1, R - 1, R - 1, y); S.way(0, 0, y); } seen[k] = (seen[k] ?? -1) + 1; kinds[k](h, seen[k]); h -= k === 'fins' ? 66 : 38; }); });
+        ahead(R, () => { list.forEach((k, n) => { if (!half && n && -h > D / 2 - 10) { half = 1; const y = h + 19; S.box(-R, -6, y - 2, -R + 8, 6, y, 'white'); S.drop(y, [-R + 4, 0, y], { side: 170 }); frame(-R + 1, -R + 1, R - 1, R - 1, y); S.way(0, 0, y); } seen[k] = (seen[k] ?? -1) + 1; kinds[k](h, seen[k]); h -= k === 'fins' ? 66 : 38; }); });
         const wall = (a0, b0, a1, b1, y0, y1) => { let y = y1, m = 0; while (y > y0) { const u = Math.max(y0, y - 44); S.box(a0, b0, u, a1, b1, y, ['body', 'stone', 'alt'][m++ % 3]); y = u; } }, open = o.end ? 0 : 50;
         wall(-5, -W, 0, W, -D - 4, -2); wall(0, -W, 2 * R, -R, -D - 4, 0); wall(0, R, 2 * R, W, -D - 4, 0); wall(2 * R, -W, 2 * R + 5, W, -D - 4 + open, 6);
         for (let y = -30; y > -D + 52; y -= 22) { for (const s of [-1, 1]) S.deco(0, s * (R - 0.2) - 0.2, y, 2 * R, s * (R - 0.2) + 0.2, y + 1, 'accent'); for (const a of [0, 2 * R]) S.deco(a - 0.3, -R, y, a + 0.3, R, y + 1, 'accent'); }
@@ -102,17 +112,18 @@
         S.soft(-1, -R - 1, -D + 6, 2 * R + 1, R + 1, -3, true);
         if (o.end) { S.drop(-D + 30, [R, 0, -D], { kind: 'finish', a: R }); S.way(R, 0, -D + 26); S.way(R, 0, -D + 1); for (let k = 0; k < 6; k++) for (let j = 0; j < 6; j++) S.box(k * 8, -R + j * 8, -D - 3, k * 8 + 8, -R + j * 8 + 8, -D, (k + j) & 1 ? 'dark' : 'white'); return; }
         const y = S.slide(2, -D + 40, 2 * R + 40, -D, { w: 2 * R, lip: 0.01, run: 0.9, n: 20 }); S.route.length -= 5; for (const a of [R, 2 * R, 2 * R + 30]) S.way(a, 0, y((a - 2) / (2 * R + 38)));
-        for (const s of [-1, 1]) S.box(2 * R + 5, s * (R + 0.6) - 0.6, -D - 4, 2 * R + 40, s * (R + 0.6) + 0.6, -D + 1.2, 'accent'); S.box(2 * R + 40, -R, -D - 2, 2 * R + 66, R, -D, 'top'); S.box(2 * R + 41, -R + 1, -D - 9, 2 * R + 65, R - 1, -D - 2, 'body');
-        if (o.out) { const s = o.out, N = Math.round(D / 20), way = S.route.splice(n0), B = s * (W + 14), E = 2 * R + 46; S.way(-10, B, 0); S.box(-9, B - 5, 0, -7, B - 4, 9, 'accent'); S.box(-9, B + 4, 0, -7, B + 5, 9, 'accent'); S.box(-9, B - 5, 9, -7, B + 5, 11, 'glow');
-          S.hoops([[-14, B, 3], [3, B, 1.5]].concat(Array.from({ length: N }, (_, n) => { const t = n / (N - 1), a = 12 + (E - 12) * t ** 2.2, k = S.clamp((a - 2 * R - 9) / (E - 2 * R - 9), 0, 1); return [a, B + (s * (R - 9) - B) * k, -14 - (D - 20.5) * (1 - (1 - t) ** 1.5)]; })), { cap: 74, tier: n => n % 3 === 1 ? 2 : 1, rad: 5 }); const alt = S.route.splice(n0); S.keep.push(...(Levels.way ? way : alt)); S.route.push(...(Levels.way ? alt : way)); }
-        S.way(2 * R + 50, 0, -D); deep(120); S.go(2 * R + 66, 0, -D);
-      };
-      // A winding chute
+        for (const s of [-1, 1]) S.box(2 * R + 5, s * (R + 0.6) - 0.6, -D - 4, 2 * R + 40, s * (R + 0.6) + 0.6, -D + 1.2, 'accent'); if (!o.out) { S.box(2 * R + 40, -R, -D - 2, 2 * R + 66, R, -D, 'top'); S.box(2 * R + 41, -R + 1, -D - 9, 2 * R + 65, R - 1, -D - 2, 'body'); S.way(2 * R + 50, 0, -D); deep(120); S.go(2 * R + 66, 0, -D); return; }
+        // Wells with a second way down run on over one more slope, and both ways meet at its foot
+        const s = o.out, E = D + 24, L = Math.round(E / 1.12), B = s * 45, a1 = 2 * R + 50; S.box(2 * R + 40, -R, -D - 2, a1, R, -D, 'top'); S.boost(2 * R + 41, -7, a1 - 1, 7, -D, 50); S.slide(a1, -D, L, -E, { w: 2 * R, lip: 0.15, run: 0.3 }); S.way(L + 20, 0, -E);
+        S.box(L, -R, -E - 2, L + 44, R, -E, 'top'); S.box(L + 1, -R + 1, -E - 9, L + 43, R - 1, -E - 2, 'body'); S.box(L, Math.min(s * R, s * 55), -E - 2, L + 44, Math.max(s * R, s * 55), -E, 'top');
+        const way = S.route.splice(n0); S.way(-10, B, 0); for (const e of [-6.5, 6.5]) S.box(-9, B + e - 0.5, 0, -7, B + e + 0.5, 9, 'accent'); S.box(-9, B - 7, 9, -7, B + 7, 11, 'glow'); for (let k = 0; k < 5; k++) for (const e of [-1, 1]) for (let m = 0; m < 3; m++) { const b = s * (14 + k * 5 - m); S.deco(-14 + e * m - 0.5, b - 0.5, 0, -14 + e * m + 0.5, b + 0.5, 0.12, 'accent'); } outer[o.kind](s, E, L); S.way(L + 14, s * 40, -E); S.way(L + 32, s * 18, -E);
+        const alt = S.route.splice(n0); S.keep.push(...(Levels.way ? way : alt)); S.route.push(...(Levels.way ? alt : way)); if (Levels.way) { const g = S.gates[S.gates.length - 1]; g.route = S.route.findIndex((p, n) => n >= n0 && p[1] < g.p[1]); } deep(L); S.go(L + 44, 0, -E);
+      };      // A winding chute
       const bend = (D, L) => { floor(0, 12, R); S.slide(12, 0, L, -D, { w: 20, rail: 1, railM: 'accent', bend: t => 14 * Math.sin(t * Math.PI * 2) * Math.min(1, t * 5), n: 26 }); floor(L, L + 20, 16, -D); deep(L); S.go(L + 20, 0, -D); };
       // Three great steps, each with a lip that sends you flying to the next
       const cascade = (D, L) => { floor(0, 10, R); let a = 10, h = 0; for (let q = 0; q < 3; q++) { S.slide(a, h, a + L / 3, h - D / 3, { w: 28, lip: 0.05, run: 0.32, n: 14 }); a += L / 3; h -= D / 3; S.box(a, -14, h - 2, a + 12, 14, h, 'top'); S.box(a + 1, -13, h - 60, a + 11, 13, h - 2, 'body'); if (q < 2) { S.boost(a + 1, -6, a + 9, 6, h, 44); S.way(a + 10, 0, h); a += 12; } } deep(a); S.way(a + 6, 0, h); S.go(a + 12, 0, h); };
-      // High road through the hoops, low road down a chute beside it
-      const chasm = D => { floor(0, 22, R); S.launch(20, 0, 0, 14, 0.72); S.aim(34, 0, 3, 43, [58, 0, 28]); S.hoops([[58, 0, 29], [82, -8, 26], [106, -10, 12], [128, -4, -D * 0.45], [150, 0, -D + 9]], { cap: 60, tier: n => n === 0 ? 2 : 1, rad: 5 }); const n = S.route.length; S.slide(22, 0, 150, -D, { b: 17, w: 11, rail: 0.8, railM: 'glow', n: 20 }); const low = S.route.splice(n); S.keep.push(...low); floor(150, 210, 24, -D); S.way(166, 0, -D); deep(200); S.go(210, 0, -D); };
+      // High road over the top, off a floating island, low road down a chute beside it
+      const chasm = D => { floor(0, 22, R); const n = S.route.length; S.launch(20, 0, 0, 14, 0.72); S.aim(34, 0, 3, 43, [84, -7, -6], true); for (const [a, h] of [[74, -6]]) { S.boost(a + 12, -13, a + 22, -1, h, 54); S.box(a, -19, h - 2, a + 24, 5, h, 'alt'); S.box(a + 1, -18, h - 30, a + 23, 4, h - 2, 'body'); S.way(a + 8, -7, h); S.way(a + 22, -6, h); } const high = S.route.splice(n); S.way(14, 20, 0); S.slide(22, 0, 150, -D, { b: 24, bend: t => 9 * Math.sin(t * Math.PI * 3), w: 11, rail: 0.8, railM: 'glow', n: 20 }); const low = S.route.splice(n); S.keep.push(...(Levels.way ? high : low)); S.route.push(...(Levels.way ? low : high)); floor(150, 210, 24, -D); S.way(166, 0, -D); deep(200); S.go(210, 0, -D); };
       // Broad ledges stepping down over nothing, with a red wall along one side to run on
       const terrace = n => { floor(0, 16, R); S.way(12, 0, 0); let a = 16, h = 0; for (let q = 0; q < n; q++) { const s = q & 1 ? 1 : -1; a += 20; h -= 9; S.box(a, s * 6 - 9, h - 2, a + 20, s * 6 + 9, h, q & 1 ? 'alt' : 'top'); S.box(a + 1, s * 6 - 8, h - 50, a + 19, s * 6 + 8, h - 2, 'body'); S.wall(a - 20, -s * 13 - 1, h, a + 6, -s * 13 + 1, h + 18); S.way(a + 4, s * 5, h); S.way(a + 18, s * 2, h); a += 20; } a += 18; h -= 9; floor(a, a + 30, 18, h); S.way(a + 6, 0, h); deep(a); S.go(a + 30, 0, h); };
       // Carried down on the wind
@@ -120,10 +131,10 @@
       const turn = (t, r = 62) => { floor(0, 8, 14); S.go(8, 0, 0); S.curve(t, r, { under: 'dark', wi: 13, wo: 13, off: 6, legs: false }); };
       const gate = look => { S.gate('check', { w: R, side: 27, tall: true }); S.gates[S.gates.length - 1].look = look; };
       S.gate('start', { w: R, len: 14 }); S.gates[0].look = 0.45; S.go(24, 0, 0); well('half half beams');
-      gate(0.3); bend(30, 150); cascade(84, 150); gate(0.45); S.go(24, 0, 0); well('core hole half', { out: 1 });
-      gate(0.3); turn(1); chasm(44); gate(0.45); S.go(24, 0, 0); well('quad quad beams', { out: -1 });
-      gate(0.3); terrace(5); draft(180, 46); gate(0.45); S.go(24, 0, 0); well('grid core hole', { out: 1 });
-      gate(0.3); turn(-1); cascade(110, 180); bend(36, 160); gate(0.45); S.go(24, 0, 0); well('half fins core', { out: -1 });
+      gate(0.3); bend(30, 150); cascade(84, 150); gate(0.45); S.go(24, 0, 0); well('core hole half', { out: 1, kind: 'gap' });
+      gate(0.3); turn(1); chasm(44); gate(0.45); S.go(24, 0, 0); well('quad quad beams', { out: -1, kind: 'steps' });
+      gate(0.3); terrace(5); draft(180, 46); gate(0.45); S.go(24, 0, 0); well('grid core hole', { out: 1, kind: 'chute' });
+      gate(0.3); turn(-1); cascade(110, 180); bend(36, 160); gate(0.45); S.go(24, 0, 0); well('half fins core', { out: -1, kind: 'chute' });
       gate(0.3); chasm(56); terrace(3); gate(0.45); S.go(24, 0, 0); well('hole beams quad hole', { end: 1 });
     } });
   // ---------- 4. Halo Highway: hoop to hoop over a neon grid ----------
