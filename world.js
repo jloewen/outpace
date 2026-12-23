@@ -359,6 +359,9 @@ const World = (() => {
   const drop = (i, j, k) => !course && cells.delete(key(i, j, k));
   const RING = []; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let d = -3; d <= 3; d++) RING.push([a, b, d, Math.hypot(a, b, d * 0.6)]); RING.sort((a, b) => a[3] - b[3]);
   function warm(x, y, z, until) { if (course) return; const i = idx(x), j = idx(z), k = lev(y); for (const [a, b, d] of RING) if (!cells.has(key(i + a, j + b, k + d))) { if (performance.now() > until || !mega.ready(i + a, j + b, k + d, until)) return; const c = cell(i + a, j + b, k + d); c.deco = []; c.bare = true; } }
+  // For the background builder: solid cells still missing round a spot (nearest last), whether a cell is that close, and putting a finished one in place
+  function missing(x, y, z) { const i = idx(x), j = idx(z), k = lev(y), o = []; for (const [a, b, d] of RING) if (!cells.has(key(i + a, j + b, k + d))) o.push([i + a, j + b, k + d]); return o.reverse(); }
+  const close = (i, j, k, x, y, z) => Math.abs(i - idx(x)) < 4 && Math.abs(j - idx(z)) < 4 && Math.abs(k - lev(y)) < 6, install = c => { if (!course && !cells.has(c.q)) cells.set(c.q, c); };
   function trim(x, y, z) { if (course) return; const i = idx(x), j = idx(z), k = lev(y); for (const [q, c] of cells) if (Math.abs(c.i - i) > 3 || Math.abs(c.j - j) > 3 || Math.abs(c.k - k) > 5) cells.delete(q); nearKey = null; }
   function visit(x, y, z) { const i = idx(x), j = idx(z), k = lev(y); seen.add(key(i, j, k)); if (memoDeck.size > 60000) { memoDeck.clear(); memoLink.clear(); } if (memoLook.size > 60000) { memoLook.clear(); memoZone.clear(); } return zone(i, j, k); }
   function reseed(s) { SEED = s; for (const m of [cells, memoDeck, memoLink, memoZone, memoCol, memoLook, seen, mega]) m.clear(); nearKey = null; }
@@ -428,5 +431,5 @@ const World = (() => {
   // First surface under a point: {h, x, y, z (normal), box} or null
   function below(x, y, z, max) { const r = ray(x, y, z, 0, -1, 0, max); return r && { h: y - r.t, x: r.x, y: r.y, z: r.z, box: r.box }; }
   const vols = (x, y, z) => { const l = around(x, y, z); if (nearVols && !solo) return nearVols; const o = []; for (const c of l) for (const v of c.vols) o.push(v); nearVols = solo ? null : o; return o; };
-  return { load, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, trim, visit, reseed, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
+  return { load, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, reseed, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
 })();

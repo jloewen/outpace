@@ -14,9 +14,9 @@ class Run {
   // Did the step a -> b go through gate g? 1 = through it, -1 = past it on the outside, 0 = neither
   cross(g, a, b, player) {
     const N = g.n, rel = q => [q.x - g.p[0], q.y - g.p[1], q.z - g.p[2]], A = rel(a), B = rel(b), s0 = A[0] * N[0] + A[1] * N[1] + A[2] * N[2], s1 = B[0] * N[0] + B[1] * N[1] + B[2] * N[2];
-    const wide = N[1] ? Math.hypot(B[0], B[2]) : Math.abs(B[0] * N[2] - B[2] * N[0]), inside = wide <= g.side && (N[1] || (B[1] > -9 && B[1] < g.up));
+    const wide = N[1] ? Math.hypot(B[0], B[2]) : Math.abs(B[0] * N[2] - B[2] * N[0]), inside = g.zones ? g.zones.some(z => b.x > z[0] && b.x < z[2] && b.z > z[1] && b.z < z[3]) : wide <= g.side && (N[1] || (B[1] > -9 && B[1] < g.up)); // zones: a gate you fall through counts only inside its well, or on the way beside it
     if (g.near && player.ground && inside && Math.hypot(b.x - g.stand[0], b.z - g.stand[2]) < 9 && Math.abs(b.y - g.stand[1]) < 5) return 1;
-    if (s0 >= 0 || s1 < 0) return 0; return inside ? 1 : wide < 70 && B[1] > -9 ? -1 : 0;
+    if (s0 >= 0 || s1 < 0) return 0; return inside ? 1 : g.zones ? (wide < 400 ? -1 : 0) : wide < 70 && B[1] > -9 ? -1 : 0;
   }
   // a = where the player was a tick ago
   step(a, player, dt) {

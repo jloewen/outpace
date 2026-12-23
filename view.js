@@ -59,8 +59,8 @@ const View = (() => {
   const PU = post.uniforms, quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post), flatCam = new THREE.Camera(); quad.frustumCulled = false;
   let pixNow = 0;
   function resize() {
-    pixNow = C.pix; const w = Math.ceil(innerWidth / C.pix), h = Math.ceil(innerHeight / C.pix), e = renderer.domElement;
-    renderer.setPixelRatio(1); renderer.setSize(w, h, false); target.setSize(w, h); e.style.width = w * C.pix + 'px'; e.style.height = h * C.pix + 'px'; e.style.imageRendering = 'pixelated';
+    pixNow = C.pix; const k = Math.max(1, Math.round(C.pix * devicePixelRatio)) / devicePixelRatio, w = Math.ceil(innerWidth / k), h = Math.ceil(innerHeight / k), e = renderer.domElement;
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); target.setSize(w, h); e.style.width = w * k + 'px'; e.style.height = h * k + 'px'; e.style.imageRendering = 'pixelated';
     cam.aspect = w / h; cam.updateProjectionMatrix();
   }
   addEventListener('resize', resize); resize();
@@ -95,7 +95,7 @@ const View = (() => {
     const m = new THREE.MeshLambertMaterial(o);
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uCam;varying vec3 vL,vR,vF;').replace('#include <project_vertex>', '#include <project_vertex>\nvL=position;vF=normal;vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvR=(modelMatrix*wq).xyz-uCam;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uCam;varying vec3 vL,vR,vF;').replace('#include <project_vertex>', '#include <project_vertex>\nvL=position;' + (voxels ? 'float tg=mod(floor(color.a*255.+.5),8.);vL-=2.*vec3(mod(tg,2.),floor(tg/4.),mod(floor(tg/2.),2.))*vec3(' + World.C + '.,' + World.L + '.,' + World.C + '.);' : '') + 'vF=normal;vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvR=(modelMatrix*wq).xyz-uCam;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vR,vF;float lit=0.;float ph(vec2 p){p=mod(p,97.);return fract(sin(dot(p,vec2(12.99,78.23)))*4375.5);}\n' + SKYGL)
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + (voxels ? `
         float pd=length(vR),pk=1.-smoothstep(25.,120.,pd),pw=1.-smoothstep(90.,330.,pd),pt=0.;int pid=int(vColor.a*255./16.);vec3 vc=mod(floor(vL-vF*.02),61.);
@@ -121,107 +121,88 @@ const View = (() => {
   };
 
   // ---------- streamed cells: one mesh, one draw call each ----------
-  const SIZE = World.C, TALL = World.L, VERT = 0.62, mats = Array.from({ length: 8 }, (_, n) => block({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: n * 4 }, true)), live = new Map(), LIN = new Map();
-  const lin = c => { let v = LIN.get(c); if (!v) { const k = new THREE.Color(c); LIN.set(c, v = [k.r * 255, k.g * 255, k.b * 255]); } return v; };
-  let cap = 4096, VP = new Float32Array(cap * 12), VN = new Int8Array(cap * 16), VK = new Uint8Array(cap * 16), nq = 0; // scratch, grown as needed
-  const grow = () => { if (nq < cap) return; cap *= 2; const g = (A, k) => { const a = new A.constructor(cap * k); a.set(A); return a; }; VP = g(VP, 12); VN = g(VN, 16); VK = g(VK, 16); };
-  // Fading colours swing between two shades as you climb, so whole towers blend from one to the other
-  let hiNow = null, cyNow = 0; const swing = y => 0.5 - 0.5 * Math.cos(y / 230 * 6.283);
-  let patNow = 8; // pattern id travels in the colour's alpha
-  // One face of an axis-aligned block. ax = facing axis, s = side, at = plane, then the two spans
-  function quad4(ax, s, at, a0, a1, b0, b1, col) {
-    grow(); const u = (ax + 1) % 3, v = (ax + 2) % 3, q = nq * 12, n = nq * 16, c = s > 0 ? [a0, b0, a1, b0, a1, b1, a0, b1] : [a0, b0, a0, b1, a1, b1, a1, b0];
-    for (let k = 0; k < 4; k++) { VP[q + k * 3 + ax] = at; VP[q + k * 3 + u] = c[k * 2]; VP[q + k * 3 + v] = c[k * 2 + 1]; VN[n + k * 4] = VN[n + k * 4 + 1] = VN[n + k * 4 + 2] = 0; VN[n + k * 4 + ax] = s * 127; if (hiNow) { const f = swing(VP[q + k * 3 + 1] + cyNow); for (let m = 0; m < 3; m++) VK[n + k * 4 + m] = col[m] + (hiNow[m] - col[m]) * f; } else for (let m = 0; m < 3; m++) VK[n + k * 4 + m] = col[m]; VK[n + k * 4 + 3] = patNow; }
-    nq++;
-  }
-  // Every face of a block, as [axis, side, plane, span, span, block]. x, y, z = where the mesh is centred
-  function facesOf(b, cx, cy, cz, out) {
-    const side = (ax, s, at, a0, a1, b0, b1) => out.push({ ax, s, at, a0, a1, b0, b1, b, home: true }), x = b.x - cx, y = b.y - cy, z = b.z - cz;
-    if (!b.step) { const [p, q, r] = b.h; side(0, 1, x + p, y - q, y + q, z - r, z + r); side(0, -1, x - p, y - q, y + q, z - r, z + r); side(1, 1, y + q, z - r, z + r, x - p, x + p); side(1, -1, y - q, z - r, z + r, x - p, x + p); side(2, 1, z + r, x - p, x + p, y - q, y + q); side(2, -1, z - r, x - p, x + p, y - q, y + q); return; }
-    // Slopes are smooth to run on but drawn as half-metre steps
-    const s = b.step, du = s.u1 - s.u0, dy = s.y1 - s.y0, n = Math.max(1, Math.round(Math.min(du * 2, Math.abs(dy) * 2))), o = s.ax ? cz : cx, w = s.w - (s.ax ? cx : cz), w0 = w - s.wide / 2, w1 = w + s.wide / 2, ax = s.ax ? 2 : 0;
-    const across = (sd, at, a, d) => ax ? side(2, sd, at, w0, w1, a, d) : side(0, sd, at, a, d, w0, w1);
-    for (let m = 0; m < n; m++) {
-      const u0 = s.u0 + du * m / n - o, u1 = s.u0 + du * (m + 1) / n - o, t = s.y0 + dy * (m + 0.5) / n - cy, d = t - 1.1, e = dy / n;
-      if (ax) { side(1, 1, t, u0, u1, w0, w1); side(1, -1, d, u0, u1, w0, w1); side(0, 1, w1, d, t, u0, u1); side(0, -1, w0, d, t, u0, u1); }
-      else { side(1, 1, t, w0, w1, u0, u1); side(1, -1, d, w0, w1, u0, u1); side(2, 1, w1, u0, u1, d, t); side(2, -1, w0, u0, u1, d, t); }
-      if (!m) across(-1, u0, d, t); else if (e > 0) { across(-1, u0, t - e, t); across(1, u0, d - e, d); } else { across(1, u0, t, t - e); across(-1, u0, d, d - e); }
-      if (m === n - 1) across(1, u1, d, t);
-    }
-  }
-  // Two faces on (nearly) the same plane would flicker as the depth test can't tell them apart. Only one is ever drawn there:
-  // the one further out, else the bigger block. The other gets that piece cut out. Returns the pieces of f left to draw
-  const NEAR = 0.1, SEAM = 0.004, rank = b => b.r < SMALL ? 0 : b.r < 6.5 ? 1 : 2, bucket = f => (Math.round(f.at / NEAR) * 3 + f.ax) * 2 + (f.s > 0 ? 1 : 0);
-  const wins = (g, f) => { const d = (g.at - f.at) * f.s; if (Math.abs(d) > 0.025) return d > 0; const p = g.b, q = f.b; return (p.r - q.r || p.x - q.x || p.y - q.y || p.z - q.z || p.col - q.col) > 0; };
-  function visible(f, at) {
-    let cut = null, key = bucket(f);
-    for (let k = key - 6; k <= key + 6; k += 6) { const l = at.get(k); if (l) for (const g of l) {
-      if (g.a0 >= f.a1 - 1e-3 || g.a1 <= f.a0 + 1e-3 || g.b0 >= f.b1 - 1e-3 || g.b1 <= f.b0 + 1e-3 || g.b === f.b || Math.abs(g.at - f.at) > NEAR) continue;
-      const p = g.b, q = f.b; if (g.home && p.col === q.col && p.pat === q.pat && p.col2 === q.col2 && Math.abs(g.at - f.at) < 1e-3) continue; // same paint: nothing to see
-      if (rank(p) < rank(q) || !wins(g, f)) continue; (cut || (cut = [])).push(g);
-    } }
-    if (!cut) return null; let left = [[f.a0, f.a1, f.b0, f.b1]];
-    for (const g of cut) { // a hair of overlap along each cut, so no gap can open up
-      const a0 = g.a0 > f.a0 + 1e-3 ? g.a0 + SEAM : f.a0, a1 = g.a1 < f.a1 - 1e-3 ? g.a1 - SEAM : f.a1, b0 = g.b0 > f.b0 + 1e-3 ? g.b0 + SEAM : f.b0, b1 = g.b1 < f.b1 - 1e-3 ? g.b1 - SEAM : f.b1, next = [];
-      for (const q of left) { const [x0, x1, y0, y1] = q; if (a0 >= x1 || a1 <= x0 || b0 >= y1 || b1 <= y0) { next.push(q); continue; } if (a0 > x0) next.push([x0, a0, y0, y1]); if (a1 < x1) next.push([a1, x1, y0, y1]); const m0 = Math.max(a0, x0), m1 = Math.min(a1, x1); if (b0 > y0) next.push([m0, m1, y0, b0]); if (b1 < y1) next.push([m0, m1, b1, y1]); }
-      left = next; if (!left.length) break;
-    }
-    return left;
-  }
-  // The faces of a cell, and everything by plane, including blocks that reach in from next door
-  function planes(c, cx, cy, cz, near) {
-    const F = [], at = new Map(), file = f => { const k = bucket(f), l = at.get(k); l ? l.push(f) : at.set(k, [f]); }; for (const b of c.boxes.concat(c.deco).sort((a, b) => b.r - a.r)) facesOf(b, cx, cy, cz, F); F.forEach(file);
-    for (const n of near || []) if (n !== c) for (const list of [n.boxes, n.deco]) for (const b of list) { const R = b.r + 0.2; if (b.x + R < c.lo[0] || b.x - R > c.hi[0] || b.y + R < c.lo[1] || b.y - R > c.hi[1] || b.z + R < c.lo[2] || b.z - R > c.hi[2]) continue; const G = []; facesOf(b, cx, cy, cz, G); for (const g of G) { g.home = false; file(g); } }
-    return { F, at };
-  }
-  const QUADS = 40000, IX = new Uint32Array(QUADS * 6); for (let i = 0; i < QUADS; i++) IX.set([0, 1, 2, 0, 2, 3].map(k => k + i * 4), i * 6);
+  const SIZE = World.C, TALL = World.L, VERT = 0.62, mats = Array.from({ length: 8 }, (_, n) => block({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: n * 4 }, true)), live = new Map();
+  const { QUADS } = Mesher, IX = new Uint32Array(QUADS * 6); for (let i = 0; i < QUADS; i++) IX.set([0, 1, 2, 0, 2, 3].map(k => k + i * 4), i * 6);
   const index = new THREE.BufferAttribute(IX, 1);
-  const SMALL = 2.6; // blocks smaller than this are left out of distant cells
-  function free() { this.array = null; } // the graphics card has its own copy
-  function meshOf(c, cx, cy, cz, near) {
-    nq = 0; let big = -1, huge = -1, last = null, col; const { F, at } = planes(c, cx, cy, cz, near);
-    for (const f of F) {
-      const b = f.b; if (b !== last) { last = b; if (huge < 0 && b.r < 6.5) huge = nq; if (big < 0 && b.r < SMALL) big = nq; patNow = (b.pat || 0) * 16 + 8; hiNow = b.col2 === undefined ? null : lin(b.col2); cyNow = cy; col = lin(b.col); }
-      const left = visible(f, at); if (!left) quad4(f.ax, f.s, f.at, f.a0, f.a1, f.b0, f.b1, col); else for (const q of left) quad4(f.ax, f.s, f.at, q[0], q[1], q[2], q[3], col);
-    }
-    const g = new THREE.BufferGeometry(), q = Math.min(nq, QUADS), attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm).onUpload(free); g.setIndex(index); g.setDrawRange(0, q * 6);
-    g.setAttribute('position', attr(VP.slice(0, q * 12), 3)); g.setAttribute('normal', attr(VN.slice(0, q * 16), 4, true)); g.setAttribute('color', attr(VK.slice(0, q * 16), 4, true));
-    const [lo, hi] = [c.lo, c.hi]; g.boundingSphere = new THREE.Sphere(V3((lo[0] + hi[0]) / 2 - cx, (lo[1] + hi[1]) / 2 - cy, (lo[2] + hi[2]) / 2 - cz), Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 1);
+  function free() { this.up = true; if (this.done) this.array = null; } // the graphics card has its own copy
+  const release = c => { if (c.freed) return; c.freed = true; for (const k in c.m.geometry.attributes) { const a = c.m.geometry.attributes[k]; a.done = true; if (a.up) a.array = null; } };
+  function meshFrom(d, cx, cy, cz) {
+    const g = new THREE.BufferGeometry(), attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm).onUpload(free), { lo, hi } = d; g.setIndex(index); g.setDrawRange(0, d.all);
+    g.setAttribute('position', attr(d.P, 3)); g.setAttribute('normal', attr(d.N, 4, true)); g.setAttribute('color', attr(d.K, 4, true));
+    g.boundingSphere = new THREE.Sphere(V3((lo[0] + hi[0]) / 2 - cx, (lo[1] + hi[1]) / 2 - cy, (lo[2] + hi[2]) / 2 - cz), Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 1);
     const m = new THREE.Mesh(g, mats[(Math.round(cx / SIZE) & 1) + (Math.round(cy / TALL) & 1) * 2 + (Math.round(cz / SIZE) & 1) * 4]); m.position.set(cx, cy, cz); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true);
-    m.userData = { all: q * 6, big: Math.min(q, big < 0 ? q : big) * 6, huge: Math.min(q, huge < 0 ? q : huge) * 6 }; return m;
+    m.userData = { all: d.all, big: d.big, huge: d.huge }; return m;
   }
-  // In a level every neighbour is at hand
+  const meshOf = (c, cx, cy, cz, near) => meshFrom(Mesher.data(c, cx, cy, cz, near), cx, cy, cz);
+  // Cells past the shadows are drawn in bunches of up to eight: same triangles, same picture, far fewer draw calls. Every other cell each way, so
+  // all of a bunch shares one material. The spare bits of a corner's colour say which cell it came from, which keeps the surface patterns in place.
+  // When a cell in it comes near enough to need more detail, the bunch is put together again
+  const bunches = new Map(), bunchOf = c => { const id = (c.i >> 2) + ',' + (c.j >> 2) + ',' + (c.k >> 2) + ',' + ((c.i & 1) + (c.j & 1) * 2 + (c.k & 1) * 4); let b = bunches.get(id); if (!b) bunches.set(id, b = { id, cells: new Set(), m: null, has: new Set(), dirty: true, on: false }); return b; };
+  function settle(id, c) { live.set(id, c); if (!c.m) return; scene.add(c.m); if (World.course) return; c.b = bunchOf(c); c.b.cells.add(c); c.b.dirty = true; c.m.visible = clearOf(c.m); }
+  function burn(b) { if (b.m) { scene.remove(b.m); b.m.geometry.index = null; b.m.geometry.dispose(); b.m = null; } b.has.clear(); }
+  function bundle(b) {
+    b.dirty = false; burn(b); for (const c of b.cells) c.fine = !c.far; const of = c => (c.fine ? c.m.userData.big : c.m.userData.huge) / 6, l = [...b.cells].filter(c => c.m.geometry.attributes.position.array && of(c) > 0); let q = 0; for (const c of l) q += of(c); if (l.length < 2 || q > QUADS) return;
+    const P = new Float32Array(q * 12), A0 = l[0].m.geometry.attributes, N = new A0.normal.array.constructor(q * 16), K = new A0.color.array.constructor(q * 16), bi = l[0].i & ~2, bj = l[0].j & ~2, bk = l[0].k & ~2, lo = V3(1e9, 1e9, 1e9), hi = V3(-1e9, -1e9, -1e9); let at = 0;
+    for (const c of l) {
+      const a = c.m.geometry.attributes, n = of(c), p = a.position.array, k = a.color.array, dx = (c.i - bi) * SIZE, dy = (c.k - bk) * TALL, dz = (c.j - bj) * SIZE, tag = (c.i - bi) / 2 + (c.j - bj) + (c.k - bk) * 2, s = c.m.geometry.boundingSphere;
+      for (let v = 0, w = at * 12; v < n * 12; v += 3, w += 3) { P[w] = p[v] + dx; P[w + 1] = p[v + 1] + dy; P[w + 2] = p[v + 2] + dz; }
+      N.set(a.normal.array.subarray(0, n * 16), at * 16); K.set(k.subarray(0, n * 16), at * 16); if (tag) for (let w = at * 16 + 3, e = (at + n) * 16; w < e; w += 4) K[w] += tag;
+      at += n; tmp.set(s.center.x + dx, s.center.y + dy, s.center.z + dz); lo.min(tmp.clone().subScalar(s.radius)); hi.max(tmp.addScalar(s.radius)); b.has.add(c);
+    }
+    const g = new THREE.BufferGeometry(), attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm).onUpload(function () { this.array = null; }); g.setIndex(index); g.setDrawRange(0, q * 6); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 4, true)); g.setAttribute('color', attr(K, 4, true));
+    g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2); const m = b.m = new THREE.Mesh(g, l[0].m.material); m.position.set(bi * SIZE, bk * TALL, bj * SIZE); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); scene.add(m);
+  }
+  const clearOf = m => { const s = m.geometry.boundingSphere; return Math.hypot(m.position.x + s.center.x - pos.x, m.position.y + s.center.y - pos.y, m.position.z + s.center.z - pos.z) - s.radius < U.uFar.value + 25; }; // past this it is exactly sky colour
+  function show(b) { b.on = !!b.m; for (const c of b.has) if (c.near) b.on = false; if (b.m) b.m.visible = b.on && clearOf(b.m); for (const c of b.cells) c.m.visible = !(b.on && b.has.has(c)) && clearOf(c.m); }
+  let todo = []; // bunches waiting to be put together: a couple each frame
+  function sort() { todo = []; for (const b of bunches.values()) { if (!b.cells.size) { burn(b); bunches.delete(b.id); continue; } if (b.cells.size > 1) { let near = false; for (const c of b.cells) { if (c.near) near = true; if (!c.far && !c.fine && b.has.has(c)) b.dirty = true; } if (b.dirty && !near) todo.push(b); } show(b); } }
+  function knit(ms) { const t0 = performance.now(); while (todo.length && performance.now() - t0 < ms) { const b = todo.pop(); if (b.dirty && b.cells.size > 1 && bunches.get(b.id) === b) { bundle(b); show(b); } } }  // In a level every neighbour is at hand
   function beside(i, j, k) { if (!World.course) return null; const o = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -2; d <= 2; d++) if (a || b || d) o.push(World.cell(i + a, j + b, k + d)); return o; }
   function build(i, j, k) {
-    const c = World.cell(i, j, k, true), id = World.key(i, j, k), m = c.boxes.length || c.deco.length ? meshOf(c, i * SIZE, k * TALL, j * SIZE, beside(i, j, k)) : null; if (m) scene.add(m); live.set(id, { m, i, j, k }); if (World.course) return; c.deco = []; c.bare = true; if (Math.hypot(i * SIZE - pos.x, k * TALL - pos.y, j * SIZE - pos.z) > 420) World.drop(i, j, k);
+    const c = World.cell(i, j, k, true), id = World.key(i, j, k), m = c.boxes.length || c.deco.length ? meshOf(c, i * SIZE, k * TALL, j * SIZE, beside(i, j, k)) : null; settle(id, { m, i, j, k }); if (World.course) return; c.deco = []; c.bare = true; if (Math.hypot(i * SIZE - pos.x, k * TALL - pos.y, j * SIZE - pos.z) > 420) World.drop(i, j, k);
   }
-  function unload(id, c) { if (c.m) { scene.remove(c.m); c.m.geometry.index = null; c.m.geometry.dispose(); } live.delete(id); }
-  function reload() { for (const [id, c] of live) unload(id, c); queue = []; scan = 0; }
+  function unload(id, c) { if (c.m) { scene.remove(c.m); c.m.geometry.index = null; c.m.geometry.dispose(); if (c.b) { c.b.cells.delete(c); if (c.b.has.delete(c)) c.b.dirty = true; } } live.delete(id); }
+  function reload() { for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; }
 
+  // The endless world is built by a background thread. Without one (or until it answers) the old way still works: a little each frame
+  let queue = [], scan = 0, gen = 0, got = [], seen = 0, whole = false, helper = null, helps = false, asked = 0;
+  try { helper = new Worker('worker.js'); helper.onmessage = e => { helps = true; seen++; if (e.data.gen === gen) got.push(e.data); }; helper.onerror = () => { helper = null; helps = false; }; } catch { helper = null; }
+  function take(ms) {
+    const t0 = performance.now(); let n = 0;
+    while (got.length && (n++ < 1 || performance.now() - t0 < ms)) { const r = got.shift(), id = World.key(r.i, r.j, r.k); if (World.course) continue; if (r.s) World.install(r.s); if (!r.mesh || live.has(id)) continue; const m = r.d ? meshFrom(r.d, r.i * SIZE, r.k * TALL, r.j * SIZE) : null; settle(id, { m, i: r.i, j: r.j, k: r.k }); }
+  }
   // A squashed ball of cells round the player, nearest and most in-the-way first
-  let queue = [], scan = 0;
-  function stream(pl, budget) {
-    const D = C.far * Math.min(1, clear + 0.08), X = pos.x + pl.v.x, Y = pos.y + pl.v.y, Z = pos.z + pl.v.z, lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw); // centred a second ahead of where you're going
+  function stream(pl, budget, now) {
+    const D = C.far * Math.min(1, clear + 0.08), X = pos.x + pl.v.x, Y = pos.y + pl.v.y, Z = pos.z + pl.v.z, lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw), level = !!World.course; // centred a second ahead of where you're going
     const far = (i, j, k) => Math.hypot(i * SIZE - X, j * SIZE - Z, (k * TALL - Y) / VERT);
+    if (level && !whole) { whole = true; for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) build(c.i, c.j, c.k); scan = 0; } // a level is small enough to build in one go, before you start
     if (--scan <= 0) {
       scan = 8; queue = []; const ci = World.idx(X), cj = World.idx(Z), ck = World.lev(Y), r = Math.ceil(D / SIZE), h = Math.ceil(D * VERT / TALL);
-      for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (let k = ck - h; k <= ck + h; k++) { const d = far(i, j, k); if (d < D && !live.has(World.key(i, j, k))) queue.push([d * ((i * SIZE - pos.x) * lx + (j * SIZE - pos.z) * lz < -100 ? 1.8 : 1), i, j, k]); }
-      queue.sort((a, b) => b[0] - a[0]);
+      if (!level) { for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (let k = ck - h; k <= ck + h; k++) { const d = far(i, j, k); if (d < D && !live.has(World.key(i, j, k))) queue.push([d * ((i * SIZE - pos.x) * lx + (j * SIZE - pos.z) * lz < -100 ? 1.8 : 1), i, j, k]); }
+        queue.sort((a, b) => b[0] - a[0]); }
       const lod = 170, mid = Math.max(300, D * 0.55);
-      for (const [id, c] of live) { if (far(c.i, c.j, c.k) > D + 130) unload(id, c); else if (c.m) { const e = Math.hypot(c.i * SIZE - pos.x, c.k * TALL - pos.y, c.j * SIZE - pos.z), near = e < lod, g = c.m.geometry, u = c.m.userData, n = near ? u.all : e < mid ? u.big : u.huge; if (g.drawRange.count !== n) g.setDrawRange(0, n); c.m.castShadow = near; } }
+      for (const [id, c] of live) { const d = far(c.i, c.j, c.k); if (d > D + 130) { if (!level) unload(id, c); else if (c.m) c.m.visible = false; } else if (c.m) { const e = Math.hypot(c.i * SIZE - pos.x, c.k * TALL - pos.y, c.j * SIZE - pos.z), near = e < lod, g = c.m.geometry, u = c.m.userData, n = near ? u.all : e < mid ? u.big : u.huge; if (g.drawRange.count !== n) g.setDrawRange(0, n); c.m.castShadow = near; c.far = e >= mid; c.near = near; if (level) c.m.visible = clearOf(c.m); if (level || near) release(c); } }
+      if (!level) sort();
+      if (helper && (!level || asked)) { // most urgent last: the ground you're about to reach, then everything you can see
+        const list = level ? [] : queue.slice(-48).map(q => [q[1], q[2], q[3], true, World.close(q[1], q[2], q[3], X, Y, Z)]); if (!level) { const has = new Set(list.map(q => World.key(q[0], q[1], q[2]))); for (const [i, j, k] of World.missing(pos.x + pl.v.x * 0.8, pos.y + pl.v.y * 0.8, pos.z + pl.v.z * 0.8)) { const id = World.key(i, j, k); if (has.has(id)) { const n = list.findIndex(q => q[0] === i && q[1] === j && q[2] === k), [q] = list.splice(n, 1); q[4] = true; list.push(q); } else list.push([i, j, k, !live.has(id), true]); } }
+        asked = list.length; helper.postMessage({ seed: World.seed, gen, seen, want: list, at: [pos.x, pos.y, pos.z] }); }
     }
-    const t0 = performance.now(); World.warm(pos.x + pl.v.x * 0.8, pos.y + pl.v.y * 0.8, pos.z + pl.v.z * 0.8, t0 + budget); if (scan === 4) World.trim(pos.x, pos.y, pos.z);
-    while (queue.length) { const q = queue[queue.length - 1]; if (performance.now() - t0 > (q[0] < 220 ? budget * 2 : budget)) break; if (!World.course && !World.mega.ready(q[1], q[2], q[3], t0 + (q[0] < 220 ? budget * 2 : budget))) break; queue.pop(); if (!live.has(World.key(q[1], q[2], q[3]))) build(q[1], q[2], q[3]); }
-  }
-  // Everything near a spot at once, for stepping into another place
-  function fill(pl, ms = 400) { pos.set(pl.p.x, pl.p.y, pl.p.z); C.f.copy(pos); C.f.y += 1.5; scan = 0; stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, ms); H.s = 0; wave = 9; }
+    if (level) return; if (scan === 4) World.trim(pos.x, pos.y, pos.z); take(0.8); knit(0.5); if (helps && !now) return;
+    const t0 = performance.now(); World.warm(pos.x + pl.v.x * 0.8, pos.y + pl.v.y * 0.8, pos.z + pl.v.z * 0.8, t0 + budget);
+    while (queue.length) { const q = queue[queue.length - 1]; if (performance.now() - t0 > (q[0] < 220 ? budget * 2 : budget)) break; if (!World.mega.ready(q[1], q[2], q[3], t0 + (q[0] < 220 ? budget * 2 : budget))) break; queue.pop(); if (!live.has(World.key(q[1], q[2], q[3]))) build(q[1], q[2], q[3]); }
+  }  // Everything near a spot at once, for stepping into another place
+  function fill(pl, ms = 400) { pos.set(pl.p.x, pl.p.y, pl.p.z); C.f.copy(pos); C.f.y += 1.5; C.was = null; scan = 0; stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, ms, true); H.s = 0; wave = 9; }
   // Grow the view while frames are cheap, pull it in when they aren't
-  let slow = 0.016, ceiling = 1e9, judge = 0, best = 0.05;
+  let slow = 0.016, ceiling = 1e9, judge = 0, best = 0.05, tryFar = 0, trySlow = 0;
   function adapt(dt) {
-    slow += (dt - slow) * 0.04; best = Math.min(best + 0.000002, Math.max(0.004, slow)); judge += dt;
+    if (dt > 0.05) return; slow += (dt - slow) * 0.04; best = Math.min(best + 0.000002, Math.max(0.004, slow)); judge += dt;
     if (judge > 0.8) {
-      judge = 0; const budget = Math.max(1 / 58, best * 1.2);
-      if (slow > budget * 1.12 && C.far > 350) { C.far *= 0.9; ceiling = C.far; } else if (slow <= budget && !queue.length) C.far += 40;
+      judge = 0; const budget = Math.max(best * 1.1, best > 1 / 58 ? 1 / 58 : 0); /* hold whatever rate this screen really runs at, not just 60 */
+      if (slow > budget * 1.12 && C.far > 350) {
+        if (!tryFar) { tryFar = C.far; trySlow = slow; }
+        if (C.far < tryFar * 0.75 && slow > trySlow * 0.93) { C.far = tryFar; best = slow; ceiling = 1e9; tryFar = 0; } // seeing less did not help, so the view is not what is slow: give it back
+        else { C.far *= 0.9; ceiling = C.far; if (slow < trySlow * 0.93) { tryFar = C.far; trySlow = slow; } }
+      } else if (slow <= budget) { tryFar = 0; if (queue.length < 90) C.far += 60; }
       ceiling += 3; C.far = Math.max(320, Math.min(C.limit, ceiling, C.far));
     }
     U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); post.uniforms.reach.value = U.uFar.value;
@@ -461,8 +442,8 @@ const View = (() => {
   const lq = new THREE.Quaternion(), lp = V3(), ls = V3(), LUP = V3(0, 1, 0), warm = new THREE.Color(0xffd84a), cool = new THREE.Color(0xfff6d0);
   function course(run) {
     veil.visible = lights.visible = !!run && !run.done; if (!veil.visible) return;
-    const g = run.next, flat = !!g.n[1], w = flat ? 60 : g.side * 2, y0 = g.p[1] - 4, h = flat ? 60 : g.tall ? g.up + 4 : g.up + 3; veilM.uniforms.size.value.set(w, h); veilM.uniforms.tall.value = g.tall && !flat ? 1 : 0; veilM.uniforms.tint.value.setHex(run.miss > 0 ? 0xff5a4a : g.kind === 'finish' ? 0xffffff : g.tall ? 0x6fe0ff : 0xffd23f); veilM.uniforms.a.value = flat ? 0.45 : 1;
-    veil.rotation.set(flat ? -Math.PI / 2 : 0, flat ? 0 : Math.atan2(g.n[0], g.n[2]), 0); veil.position.set(g.p[0], flat ? g.p[1] : y0 + h / 2, g.p[2]); veil.scale.set(w, h, 1);
+    const g = run.next, flat = !!g.n[1], Z = flat && g.zones.reduce((a, z) => { const d = Math.hypot((z[0] + z[2]) / 2 - pos.x, (z[1] + z[3]) / 2 - pos.z); return !a || d < a[0] ? [d, z] : a; }, null)[1], w = flat ? Z[2] - Z[0] : g.side * 2, y0 = g.p[1] - 4, h = flat ? Z[3] - Z[1] : g.tall ? g.up + 4 : g.up + 3; veilM.uniforms.size.value.set(w, h); veilM.uniforms.tall.value = g.tall && !flat ? 1 : 0; veilM.uniforms.tint.value.setHex(run.miss > 0 ? 0xff5a4a : g.kind === 'finish' ? 0xffffff : g.tall ? 0x6fe0ff : 0xffd23f); veilM.uniforms.a.value = flat ? 0.45 : 1;
+    veil.rotation.set(flat ? -Math.PI / 2 : 0, flat ? 0 : Math.atan2(g.n[0], g.n[2]), 0); flat ? veil.position.set((Z[0] + Z[2]) / 2, g.p[1], (Z[1] + Z[3]) / 2) : veil.position.set(g.p[0], y0 + h / 2, g.p[2]); veil.scale.set(w, h, 1);
     let n = 0; const L = run.c.lights, from = run.gates[run.at].route - 2, to = (run.gates[run.at + 2] || run.next).route, beatL = Math.floor(clock * 12) / 12; lq.setFromAxisAngle(LUP, beatL * 2.4);
     for (let k = 0; k < L.length && n < LN; k++) { const q = L[k]; if (q.route < from || run.got.has(k)) continue; if (q.route > to) break; const near = Math.hypot(q.x - pos.x, q.y - pos.y, q.z - pos.z); if (near > 260) continue; const s = 1 + 0.18 * Math.sin(beatL * 6 - k * 0.7) + Math.max(0, near - 60) * 0.006; M.compose(lp.set(q.x, q.y, q.z), lq, ls.set(s * 0.8, s * 1.15, s * 0.8)); lights.setMatrixAt(n, M); lights.setColorAt(n++, k & 1 ? warm : cool); }
     lights.count = n; lights.instanceMatrix.needsUpdate = true; if (lights.instanceColor) lights.instanceColor.needsUpdate = true;
@@ -521,9 +502,9 @@ const View = (() => {
       const slope = pl.ground ? Math.atan2(pl.v.y, s) : (pl.v.y < 0 ? Math.max(-1.1, pl.v.y * 0.02) : Math.min(0.85, Math.max(0, pl.v.y - 14) * 0.02)) // look where you are falling, or where a launch is taking you; C.pitch += (0.2 - slope * 0.55 - C.pitch) * e(1.1 * ramp);
     }
     if (pl.ride > 0 && C.idle > 0.2) { if (s > 5) C.yaw += angDelta(Math.atan2(-pl.v.x, -pl.v.z), C.yaw) * e(5); C.pitch += (0.2 - Math.atan2(pl.v.y, s) * 0.6 - C.pitch) * e(4); } // on a string of hoops, look where it's taking you
-    if (C.f.distanceTo(p) > 40) C.f.copy(p).setY(p.y + 1.5);
-    const h = e(17 + s * 0.5); C.f.x += (p.x - C.f.x) * h; C.f.z += (p.z - C.f.z) * h; // stiffer when fast, so the runner never escapes the frame
-    C.dip += (0 - C.dip) * e(9); C.f.y += (p.y + 1.6 - C.f.y) * e(pl.ground ? 12 : 9);
+    if (C.f.distanceTo(p) > 40) { C.f.copy(p).setY(p.y + 1.5); C.was = null; }
+    const was = C.was || (C.was = V3().copy(p)), chase = (k, r, up) => { const q = Math.exp(-r * dt), v = dt > 0 ? (p[k] - was[k]) / dt : 0; C.f[k] = p[k] + up + (C.f[k] - was[k] - up) * q - v / r * (1 - q); }; chase('x', 17 + s * 0.6, 0); chase('z', 17 + s * 0.6, 0); // stiffer when fast, so the runner never escapes the frame
+    C.dip += (0 - C.dip) * e(9); chase('y', pl.ground ? 12 : 9, 1.6); was.copy(p);
     C.f.y = Math.max(p.y + 0.6, Math.min(p.y + 3, C.f.y));
     C.dist += (6.4 + fast * 4.4 - (C.fx ? H.prism * Math.min(1, C.wow) * 4.6 : 0) - C.dist) * e(3);
     const cp = Math.cos(C.pitch), dx = Math.sin(C.yaw) * cp, dy = Math.sin(C.pitch), dz = Math.cos(C.yaw) * cp;
@@ -534,7 +515,7 @@ const View = (() => {
     let roll = 0; if (C.fx && pl.wallRun > 0 && pl.wall) roll = (pl.wall.x * Math.cos(C.yaw) - pl.wall.z * Math.sin(C.yaw)) * -0.11;
     C.roll += (roll - C.roll) * e(7); if (C.jolt > 0.01) { C.jolt *= Math.exp(-11 * dt); if (C.fx) { const j = C.jolt * 0.22 * Math.min(1, C.wow); cam.position.x += Math.sin(clock * 83) * j; cam.position.y += Math.sin(clock * 97) * j; } } C.kick *= Math.exp(-4 * dt);
     cam.rotation.set(-C.pitch, C.yaw, C.roll, 'YXZ');
-    const wild = H.prism * C.wow, fov = Math.min(128, 70 + (C.fx ? fast * 26 + C.kick + wild * 20 - H.press * 9 * Math.min(1, C.wow) : 0)); if (C.fx && wild > 0.01) { const t = clock * 31, j = wild * 0.045; cam.position.x += Math.sin(t) * j; cam.position.y += Math.sin(t * 1.31) * j; cam.rotation.z += Math.sin(t * 0.53) * wild * 0.006; } C.fov += (fov - C.fov) * e(8);
+    const wild = H.prism * C.wow, fov = Math.min(128, 70 + (C.fx ? fast * 26 + C.kick + wild * 20 - H.press * 9 * Math.min(1, C.wow) : 0)); C.fov += (fov - C.fov) * e(8);
     if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = C.fov; cam.updateProjectionMatrix(); }
     root.visible = R > 1.3;
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(dt);
@@ -557,12 +538,17 @@ const View = (() => {
     clock += dt; pos.set(x, y, z); rush(pl, dt); stream(pl, 3.5); adapt(dt); animate(pl, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); aura(); effects(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
     camera(pl, dt); renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); renderer.shadowMap.autoUpdate = true;
   }
+  // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
+  function prime() {
+    const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); for (const m of [trail, wm, lights, arrows]) { m.setMatrixAt(0, M.makeScale(0.0001, 0.0001, 0.0001)); m.setColorAt(0, tc.setHex(0xffffff)); } const n = [lights.count, arrows.count]; lights.count = arrows.count = 1;
+    renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); [lights.count, arrows.count] = n; for (const o of hid) o.visible = false;
+  }
   // One-off picture of a mesh, for the stage lab
   function shoot(m, eye, at, w = 420, h = 280, fov = 60) {
     const keep = m ? [...scene.children].filter(o => o.isMesh && o !== sky && o !== m && o.visible) : []; for (const o of keep) o.visible = false; root.visible = false; if (m) scene.add(m); const size = [target.width, target.height];
     renderer.setSize(w, h, false); target.setSize(w, h); cam.aspect = w / h; cam.fov = fov; cam.position.set(...eye); cam.up.set(0, 1, 0); cam.lookAt(...at); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sky.position.copy(cam.position); skyAt(m ? 0 : eye[1]); if (!m) skyDrift(0); sun.target.position.set(...at); sun.position.copy(sun.target.position).addScaledVector(SUN, 160); if (m) { U.uFar.value = 2000; post.uniforms.reach.value = 900; }
     renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); const url = renderer.domElement.toDataURL(); if (m) scene.remove(m); root.visible = true; for (const o of keep) o.visible = true; return url;
   }
-  pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250); // enough to stand in before the first frame
-  return { fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes, visible, beside, shoot, C, renderer, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250, true); prime(); // enough to stand in before the first frame
+  return { fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();

@@ -24,6 +24,7 @@ Any other static file server works too. The game loads Three.js and its fonts fr
 | `run.js` | Level timer, gates, the line of lights |
 | `levels.js`, `lv_a.js`, `lv_b.js` | Level building tools and the ten levels |
 | `view.js` | Rendering, runner, effects, camera |
+| `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |
 | `palettes.js` | Colours |
 | `world.js`, `mega.js`, `st_*.js` | The endless sandbox |

@@ -119,7 +119,9 @@ const Levels = (() => {
         if (!o.tall) for (let q = 0; q < 6; q++) S.deco(a - 0.6, b - w - 0.75 + (2 * w + 1.5) * q / 6, h + H, a + 0.6, b - w - 0.75 + (2 * w + 1.5) * (q + 1) / 6, h + H + 1, q & 1 ? 'white' : 'glow');
       },
       // A checkpoint you fall through. The cursor stays put; h is its height, and you wait on a ledge at (a,b) if you come back
-      drop(h, ledge, o = {}) { gates.push({ kind: o.kind || 'check', p: S.at(o.a || 0, o.b || 0, h), stand: S.at(ledge[0], ledge[1], ledge[2] + 0.05), near: false, n: [0, -1, 0], side: o.side || 60, up: 0, yaw: S.yaw, route: route.length }); },      sea(m, tile = 90, pad = 420) { S.seaOf = { m, tile, pad }; }
+      // A patch of ground as world x0, z0, x1, z1
+      zone(a0, b0, a1, b1, a = 0) { const p = S.at(a0 + a, b0, 0), q = S.at(a1 + a, b1, 0); return [Math.min(p[0], q[0]), Math.min(p[2], q[2]), Math.max(p[0], q[0]), Math.max(p[2], q[2])]; },
+      drop(h, ledge, o = {}) { const R = o.R || 24; gates.push({ zones: [S.zone(-R - 1, -R - 1, R + 1, R + 1, o.a || 0)], kind: o.kind || 'check', p: S.at(o.a || 0, o.b || 0, h), stand: S.at(ledge[0], ledge[1], ledge[2] + 0.05), near: false, n: [0, -1, 0], side: o.side || 60, up: 0, yaw: S.yaw, route: route.length }); },      sea(m, tile = 90, pad = 420) { S.seaOf = { m, tile, pad }; }
     };
     S.finish = () => {
       // Scenery last, once the whole route is known

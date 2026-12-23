@@ -175,7 +175,7 @@
   // Speed barriers. Each one is loud once, then has to be earned again by slowing down first
   const BARRIERS = [[View.BARRIER, 'Sound barrier'], [106, 'Hyperspeed'], [130, 'Way too fast']], armed = [true, true, true];
   function barriers() {
-    const s = View.H.raw; { const n = armed.findIndex((a, k) => a && s < BARRIERS[k][0]); View.H.next = n < 0 ? 0 : BARRIERS[n][0]; } for (let n = 2; n >= 0; n--) { if (s < BARRIERS[n][0] * 0.7 && !player.rag) armed[n] = true; if (s < BARRIERS[n][0] || !armed[n]) continue; for (let m = 0; m <= n; m++) armed[m] = false; View.barrier(n, player); if (S.fx) slowT = 0.3; Sound.tone(52, 30, 0.5, 0.7, 'sine'); Sound.tone(74, 21, 1.2, 0.6, 'triangle', 0.03); say(BARRIERS[n][1], ['#6fe0ff', '#d69bff', '#ff8ad0'][n]); Sound.tone(150 - n * 15, 28, 0.7 + n * 0.2, 0.5, 'sine'); Sound.hiss(2600, 120, 0.7 + n * 0.25, 0.6); Sound.tone(420, 1500 + n * 500, 0.5, 0.08, 'sawtooth', 0.04); break; }
+    const s = View.H.raw; { const n = armed.findIndex((a, k) => a && s < BARRIERS[k][0]); View.H.next = n < 0 ? 0 : BARRIERS[n][0]; } for (let n = 2; n >= 0; n--) { if (s < BARRIERS[n][0] * 0.7 && !player.rag) armed[n] = true; if (s < BARRIERS[n][0] || !armed[n]) continue; for (let m = 0; m <= n; m++) armed[m] = false; View.barrier(n, player); Sound.tone(52, 30, 0.5, 0.7, 'sine'); Sound.tone(74, 21, 1.2, 0.6, 'triangle', 0.03); say(BARRIERS[n][1], ['#6fe0ff', '#d69bff', '#ff8ad0'][n]); Sound.tone(150 - n * 15, 28, 0.7 + n * 0.2, 0.5, 'sine'); Sound.hiss(2600, 120, 0.7 + n * 0.25, 0.6); Sound.tone(420, 1500 + n * 500, 0.5, 0.08, 'sawtooth', 0.04); break; }
   }
   player.on = (e, d) => {
     if (e === 'combo') { $('comboMove').textContent = d.name; if (d.up) { cb.classList.remove('hit'); void cb.offsetWidth; cb.classList.add('hit'); const n = 392 * 2 ** (d.level / 12 * 2); Sound.tone(n, n, 0.12, 0.1, 'square'); Sound.tone(n * 1.5, n * 1.5, 0.2, 0.08, 'square', 0.07); if (d.level === 10) { [1, 1.25, 1.5, 2].forEach((k, i) => Sound.tone(523 * k, 523 * k, 0.4, 0.14, 'triangle', 0.1 + i * 0.08)); say('Max combo', '#ffc62b'); } } return; }
@@ -199,7 +199,8 @@
   };
   let top = 0;
   function respawn() { player.reset(); player.safe = { ...player.spawn }; View.C.yaw = 0; View.C.pitch = 0.2; top = 0; }
-  let slowT = 0; // a breath of slow motion as you break a barrier
+  // Touch the page only when something on it really changes
+  const was = new Map(), put = (k, v, f) => { if (was.get(k) !== v) { was.set(k, v); f(v); } }, text = (id, v) => put(id, v, x => { $(id).textContent = x; }), css = (id, p, v) => put(id + p, v, x => { $(id).style[p] = x; });
   // ---------- levels ----------
   const clockText = t => Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60).toFixed(2), hex = c => '#' + c.toString(16).padStart(6, '0');
   const MEDALS = [['Prism', 1.12], ['Gold', 1.5], ['Silver', 2.2], ['Bronze', 3.5]], medal = (d, t) => MEDALS.find(m => t <= d.par * m[1]), level = id => Levels.list.find(d => d.id === id), numberOf = d => Levels.list.indexOf(d) + 1;
@@ -237,7 +238,7 @@
   // Points at the next gate, from the edge of the screen if it's out of view
   const aimAt = new THREE.Vector3(); let gateKey = '';
   function runHud() {
-    const live = run && playing; if (!run) return; $('runT').textContent = clockText(run.t); const b = S.best[run.c.def.id]; $('runN').textContent = b ? 'Best ' + clockText(b.t) : ''; { const N = run.gates.length - 1, key = run.c.def.id + run.at; if (key !== gateKey) { gateKey = key; $('gN').textContent = run.at; $('gAll').textContent = N; $('gLeft').textContent = run.left ? run.left + ' to go' : 'Done'; $('gPips').innerHTML = Array.from({ length: N }, (_, k) => '<i' + (k < run.at ? ' class=ok' : k === run.at ? ' class=now' : '') + '></i>').join(''); } } if (!live) return;
+    const live = run && playing; if (!run) return; $('runT').textContent = clockText(run.t); const b = S.best[run.c.def.id]; text('runN', b ? 'Best ' + clockText(b.t) : ''); { const N = run.gates.length - 1, key = run.c.def.id + run.at; if (key !== gateKey) { gateKey = key; $('gN').textContent = run.at; $('gAll').textContent = N; $('gLeft').textContent = run.left ? run.left + ' to go' : 'Done'; $('gPips').innerHTML = Array.from({ length: N }, (_, k) => '<i' + (k < run.at ? ' class=ok' : k === run.at ? ' class=now' : '') + '></i>').join(''); } } if (!live) return;
     const g = run.next, p = player.p; aimAt.set(g.p[0], g.p[1] + 6, g.p[2]).project(View.cam); let x = aimAt.x, y = aimAt.y; const off = aimAt.z > 1; if (off) { x = -x; y = -y; } const k = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.62), edge = off || k > 1; if (edge) { x /= k; y /= k; }
     const m = $('mark'); m.style.transform = `translate(${(x + 1) / 2 * innerWidth}px,${(1 - y) / 2 * innerHeight}px) translate(-50%,-50%)`; m.firstChild.style.transform = `rotate(${edge ? Math.atan2(x, y) : Math.PI}rad)`; m.lastChild.textContent = Math.round(Math.hypot(g.p[0] - p.x, g.p[1] - p.y, g.p[2] - p.z)) + ' m';
   }
@@ -247,13 +248,12 @@
     zoneT -= dt; if (zoneT > 0) return; zoneT = 0.25; const z = World.visit(player.p.x, player.p.y, player.p.z); if (z.id === zoneNow || player.rag) return; zoneNow = z.id; View.region(z); const fresh = !S.found.includes(z.id);
     if (fresh) { S.found.push(z.id); if (S.found.length > 4000) S.found.shift(); save(); } const el = $('zone'); el.textContent = z.title; el.dataset.new = fresh ? 'New zone' : 'Been here'; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   }
-  const fill = (pips, v) => pips.forEach((el, i) => { const f = Math.min(1, Math.max(0, v - i)); el.classList.toggle('full', f >= 1); el.firstChild.style.transform = `scaleY(${f})`; });
+  const fill = (pips, v, id) => pips.forEach((el, i) => { const f = Math.min(1, Math.max(0, v - i)); el.classList.toggle('full', f >= 1); put(id + i + '/' + pips.length, f.toFixed(2), x => { el.firstChild.style.transform = `scaleY(${x})`; }); });
 
   // ---------- loop: fixed 120 Hz physics, drawn at display rate ----------
-  const DT = 1 / 120; let last = performance.now(), acc = 0, prev = { ...player.p }, shown = 0, stepD = 0;
+  const DT = 1 / 120; let last = performance.now(), acc = 0, prev = { ...player.p }, shown = 0, stepD = 0, bedT = 0, bedWas = false;
   function tick(dt) {
-    const w = playing ? wish(dt) : { x: 0, z: 0 }; acc += dt * (slowT > 0.22 ? 0.06 : slowT > 0 ? 1 - slowT * 3 : 1); // a beat of near stillness, then it snaps back
-    slowT -= dt;
+    const w = playing ? wish(dt) : { x: 0, z: 0 }; acc += dt;
     while (acc >= DT) {
       acc -= DT; prev = { ...player.p };
       player.step({ x: w.x, z: w.z, jump: hold.jump, slide: hold.slide, jumpP: press.jump, dashP: press.dash, slideP: press.slide }, DT); press.jump = press.dash = press.slide = false; if (run && playing) { bestCombo = run.going ? Math.max(bestCombo, Math.floor(player.combo)) : 0; run.step(prev, player, DT); }
@@ -261,16 +261,22 @@
     }
     const a = acc / DT, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); View.frame(player, m('x'), m('y'), m('z'), dt);
     const s = Math.hypot(player.v.x, player.v.y, player.v.z); shown += (s - shown) * Math.min(1, 12 * dt);
-    $('speed').textContent = Math.round(shown); fill(jumpPips, player.jumpC); fill(dashPips, player.dashC); $('dashes').classList.toggle('hot', player.inWindow); $('stam').style.transform = `scaleX(${player.stam})`;
-    if (playing && !player.rag) { top = Math.max(top, s); if (!run) explore(dt); } runHud(); $('stats').textContent = `Height ${Math.round(player.p.y)} m\nTop speed ${Math.round(top)}\nZones found ${S.found.length}`;
-    if (playing) barriers(); comboHud(dt); const hot = View.H.heat, sp = $('speed'); sp.style.color = View.H.s > 18 ? '#' + View.H.col.clone().lerp(WHITE, 0.45).getHexString() : '#fff'; sp.classList.toggle('prism', View.H.prism > 0.5); sp.style.transform = `scale(${1 + hot * 0.25 * Math.min(1, S.wow)})`;
-    callT -= dt; $('call').style.opacity = callT > 0 && playing ? Math.min(1, callT * 4) : 0;
+    text('speed', Math.round(shown)); fill(jumpPips, player.jumpC, 'j'); fill(dashPips, player.dashC, 'd'); $('dashes').classList.toggle('hot', player.inWindow); css('stam', 'transform', `scaleX(${player.stam.toFixed(3)})`);
+    if (playing && !player.rag) { top = Math.max(top, s); if (!run) explore(dt); } runHud(); text('stats', `Height ${Math.round(player.p.y)} m\nTop speed ${Math.round(top)}\nZones found ${S.found.length}`);
+    if (playing) barriers(); comboHud(dt); const hot = View.H.heat, sp = $('speed'); const tone = View.H.s > 18 ? '#' + View.H.col.clone().lerp(WHITE, 0.45).getHexString() : '#fff'; css('speed', 'color', tone); sp.classList.toggle('prism', View.H.prism > 0.5); css('speed', 'transform', `scale(${(1 + hot * 0.25 * Math.min(1, S.wow)).toFixed(2)})`);
+    callT -= dt; css('call', 'opacity', callT > 0 && playing ? Math.min(1, callT * 4).toFixed(2) : '0');
     if (playing) {
       if (player.state === 'run' || player.state === 'wall') { stepD += s * dt; if (stepD > 1.6 + s * 0.11) { stepD = 0; Sound.hiss(420, 200, 0.06, 0.16); } }
-      Sound.loop(player.state === 'slide' && player.ground, player.rag ? 0 : s);
+      const scrape = player.state === 'slide' && player.ground; if ((bedT -= dt) <= 0 || scrape !== bedWas) { bedT = 0.05; bedWas = scrape; Sound.loop(scrape, player.rag ? 0 : s); }
     }
   }
-  function loop(t) { const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t; tick(dt); requestAnimationFrame(loop); }
+  // Browsers report frame times with a little noise, which shows as judder at speed. Ride the average, and pay back any difference bit by bit
+  let even = 1 / 60, owed = 0;
+  function loop(t) {
+    const raw = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t; even += (raw - even) * 0.08; let dt = raw;
+    if (Math.abs(raw - even) < even * 0.35 && Math.abs(owed) < 0.02) { const pay = Math.max(-0.05, Math.min(0.05, owed / even)) * even; dt = even + pay; } owed += raw - dt; if (Math.abs(owed) > 0.05) owed = 0;
+    tick(dt); requestAnimationFrame(loop);
+  }
   if (S.seed !== 7) { World.reseed(S.seed); View.reload(); }
   S.mode = level(S.mode) ? S.mode : ''; { const m = S.mode; if (S.at) player.safe = { ...S.at }; if (m) enter(m); else { S.mode = ''; drawLevels(); } }
   if (!run && S.at && [S.at.x, S.at.y, S.at.z].every(Number.isFinite)) { player.reset(S.at); player.safe = { ...S.at }; prev = { ...player.p }; } // pick up where you left off
