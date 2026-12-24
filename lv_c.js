@@ -102,7 +102,7 @@
         stand(0, b); let n = route.length; S.way(-12, 0, SHELF); S.hoops([[-6, 0, SHELF + 5], [10, 0, SHELF + 18], [25, 0, SHELF + 34], [40, 0, lift(0) + 7]], { cap: 50, rad: 5, tier: k => k === 0 ? 3 : 2 });
         for (let c = 0; c < COLS; c++) {
           const h = lift(c), m = hue(c + (b > 0 ? 2 : 0)); stand(c * LEN + 55, b); S.box(-8, -8, h - 3, 8, 8, h, PINE); for (const e of [-1, 1]) { S.box(-8, e * 8 - 0.5, h, 8, e * 8 + 0.5, h + 1.2, OAK); for (const x of [-7, 7]) S.deco(x - 0.2, e * 7 - 0.2, h, x + 0.2, e * 7 + 0.2, h + 17, OAK); } round(0, 0, 9, h + 17, h + 21, WHITE, { deco: true }); round(0, 0, 14, h + 21, h + 27, m, { deco: true }); round(0, 0, 17, h + 27, h + 38, [m, P.stripe], { deco: true }); round(0, 0, 13, h + 38, h + 43, m, { deco: true }); round(0, 0, 7, h + 43, h + 46, WHITE, { deco: true });
-          S.way(0, 0, h); if (c < COLS - 1) { const g = lift(c + 1); S.hoops([[18, 0, h + 5], [40, b > 0 ? 7 : -7, (h + g) / 2 + 9], [62, b > 0 ? -5 : 5, (h + g) / 2 + 12], [84, 0, g + 9]], { cap: 56, rad: 5, tier: k => k === 0 ? 2 : 1 }); } else S.hoops([[18, 0, h + 3], [45, 0, h - 16], [72, 0, 62], [100, 0, 46]], { cap: 62, rad: 5 });
+          S.way(0, 0, h); if (c % 5 === (b > 0 ? 3 : 1) && c < COLS - 2) { const g = lift(c + 1); S.hoops([[18, 0, h + 5], [40, b > 0 ? 7 : -7, (h + g) / 2 + 9], [62, b > 0 ? -5 : 5, (h + g) / 2 + 12], [84, 0, g + 9]], { cap: 56, rad: 5, tier: k => k === 0 ? 2 : 1 }); } // only now and then do rings join two balloons. Otherwise you leap for it
         }
         if (b > 0) sky.push(...route.splice(n)); else route.length = n;
       }
