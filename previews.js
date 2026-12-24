@@ -42,6 +42,7 @@ const Previews = (() => {
   };
   const X = (t, x, y, w, m) => t.block(x, y, w, 54 - y, m || t.c.body); // a platform down to the ground
   const FRONT = {
+    first(t) { const { r, man, c } = t; r(0, 40, 34, 14, c.leaf); r(0, 40, 34, 2, c.top); r(48, 34, 48, 20, c.leaf); r(48, 34, 48, 2, c.top); for (const [x, y] of [[8, 36], [18, 34], [28, 29], [38, 25], [48, 27], [58, 30]]) r(x, y, 2, 2, c.glow); man(36, 27, 1); r(74, 14, 2, 20, c.wood); r(76, 14, 12, 8, 0xff6f57); },
     morning(t) { const { r, man, c } = t; for (const [x, y] of [[2, 38], [20, 34], [38, 39], [58, 33], [78, 37]]) { r(x + 6, y, 2, 16, c.leaf); r(x, y, 14, 2, c.leaf); r(x + 2, y - 1, 10, 1, c.white); } man(41, 20, 1); },
     piano(t) { const { r, man } = t; r(0, 34, 96, 20, 0xf4f1ea); for (let k = 0; k < 9; k++) { r(k * 11, 34, 1, 20, 0x23232c); if (k % 7 !== 2 && k % 7 !== 6) r(k * 11 + 8, 28, 6, 13, 0x23232c); } man(38, 16, 1); },
     checkmate(t) { const { r, man, c } = t; for (let y = 0; y < 3; y++) for (let x = 0; x < 9; x++) r(x * 12 - y * 3, 38 + y * 6, 12, 6, (x + y) % 2 ? c.dark : c.white); r(66, 18, 12, 20, c.dark); for (const x of [65, 70, 75]) r(x, 14, 4, 5, c.dark); r(64, 35, 16, 3, c.dark); r(18, 28, 7, 10, c.body); r(19, 23, 5, 5, c.body); man(40, 22, 1); },

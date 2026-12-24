@@ -242,7 +242,7 @@ const Kit = (() => {
     S.room = (a, b, h, r, up, from) => { if (S.inLane) return; const p = S.at(a - r, b - r, h), q = S.at(a + r, b + r, h + up); S.gates.push({ kind: 'check', tall: false, room: [p.map((v, n) => Math.min(v, q[n])), p.map((v, n) => Math.max(v, q[n]))], p: S.at(a, b, h + up / 2), stand: S.at(from, 0, 0.05), near: false, n: S.dir(1, 0, 0), side: r, up, yaw: S.yaw, route: S.route.length }); };
     let n = 0; const seed0 = def.seed | 0; S.lay = (b, i) => lay(S, b, seed0 * 131 + ++n * 977);
     S.scene = L => { if (dry || S.inLane) return; for (const id of S.look.scenes) { const s = SCENES[id]; if (!s) continue; const [per, b0, b1, r, fn] = s[1], N = Math.round(per * Math.max(30, L) / 100 * (S.look.scenes.length > 2 ? 0.6 : 0.8) * (def.dress ?? 1)); if (N) S.sprinkle(N, 0, L, b0, b1, r, fn); } };
-    S.gate('start', { len: 18 }); for (const b of def.list) S.lay(b); S.gate('finish', { w: 12, len: 40 });
+    S.gate('start', { len: 18 }); def.tipAt = [0]; for (const b of def.list) { if (b.t === 'gate') def.tipAt.push(S.gates.length); S.lay(b); } S.gate('finish', { w: 12, len: 40 });
     if (S.look.sea && !dry && def.ground !== 0) S.sea([S.look.sea[0], P[S.look.sea[1]], S.look.sea[0]], 90, 380);
   }
   // Two routes past the same spot, far apart along the way: then nothing may reach down to the ground

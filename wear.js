@@ -100,24 +100,26 @@ moon|Moon|b 0 1.4 0 6 1.8 2 0;b -2.6 2.6 0 2.6 5 2 0;b 0 6.6 0 6 1.8 2 0;b 2.6 7
 
   // ---------- the page ----------
   function page(el, w0, changed) {
+    const shut = (kind, k) => Feats.lock(kind, kind === 'hat' ? HATS[k][0] : k), free = (kind, l) => l.map((_, k) => k).filter(k => !shut(kind, k)); let hint = '';
     let w = clean(w0), tab = 'hats', slot = 'h1'; const pick = l => l[Math.floor(Math.random() * l.length)], colour = () => pick(SWATCHES)[1];
-    const tiles = (kind, list, on) => `<div class="wtiles">${list.map((h, k) => `<button data-${kind}="${k}" aria-pressed="${on(k)}"><img alt="" src="${icon(kind, k, w)}">${kind === 'hat' ? h[1] : h[0]}</button>`).join('')}</div>`;
+    const tiles = (kind, list, on) => `<div class="wtiles">${list.map((h, k) => { const no = shut(kind, k); return `<button${no ? ' class="shut" title="' + no + '"' : ''} data-${kind}="${k}" aria-pressed="${on(k)}"><img alt="" src="${icon(kind, k, w)}">${kind === 'hat' ? h[1] : h[0]}${no ? '<small>Locked</small>' : ''}</button>`; }).join('')}</div>`;
+    const goals = () => `<div class="goals">${Feats.LIST.map(f => `<div class="${Feats.has(f.id) ? 'got' : ''}"><b>${f.name}</b><span>${f.how}</span><em>${Feats.has(f.id) ? 'Done: ' : 'For: '}${Feats.prize(f)}</em></div>`).join('')}</div>`;
     function draw(focus) {
       const top = el.querySelector('.wscroll')?.scrollTop || 0;
-      el.innerHTML = `<div class="tabs">${[['hats', 'Hats'], ['scarves', 'Scarves'], ['colours', 'Runner']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}<button data-act="mix">Surprise me</button><button data-act="reset">Reset</button></div>
-<div class="wscroll">${tab === 'hats' ? tiles('hat', HATS, k => HATS[k][0] === w.hat) : tab === 'scarves' ? '<h3>Cut</h3>' + tiles('cut', CUTS, k => k === w.cut) + '<h3>Pattern</h3>' + tiles('pat', PATS, k => k === w.pat) : '<p class="note">Pick a part, then a colour.</p>'}</div>
-<div class="wcol"><div class="tabs">${SLOTS[tab].map(([k, n]) => `<button data-slot="${k}" aria-pressed="${slot === k}"><i style="background:${hex(w[k])}"></i>${n}</button>`).join('')}<label class="any">Any colour<input type="color" value="${hex(w[slot])}"></label></div>
-<div class="sw">${SWATCHES.map(([n, c]) => `<button data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${w[slot] === c}" style="background:${hex(c)}"></button>`).join('')}</div></div>`;
+      el.innerHTML = `<div class="tabs">${[['hats', 'Hats'], ['scarves', 'Scarves'], ['colours', 'Runner'], ['goals', 'Goals ' + Feats.LIST.filter(f => Feats.has(f.id)).length + '/' + Feats.LIST.length]].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}<button data-act="mix">Surprise me</button><button data-act="reset">Reset</button></div>
+<p class="note" role="status">${hint}</p><div class="wscroll">${tab === 'goals' ? goals() : tab === 'hats' ? tiles('hat', HATS, k => HATS[k][0] === w.hat) : tab === 'scarves' ? '<h3>Cut</h3>' + tiles('cut', CUTS, k => k === w.cut) + '<h3>Pattern</h3>' + tiles('pat', PATS, k => k === w.pat) : '<p class="note">Pick a part, then a colour.</p>'}</div>
+${tab === 'goals' ? '' : `<div class="wcol"><div class="tabs">${SLOTS[tab].map(([k, n]) => `<button data-slot="${k}" aria-pressed="${slot === k}"><i style="background:${hex(w[k])}"></i>${n}</button>`).join('')}<label class="any">Any colour<input type="color" value="${hex(w[slot])}"></label></div>
+<div class="sw">${SWATCHES.map(([n, c]) => `<button data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${w[slot] === c}" style="background:${hex(c)}"></button>`).join('')}</div></div>`}`;
       const s = el.querySelector('.wscroll'); if (s) s.scrollTop = top; if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
     }
     const set = (o, focus) => { Object.assign(w, o); changed({ ...w }); draw(focus); };
     el.onclick = e => {
-      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.tab) { tab = d.tab; slot = SLOTS[tab][0][0]; draw(`[data-tab=${tab}]`); } else if (d.slot) { slot = d.slot; draw(`[data-slot=${slot}]`); } else if (d.hat) set({ hat: HATS[+d.hat][0] }, `[data-hat="${d.hat}"]`); else if (d.cut) set({ cut: +d.cut }, `[data-cut="${d.cut}"]`); else if (d.pat) set({ pat: +d.pat }, `[data-pat="${d.pat}"]`); else if (d.c) set({ [slot]: +d.c }, `[data-c="${d.c}"]`);
-      else if (d.act === 'reset') set({ ...DEF }, '[data-act=reset]'); else if (d.act === 'mix') set({ hat: pick(HATS.slice(1))[0], h1: colour(), h2: colour(), cut: 1 + Math.floor(Math.random() * (CUTS.length - 1)), pat: Math.floor(Math.random() * PATS.length), s1: colour(), s2: colour(), body: colour(), trim: colour() }, '[data-act=mix]');
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset; hint = ''; { const k = ['hat', 'cut', 'pat'].find(k => d[k]), no = k && shut(k, +d[k]); if (no) { hint = 'Locked. ' + no + ' to wear this.'; return draw(`[data-${k}="${d[k]}"]`); } }
+      if (d.tab) { tab = d.tab; if (SLOTS[tab]) slot = SLOTS[tab][0][0]; draw(`[data-tab=${tab}]`); } else if (d.slot) { slot = d.slot; draw(`[data-slot=${slot}]`); } else if (d.hat) set({ hat: HATS[+d.hat][0] }, `[data-hat="${d.hat}"]`); else if (d.cut) set({ cut: +d.cut }, `[data-cut="${d.cut}"]`); else if (d.pat) set({ pat: +d.pat }, `[data-pat="${d.pat}"]`); else if (d.c) set({ [slot]: +d.c }, `[data-c="${d.c}"]`);
+      else if (d.act === 'reset') set({ ...DEF }, '[data-act=reset]'); else if (d.act === 'mix') set({ hat: HATS[pick(free('hat', HATS).slice(1))][0], h1: colour(), h2: colour(), cut: pick(free('cut', CUTS).slice(1)), pat: pick(free('pat', PATS)), s1: colour(), s2: colour(), body: colour(), trim: colour() }, '[data-act=mix]');
     };
     el.oninput = e => { if (e.target.type === 'color') { w[slot] = parseInt(e.target.value.slice(1), 16); changed({ ...w }); } }; el.onchange = e => { if (e.target.type === 'color') draw('input[type=color]'); };
-    draw();
+    draw(); return draw;
   }
   return { HATS, CUTS, PATS, SWATCHES, DEF, boxes, clean, segment, icon, page };
 })();

@@ -142,9 +142,11 @@ const Levels = (() => {
   const ready = def => { def.make = (K, all, z) => { const S = site(K, all, z, def); def.build(S); return S.finish(); }; return def; }, add = def => { list.push(ready(def)); };
   // The menu's categories: id, name, what it practises, and which of the eleven hand-built levels leads it
   const CATS = [['run', 'Running', 'Rhythm, short jumps and keeping your feet moving', ['harbour']], ['dash', 'Dashing', 'Long gaps and timed dash jumps', ['redline']], ['slide', 'Sliding', 'Slopes, bends and holding on to speed', ['whiteout', 'haul']], ['wall', 'Wall running', 'Wall runs, wall jumps and chaining them', ['meltdown']], ['climb', 'Climbing', 'Ledges, towers and finding the way up', ['elevator']], ['fall', 'Falling', 'Dropping fast and steering on the way down', ['drop']], ['hoop', 'Hoops', 'Flying from ring to ring', ['halo']], ['bounce', 'Bouncing', 'Pads, timing and height', ['bounce']], ['wind', 'Wind', 'Streams, updrafts and gliding', ['wind']], ['route', 'Routes', 'Pick your own way through', ['playhouse']]];
-  for (const c of CATS) c.levels = () => list.filter(d => c[3].includes(d.id)).concat(list.filter(d => d.cat === c[0]));
+  // How hard each level is, 0 to 99, from how much the test runner stumbles when it is careful and when it is fast. Levels are listed in this order
+  const HARD = { first: 0 }, hard = d => HARD[d.id] ?? 50, grade = d => hard(d) < 34 ? 1 : hard(d) < 67 ? 2 : 3;
+  for (const c of CATS) c.levels = () => list.filter(d => c[3].includes(d.id) || d.cat === c[0]).sort((a, b) => hard(a) - hard(b));
   const order = () => CATS.flatMap(c => c.levels()), catOf = d => CATS.find(c => c.levels().includes(d));
   // Layout numbers. Raise a level's number when its shape changes: older times and replays are then marked instead of compared
   const REV = {}, rev = d => d && d.mine ? 1 : REV[d && d.id] || 1;
-  return { list, add, ready, CATS, order, catOf, rev };
+  return { list, add, ready, CATS, order, catOf, rev, grade, HARD };
 })();

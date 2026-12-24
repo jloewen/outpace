@@ -71,6 +71,10 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
 .medal{font-style:normal;color:#24335a;background:#dfe4ee;padding:1px 8px}.medal.Bronze{background:#d99a63}.medal.Silver{background:#c9d1dc}.medal.Gold{background:#ffc62b}.medal.Prism{background:linear-gradient(90deg,#ff9ab8,#ffe08a,#9cf0c0,#9ad4ff,#d2a8ff)}#rMedal{display:inline-block;font-size:26px;padding:3px 16px}
 #run,#mark{display:none}.level #run{display:block}.level.playing #mark{display:block}.level #stats{display:none}
 #run{right:24px;top:20px;background:#161c3ae6;color:#fff;padding:12px 16px;text-align:right;border:4px solid var(--line)}#runT{font-size:42px;line-height:1;font-variant-numeric:tabular-nums}#runG{font-size:24px;display:flex;justify-content:space-between;gap:18px;margin-top:8px}#runG b{font-weight:400;color:var(--gold)}#gPips{display:flex;gap:3px;margin:6px 0 4px;min-width:210px}#gPips i{flex:1;height:10px;background:#ffffff26}#gPips i.ok{background:var(--gold)}#gPips i.now{background:var(--cyan)}#runN{font-size:20px;color:var(--soft)}#runD{font-size:26px;line-height:1.1}#runD:empty{display:none}#runD.up{color:#7fe0a0}#runD.down{color:#ff9c8a}
+#tip{left:50%;bottom:178px;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 32px));background:#161c3ae6;border:4px solid var(--gold);color:#fff;padding:10px 18px;font-size:25px;line-height:1.1;text-align:center}#tip:empty{display:none}#tip b{font-weight:400;color:var(--gold)}.watch #tip{display:none}
+#toast{position:fixed;left:24px;top:74px;background:var(--gold);color:var(--ink);padding:10px 16px;font-size:23px;line-height:1.1;white-space:pre-line;transform:translateX(-120%);visibility:hidden;transition:transform .25s steps(5),visibility .25s}#toast.on{transform:none;visibility:visible}
+.pipsd{flex:none;display:inline-flex;gap:3px}.pipsd u{width:9px;height:9px;background:#ffffff30}.pipsd.g1 u:nth-child(-n+1){background:#7fe0a0}.pipsd.g2 u:nth-child(-n+2){background:#ffd23f}.pipsd.g3 u{background:#ff8a72}
+.shut{color:var(--soft)}.shut img{opacity:.28}.shut small{font-size:15px}.goals{display:grid;gap:6px}.goals div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;background:var(--panel);padding:8px 12px}.goals b{font-weight:400;font-size:22px}.goals span{grid-row:2;grid-column:1/-1;color:var(--soft);font-size:19px}.goals em{font-style:normal;color:var(--soft);font-size:19px}.goals .got{box-shadow:inset 6px 0 0 var(--gold)}.goals .got em{color:var(--gold)}
 .open #runG,.open #gPips{display:none}#runG.hit b{animation:hit .3s steps(4)}
 #mark{left:0;top:0;text-align:center;color:#fff;font-size:22px;text-shadow:0 2px 0 #24335a}#mark i{display:block;width:26px;height:22px;margin:0 auto 2px;background:#ffc62b;clip-path:polygon(38% 0,62% 0,62% 25%,81% 25%,81% 50%,100% 50%,100% 80%,0 80%,0 50%,19% 50%,19% 25%,38% 25%)}
 .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));gap:14px}#cats[hidden]{display:none}#cats,.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}#cats button,.tabs button{min-height:36px;padding:4px 12px;font-size:20px;background:var(--panel)}#cats [aria-pressed=true],.tabs [aria-pressed=true]{background:var(--cyan);color:var(--ink)}
@@ -95,6 +99,8 @@ input[type=text],select,textarea{font:21px/1.2 VT323,ui-monospace,monospace;back
 <div class="hud" id="mark"><i></i><span></span></div>
 <div class="hud" id="combo"><div class="n"><small>&times;</small><span id="comboN">0</span></div><div id="comboUp"></div><div id="comboMove"></div><div class="bar"><div id="comboFill"></div></div><div class="bar t"><div id="comboBar"></div></div></div>
 <div class="hud" id="zone"></div>
+<div class="hud" id="tip"></div>
+<div id="toast" role="status"></div>
 <div class="hud" id="meter">
   <div class="box" id="jumpBox"><div class="pips" id="jumps"></div>Air jumps</div>
   <div id="speed">0</div>
@@ -155,7 +161,7 @@ input[type=text],select,textarea{font:21px/1.2 VT323,ui-monospace,monospace;back
 <script src="st_region.js"></script>
 <script src="levels.js"></script><script src="lv_a.js"></script><script src="lv_b.js"></script><script src="lv_c.js"></script><script src="kit.js"></script><script src="lv_d.js"></script>
 <script src="previews.js"></script><script src="player.js"></script><script src="run.js"></script>
-<script src="wear.js"></script><script src="replay.js"></script><script src="mesh.js"></script><script src="view.js"></script>
+<script src="feats.js"></script><script src="wear.js"></script><script src="replay.js"></script><script src="mesh.js"></script><script src="view.js"></script>
 <script src="maker.js"></script><script src="main.js"></script>
 </body>
 </html>
