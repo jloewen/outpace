@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 24 December 2026, version 3.7
+Updated 24 December 2026, version 3.8
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -41,6 +41,7 @@ Write good, bad or a few words after each.
   m. Did you ever find a secret place:
   n. Your three favourite levels:
   o. Your three worst levels:
+  p. Corner screen, which shows and frames are dull or ugly:
 
 
 ==================================================
@@ -165,6 +166,7 @@ Levels     62 in nine categories, medals, ghosts, replays, a finish scene
 Sandbox    Endless world, secret places, colours and layout you can change
 Rewards    101 goals, coins, the Casino, 271 things to wear, 16 special finishes
 Making     Drag and drop level designer, music editor
+Corner     A little screen you design: 21 shows, 22 frames, colours, 12 effects, size, place
 Music      Eight songs of yours that build with speed, plus any you make
 Settings   Keys, controller, display, comfort, sound, saves, dev mode
 
