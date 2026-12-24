@@ -62,7 +62,7 @@ class Player {
     this.dashT = -1; this.dashAir = false; this.dashSpd = 0; this.dir = { x: 0, z: -1 }; this.dashCd = 0;
     this.slide = false; this.slideCd = 0; this.slideMin = 0;
     this.wall = null; this.wallT = 0; this.wallAge = 9; this.wallRun = 0; this.wallLock = 0; this.wallHops = 0; this.lastWall = null; this.fat = 1; this.pre = { x: 0, z: 0 };
-    this.man = null; this.hang = null; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4;
+    this.man = null; this.hang = null; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get dashFrac() { return this.dashT < 0 ? -1 : this.dashT / (this.dashAir ? TUNE.airDashTime : TUNE.dashTime); }
@@ -97,6 +97,7 @@ class Player {
   step(i, dt) {
     const T = TUNE, v = this.v, len = Math.hypot(i.x, i.z); let wl = Math.min(1, len), wx = wl ? i.x / len : 0, wz = wl ? i.z / len : 0;
     this.inp = i; this.drop = false;
+    { const b = this.deck; if (b && this.ground && b.m) { this.p.x += b.m[0]; this.p.y += b.m[1]; this.p.z += b.m[2]; } } // standing on something that moves
     this.buf = i.jumpP ? T.buffer : this.buf - dt;
     this.tap = i.slideP ? 0.17 : this.tap - dt;
     // One honest try per landing: mashing doesn't count, and the fall that pays is the one you had before crouching pushed you down
@@ -391,7 +392,9 @@ class Player {
     this.crash = null; this.endDash(); this.leave(); this.slide = false; this.wallLock = 0.2; this.wallT = 0; this.wallRun = 0;
     this.emit(good ? 'perfect' : 'walljump', 'wall'); return true;
   }
-  leave() { this.ground = false; this.coy = 0; this.buf = 0; this.rising = true; this.jumped = true; this.dropLock = true; this.dove = false; }
+  // Stepping off a moving platform, you take its speed with you
+  off() { const b = this.deck; this.deck = null; if (!b || !b.m) return; this.v.x += b.m[0] * 120; this.v.z += b.m[2] * 120; this.v.y += Math.max(0, b.m[1] * 120); }
+  leave() { this.off(); this.ground = false; this.coy = 0; this.buf = 0; this.rising = true; this.jumped = true; this.dropLock = true; this.dove = false; }
 
   land(n, impact) {
     this.lastWall = null; this.fat = 1; this.wallHops = 0; this.wallRun = 0; this.wallT = 0;
@@ -476,7 +479,7 @@ class Player {
     const p = this.p, v = this.v, was = this.ground, jumped = this.jumped; this.jumped = false;
     const pre = { x: v.x, z: v.z }; let vy0 = v.y, ground = false, wall = null, bounced = null, strip = null;
     p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
-    const touchGround = (x, y, z) => {
+    let stood = null; const touchGround = (x, y, z, b) => { stood = b && b.go ? b : null;
       const d = v.x * x + v.y * y + v.z * z; if (d > 0.5 && !was) return false;
       if (d < 0) {
         const s0 = Math.hypot(v.x, v.y, v.z), h0 = Math.hypot(v.x, v.z); v.x -= x * d; v.y -= y * d; v.z -= z * d;
@@ -497,11 +500,11 @@ class Player {
           if (b.kind === 'pad' || b.kind === 'launch') { bounced = b; return; }
           if (b.kind === 'boost') strip = b;
           let a = b.step ? b.A[1] : b.A[0]; if (!b.step) for (const q of b.A) if (Math.abs(q[1]) > Math.abs(a[1])) a = q; // flat face, not the rounded edge
-          const g = Math.sign(a[1]); touchGround(a[0] * g, a[1] * g, a[2] * g);
+          const g = Math.sign(a[1]); touchGround(a[0] * g, a[1] * g, a[2] * g, b);
         } else {
           if ((was || vy0 < 0) && h === R) {                              // small lips never stop you
             const l = Math.hypot(x, z) || 1, g = World.below(p.x - x / l * 0.55, p.y + 0.62, p.z - z / l * 0.55, 0.62);
-            if (g && g.y > (this.slide || b.slick ? 0.5 : TUNE.steep) && (g.box === b || (b.step ? g.box.step : b.y + b.h[1] < p.y + 0.66))) { p.y = g.h; if (b.kind === 'pad' || b.kind === 'launch') bounced = b; else touchGround(g.x, g.y, g.z); return; }
+            if (g && g.y > (this.slide || b.slick ? 0.5 : TUNE.steep) && (g.box === b || (b.step ? g.box.step : b.y + b.h[1] < p.y + 0.66))) { p.y = g.h; if (b.kind === 'pad' || b.kind === 'launch') bounced = b; else touchGround(g.x, g.y, g.z, g.box); return; }
           }
           if (y > 0.2) { const l = Math.hypot(x, z) || 1; this.bank = { x: x / l, z: z / l, t: 0.1 }; }
           p.x += x * dep; p.y += y * dep; p.z += z * dep;
@@ -531,7 +534,7 @@ class Player {
       const g = World.below(p.x, p.y + 0.5, p.z, 0.95);
       if (g && g.y > 0.62 && g.box.kind !== 'pad' && g.box.kind !== 'launch') {
         const d = v.x * g.x + v.y * g.y + v.z * g.z;
-        if (d < 1.8 + (g.box.step ? this.speed * 0.07 : 0)) { p.y = g.h; v.x -= g.x * d; v.y -= g.y * d; v.z -= g.z * d; ground = true; this.n = { x: g.x, y: g.y, z: g.z }; }
+        if (d < 1.8 + (g.box.step ? this.speed * 0.07 : 0)) { p.y = g.h; v.x -= g.x * d; v.y -= g.y * d; v.z -= g.z * d; ground = true; stood = g.box.go ? g.box : null; this.n = { x: g.x, y: g.y, z: g.z }; }
       }
     }
     // Clipping the edge of a wall on foot: slip around it instead of stopping dead
@@ -546,7 +549,7 @@ class Player {
         }
       }
     }
-    this.ground = ground;
+    this.ground = ground; if (ground) this.deck = stood; else if (was) this.off();
     if (strip && ground && strip.dir) { const [x, z] = strip.dir, s = Math.max(this.speed, (strip.pow || 26) * this.mult); this.setH(v.x * 0.2 + x * s, v.z * 0.2 + z * s, Math.min(TUNE.maxSpeed * this.roof, s + 30 * dt)); if (this.dashT >= 0) { this.dashSpd = Math.max(this.dashSpd, s); this.dashOut = Math.max(this.dashOut, s); this.dir = { x, z }; } if (this.stripId !== strip.id || this.stripT < 0) { this.emit('boost'); } this.stripId = strip.id; this.stripT = 0.5; }
     // A fast fall never costs you the speed you came in with, even onto a rise
     if (ground && !was && this.dove) { const h = Math.hypot(pre.x, pre.z), n = this.n; this.dove = false; if (!wall && n.y >= TUNE.steep && h > this.speed) { this.setH(pre.x, pre.z, h); v.y = -(v.x * n.x + v.z * n.z) / n.y; } }

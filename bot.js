@@ -2,7 +2,7 @@
 self.Bot = (() => {
   const DT = 1 / 120, KEEP = ['on'];
   const copy = v => v && typeof v === 'object' ? (Array.isArray(v) ? v.slice() : { ...v }) : v;
-  function clone(p) { const q = Object.create(Player.prototype); for (const k in p) q[k] = k === 'man' || k === 'hang' ? (p[k] ? { ...p[k], a: copy(p[k].a), b: copy(p[k].b), n: copy(p[k].n), dir: copy(p[k].dir) } : null) : k === 'rag' ? null : copy(p[k]); q.on = () => {}; return q; }
+  function clone(p) { const q = Object.create(Player.prototype); for (const k in p) q[k] = k === 'man' || k === 'hang' ? (p[k] ? { ...p[k], a: copy(p[k].a), b: copy(p[k].b), n: copy(p[k].n), dir: copy(p[k].dir) } : null) : k === 'rag' || k === 'deck' ? null : copy(p[k]); q.on = () => {}; return q; }
   function track(route) { const S = [0]; for (let n = 1; n < route.length; n++) S.push(S[n - 1] + Math.hypot(...route[n].map((v, k) => v - route[n - 1][k]))); return {
     S, len: S[S.length - 1],
     // nearest spot on the route, looking only near arclength s
@@ -27,7 +27,7 @@ self.Bot = (() => {
           next = clock + 0.15; if (p.ride > 0 && p.hoopStr) { plan = PLANS[0]; pt = 0; next = clock + 0.03; } else if (!p.rag) { let bv = -1e9, bp = plan, bt = pt; const H = p.speed > 45 ? 0.95 : 1.15; const go = (pl, t0) => { const q = clone(p); let t = t0, cr = false, gate = 0; const G = run.next, cap = G && G.route !== undefined ? T.S[Math.min(G.route, T.S.length - 1)] + 12 : 1e9; q.on = e => { if (e === 'crash' || e === 'impact') cr = true; }; let ss = s; for (let k = 0; k < H / DT; k++) { if (k % 10 === 0) ss = T.near(q.p, ss, 20, gate ? 60 : Math.max(5, Math.min(60, cap - ss))).s; const was = { ...q.p }; q.step(input(pl, t, q, T, ss), DT); t += DT; if (!gate && !run.miss) gate = run.cross(G, was, q.p, q); if (q.rag) break; } return judge(q, T, s, cr, gate ? 1e9 : cap) + (gate < 0 ? -45 : gate * 6) + noise * rnd() * 6; };
             const keep = go(plan, pt); bv = keep + 1.5; for (const pl of USE) { const v = go(pl, 0); if (v > bv) { bv = v; bp = pl; bt = 0; } } plan = bp; pt = bt; }
         }
-        const a = { ...p.p }; p.step(input(plan, pt, p, T, s), DT); out.high = Math.max(out.high || 0, run.high); out.heavy = (out.heavy || 0) + (p.heavy > 0 ? DT : 0); pt += DT; clock += DT; run.step(a, p, DT); { const G = run.next, cap = G && G.route !== undefined ? T.S[Math.min(G.route, T.S.length - 1)] + 12 : 1e9; s = T.near(p.p, s, 30, Math.max(5, Math.min(o.fwd || 120, cap - s))).s; } { const k = Math.floor(s / 100); if (out.pace[k] === undefined) out.pace[k] = +run.t.toFixed(1); } out.top = Math.max(out.top, Math.hypot(p.v.x, p.v.y, p.v.z)); if (o.path && Math.round(clock * 120) % 12 === 0) out.path.push([p.p.x, p.p.y, p.p.z]);
+        const a = { ...p.p }; World.clock(run.t); p.step(input(plan, pt, p, T, s), DT); out.high = Math.max(out.high || 0, run.high); out.heavy = (out.heavy || 0) + (p.heavy > 0 ? DT : 0); pt += DT; clock += DT; run.step(a, p, DT); { const G = run.next, cap = G && G.route !== undefined ? T.S[Math.min(G.route, T.S.length - 1)] + 12 : 1e9; s = T.near(p.p, s, 30, Math.max(5, Math.min(o.fwd || 120, cap - s))).s; } { const k = Math.floor(s / 100); if (out.pace[k] === undefined) out.pace[k] = +run.t.toFixed(1); } out.top = Math.max(out.top, Math.hypot(p.v.x, p.v.y, p.v.z)); if (o.path && Math.round(clock * 120) % 12 === 0) out.path.push([p.p.x, p.p.y, p.p.z]);
         if (s > best + 1) { best = s; bestT = run.t; } else if (run.t - bestT > 5) { out.stuck++; back('stuck'); }
         if (Math.round(clock * 120) % 24 === 0) yield;
       }

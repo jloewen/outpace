@@ -358,13 +358,13 @@
   function sim(dt) {
     const w = wish(dt); acc += dt;
     while (acc >= DT) {
-      acc -= DT; prev = { ...player.p };
+      acc -= DT; prev = { ...player.p }; if (run) World.clock(run.t);
       player.step({ x: w.x, z: w.z, jump: hold.jump, slide: hold.slide, jumpP: press.jump, dashP: press.dash, slideP: press.slide }, DT); press.jump = press.dash = press.slide = false; if (run) { bestCombo = run.going ? Math.max(bestCombo, Math.floor(player.combo)) : 0; run.step(prev, player, DT); } Replay.step(player, View.C, run); if (!playing) break;
       if (Math.hypot(player.p.x - prev.x, player.p.y - prev.y, player.p.z - prev.z) > 6) prev = { ...player.p };
     }
   }
   function draw(dt, vdt, who) {
-    const live = playing || !!W, a = playing ? acc / DT : 1, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); { const g = run && !W && !frozen && S.ghost !== false && run.going && !run.done && rivalOf; if (g) Replay.show(g, Replay.when(g, run.t - (1 - a) * DT), rivalP, null, null); View.C.rival = g ? rivalP : null; } View.frame(who, m('x'), m('y'), m('z'), vdt, dt);
+    const live = playing || !!W, a = playing ? acc / DT : 1, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); if (W && run) World.clock(run.t); View.C.late = playing ? 1 - a : 0; { const g = run && !W && !frozen && S.ghost !== false && run.going && !run.done && rivalOf; if (g) Replay.show(g, Replay.when(g, run.t - (1 - a) * DT), rivalP, null, null); View.C.rival = g ? rivalP : null; } View.frame(who, m('x'), m('y'), m('z'), vdt, dt);
     const s = Math.hypot(player.v.x, player.v.y, player.v.z); shown += (s - shown) * Math.min(1, 12 * dt);
     text('speed', Math.round(shown)); fill(jumpPips, player.jumpC, 'j'); fill(dashPips, player.dashC, 'd'); $('dashes').classList.toggle('hot', player.inWindow); css('stam', 'transform', `scaleX(${player.stam.toFixed(3)})`);
     if (playing && !player.rag) { top = Math.max(top, s); if (!run) explore(dt); if (!tuned()) Feats.step(player, s, dt, run ? undefined : S.found.length); } runHud(); text('stats', `Height ${Math.round(player.p.y)} m\nTop speed ${Math.round(top)}\nZones found ${S.found.length}`);

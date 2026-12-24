@@ -21,6 +21,8 @@ const Levels = (() => {
         const dir = o.dir && [S.dir(...o.dir, 0)[0], S.dir(...o.dir, 0)[2]]; // big things are cut into pieces no wider than a cell
         for (let i = 0; i < n[0]; i++) for (let j = 0; j < n[1]; j++) for (let k = 0; k < n[2]; k++) { const e = (a, t, c) => lo[a] + (hi[a] - lo[a]) * t / c; K.block(e(0, i, n[0]), e(1, j, n[1]), e(2, k, n[2]), e(0, i + 1, n[0]), e(1, j + 1, n[1]), e(2, k + 1, n[2]), m, dir ? { ...o, dir } : o); }
       },
+      // A platform that glides go = [a, b, h] either side of where you put it, once every T seconds. ph = where in its swing it starts, 0 to 1
+      glide(a0, b0, h0, a1, b1, h1, go, T, ph = 0) { const was = all.boxes.length; S.box(a0, b0, h0, a1, b1, h1, 'accent'); S.box(a0 + 0.8, b0 + 0.8, h0 - 1, a1 - 0.8, b1 - 0.8, h0, 'glow'); for (const b of all.boxes.splice(was)) (all.movers || (all.movers = [])).push(Object.assign(b, { o: [b.x, b.y, b.z], go: S.dir(...go), T, ph, m: null })); },
       deco(a0, b0, h0, a1, b1, h1, m = 'accent') { S.box(a0, b0, h0, a1, b1, h1, m, { deco: true }); },
       // Slope forward from (a0,h0) to (a1,h1), b0..b1 wide
       ramp(a0, h0, a1, h1, b0, b1, m = 'top', o = {}) {
@@ -143,10 +145,10 @@ const Levels = (() => {
   // The menu's categories: id, name, what it practises, and which of the eleven hand-built levels leads it
   const CATS = [['run', 'Running', 'Rhythm, short jumps and keeping your feet moving', ['harbour']], ['dash', 'Dashing', 'Long gaps and timed dash jumps', ['redline']], ['slide', 'Sliding', 'Slopes, bends and holding on to speed', ['whiteout', 'haul']], ['wall', 'Wall running', 'Wall runs, wall jumps and chaining them', ['meltdown']], ['climb', 'Climbing', 'Ledges, towers and finding the way up', ['elevator']], ['fall', 'Falling', 'Dropping fast and steering on the way down', ['drop']], ['hoop', 'Hoops', 'Flying from ring to ring', ['halo']], ['bounce', 'Bouncing', 'Pads, timing and height', ['bounce']], ['wind', 'Wind', 'Streams, updrafts and gliding', ['wind']], ['route', 'Routes', 'Pick your own way through', ['playhouse']]];
   // How hard each level is, 0 to 99, from how much the test runner stumbles when it is careful and when it is fast. Levels are listed in this order
-  const HARD = { first: 0 }, hard = d => HARD[d.id] ?? 50, grade = d => hard(d) < 34 ? 1 : hard(d) < 67 ? 2 : 3;
+  const HARD = { first: 0, harbour: 12, redline: 40, whiteout: 30, haul: 55, meltdown: 60, elevator: 70, drop: 45, halo: 50, bounce: 35, wind: 40, playhouse: 25, dunes: 4, toadstools: 6, coaster: 8, sandstorm: 10, overdrive: 12, flight: 14, domino: 16, pipeline: 17, hurricane: 19, checkmate: 21, dragon: 23, drums: 25, morning: 27, crossroads: 29, stunt: 31, leaves: 33, luge: 35, bridge: 37, jetlag: 39, aqueduct: 40, canyon: 42, kites: 44, shelves: 46, pinball: 48, rooftops: 50, falls: 52, well: 54, corkscrew: 56, crane: 58, drain: 60, works: 62, snake: 63, popcorn: 65, orbit: 67, abbey: 69, cake: 71, sugar: 73, firefly: 75, moonwalk: 77, bamboo: 79, fleet: 81, hourglass: 83, jelly: 85, bean: 86, steps: 88, train: 90, stones: 92, piano: 94, meteor: 96, clock: 98 }, hard = d => HARD[d.id] ?? 50, grade = d => hard(d) < 34 ? 1 : hard(d) < 67 ? 2 : 3;
   for (const c of CATS) c.levels = () => list.filter(d => c[3].includes(d.id) || d.cat === c[0]).sort((a, b) => hard(a) - hard(b));
   const order = () => CATS.flatMap(c => c.levels()), catOf = d => CATS.find(c => c.levels().includes(d));
   // Layout numbers. Raise a level's number when its shape changes: older times and replays are then marked instead of compared
-  const REV = {}, rev = d => d && d.mine ? 1 : REV[d && d.id] || 1;
+  const REV = { morning: 2, stones: 2, bridge: 2, sugar: 2, coaster: 2, pinball: 2, drain: 2, pipeline: 2, aqueduct: 2, bamboo: 2, shelves: 2, orbit: 2, firefly: 2, drums: 2, jelly: 2, moonwalk: 2, popcorn: 2, hurricane: 2, abbey: 2, sandstorm: 2, crossroads: 2, fleet: 2, dragon: 2, snake: 2, canyon: 2, clock: 2, cake: 2, bean: 2, works: 2 }, rev = d => d && d.mine ? 1 : REV[d && d.id] || 1;
   return { list, add, ready, CATS, order, catOf, rev, grade, HARD };
 })();

@@ -140,6 +140,9 @@ const View = (() => {
   // When a cell in it comes near enough to need more detail, the bunch is put together again
   const bunches = new Map(), bunchOf = c => { const id = (c.i >> 2) + ',' + (c.j >> 2) + ',' + (c.k >> 2) + ',' + ((c.i & 1) + (c.j & 1) * 2 + (c.k & 1) * 4); let b = bunches.get(id); if (!b) bunches.set(id, b = { id, cells: new Set(), m: null, has: new Set(), dirty: true, on: false }); return b; };
   function settle(id, c) { live.set(id, c); if (!c.m) return; scene.add(c.m); if (World.course) return; c.b = bunchOf(c); c.b.cells.add(c); c.b.dirty = true; c.m.visible = clearOf(c.m); }
+  // Moving platforms: a mesh each, put where the block is this frame
+  let movers = []; function moversOf(c) { for (const m of movers) { scene.remove(m); m.geometry.index = null; m.geometry.dispose(); } movers = c ? c.movers.map(b => { const e = b.h.map(v => v + 0.1), m = meshFrom(Mesher.data({ boxes: [b], deco: [], lo: [b.x - e[0], b.y - e[1], b.z - e[2]], hi: [b.x + e[0], b.y + e[1], b.z + e[2]] }, b.x, b.y, b.z), b.x, b.y, b.z); m.userData.b = b; scene.add(m); return m; }) : []; }
+  function moveAll() { for (const m of movers) { const b = m.userData.b, k = b.m ? C.late || 0 : 0; m.position.set(b.x - (k && b.m[0] * k), b.y - (k && b.m[1] * k), b.z - (k && b.m[2] * k)); m.updateMatrix(); m.updateMatrixWorld(true); } }
   function burn(b) { if (b.m) { scene.remove(b.m); b.m.geometry.index = null; b.m.geometry.dispose(); b.m = null; } b.has.clear(); }
   function bundle(b) {
     b.dirty = false; burn(b); for (const c of b.cells) c.fine = !c.far; const of = c => (c.fine ? c.m.userData.big : c.m.userData.huge) / 6, l = [...b.cells].filter(c => c.m.geometry.attributes.position.array && of(c) > 0); let q = 0; for (const c of l) q += of(c); if (l.length < 2 || q > QUADS) return;
@@ -163,7 +166,7 @@ const View = (() => {
     const c = World.cell(i, j, k, true), id = World.key(i, j, k), m = c.boxes.length || c.deco.length ? meshOf(c, i * SIZE, k * TALL, j * SIZE, beside(i, j, k)) : null; settle(id, { m, i, j, k }); if (World.course) return; c.deco = []; c.bare = true; if (Math.hypot(i * SIZE - pos.x, k * TALL - pos.y, j * SIZE - pos.z) > 420) World.drop(i, j, k);
   }
   function unload(id, c) { if (c.m) { scene.remove(c.m); c.m.geometry.index = null; c.m.geometry.dispose(); if (c.b) { c.b.cells.delete(c); if (c.b.has.delete(c)) c.b.dirty = true; } } live.delete(id); }
-  function reload() { for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; }
+  function reload() { for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; moversOf(null); }
 
   // The endless world is built by a background thread. Without one (or until it answers) the old way still works: a little each frame
   let queue = [], scan = 0, gen = 0, got = [], seen = 0, whole = false, helper = null, helps = false, asked = 0;
@@ -176,7 +179,7 @@ const View = (() => {
   function stream(pl, budget, now) {
     const D = C.far * Math.min(1, clear + 0.08), X = pos.x + pl.v.x, Y = pos.y + pl.v.y, Z = pos.z + pl.v.z, lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw), level = !!World.course; // centred a second ahead of where you're going
     const far = (i, j, k) => Math.hypot(i * SIZE - X, j * SIZE - Z, (k * TALL - Y) / VERT);
-    if (level && !whole) { whole = true; for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) build(c.i, c.j, c.k); scan = 0; } // a level is small enough to build in one go, before you start
+    if (level && !whole) { whole = true; moversOf(World.course); for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) build(c.i, c.j, c.k); scan = 0; } // a level is small enough to build in one go, before you start
     if (--scan <= 0) {
       scan = 8; queue = []; const ci = World.idx(X), cj = World.idx(Z), ck = World.lev(Y), r = Math.ceil(D / SIZE), h = Math.ceil(D * VERT / TALL);
       if (!level) { for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (let k = ck - h; k <= ck + h; k++) { const d = far(i, j, k); if (d < D && !live.has(World.key(i, j, k))) queue.push([d * ((i * SIZE - pos.x) * lx + (j * SIZE - pos.z) * lz < -100 ? 1.8 : 1), i, j, k]); }
@@ -576,7 +579,7 @@ const View = (() => {
     else if (e === 'crash') { puff(26, 7, 1); held = 1; } else if (e === 'grab' || e === 'getup') { puff(4, 1.5, e === 'grab' ? 1.6 : 0); held = 1; }
   }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
-    clock += dt; pos.set(x, y, z); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); aura(); effects(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
+    clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); aura(); effects(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
     camera(pl, dt); renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); renderer.shadowMap.autoUpdate = true;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest

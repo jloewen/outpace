@@ -243,8 +243,11 @@ const World = (() => {
     const home = (x, y, zz) => { const i = idx(x), j = idx(zz), k = lev(y), q = key(i, j, k); let c = map.get(q); if (!c) map.set(q, c = { i, j, k, q, z, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); return c; };
     for (const kind of ["boxes", "deco"]) for (const b of all[kind]) { const c = home(b.x, b.y, b.z); c[kind].push(b); [b.x, b.y, b.z].forEach((v, a) => { const e = Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2] + 0.1; c.lo[a] = Math.min(c.lo[a], v - e); c.hi[a] = Math.max(c.hi[a], v + e); }); }
     for (const v of all.vols) { if (v.type === "hoop") home(v.x, v.y, v.z).vols.push(v); else home((v.lo[0] + v.hi[0]) / 2, (v.lo[1] + v.hi[1]) / 2, (v.lo[2] + v.hi[2]) / 2).vols.push(v); }
-    for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; return course;
+    for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; return course;
   }
+  // Platforms that glide to and fro, in step with the run's clock, so every run and every replay meets them in the same place
+  let clockAt = 0;
+  function clock(t) { if (!course || !course.movers.length) return; const on = Math.abs(t - clockAt) < 0.02; clockAt = t; for (const b of course.movers) { const s = Math.sin((t / b.T + b.ph) * 6.28318), q = [b.x, b.y, b.z]; b.x = b.o[0] + b.go[0] * s; b.y = b.o[1] + b.go[1] * s; b.z = b.o[2] + b.go[2] * s; b.m = on ? [b.x - q[0], b.y - q[1], b.z - q[2]] : [0, 0, 0]; } }
   // The rings you see round a hoop
   function rings(K, v) {
     const [dx, dy, dz] = v.d, U = Math.abs(dy) > 0.9 ? [1, 0, 0] : [dz / Math.hypot(dx, dz), 0, -dx / Math.hypot(dx, dz)], W = [dy * U[2] - dz * U[1], dz * U[0] - dx * U[2], dx * U[1] - dy * U[0]], Z = Math.hypot(...W);
@@ -389,9 +392,12 @@ const World = (() => {
   const touches = (c, x0, y0, z0, x1, y1, z1) => x1 > c.lo[0] && x0 < c.hi[0] && y1 > c.lo[1] && y0 < c.hi[1] && z1 > c.lo[2] && z0 < c.hi[2];
   // Sphere against nearby boxes; calls hit(nx,ny,nz,depth,box) for overlaps
   function sphere(px, py, pz, r, hit) {
-    for (const c of around(px(), py(), pz())) {
-      if (!touches(c, px() - r, py() - r, pz() - r, px() + r, py() + r, pz() + r)) continue;
-      const n = c.size, at = (v, a) => clamp(Math.floor((v - c.lo[a]) / G), 0, n[a] - 1), list = c.grid.get((at(px(), 0) * 64 + at(py(), 1)) * 64 + at(pz(), 2)); if (!list) continue;
+    const near = around(px(), py(), pz()), more = course && course.movers.length ? 1 : 0;
+    for (let w = 0; w < near.length + more; w++) {
+      const c = near[w]; let list = c ? null : course.movers; if (c) {
+        if (!touches(c, px() - r, py() - r, pz() - r, px() + r, py() + r, pz() + r)) continue;
+        const n = c.size, at = (v, a) => clamp(Math.floor((v - c.lo[a]) / G), 0, n[a] - 1); list = c.grid.get((at(px(), 0) * 64 + at(py(), 1)) * 64 + at(pz(), 2)); if (!list) continue;
+      }
       for (const b of list) {
         const dx = px() - b.x, dy = py() - b.y, dz = pz() - b.z, R = b.r + r;
         if (dx * dx + dy * dy + dz * dz > R * R) continue;
@@ -409,9 +415,10 @@ const World = (() => {
   // Nearest box along a unit ray, or null
   function ray(ox, oy, oz, dx, dy, dz, max, skipTrees) {
     let best = null, bt = max; const ex = ox + dx * max, ey = oy + dy * max, ez = oz + dz * max;
-    for (const c of around(ox, oy, oz)) {
-      if (!touches(c, Math.min(ox, ex) - 0.1, Math.min(oy, ey) - 0.1, Math.min(oz, ez) - 0.1, Math.max(ox, ex) + 0.1, Math.max(oy, ey) + 0.1, Math.max(oz, ez) + 0.1)) continue;
-      for (const b of c.boxes) {
+    const near = around(ox, oy, oz), more = course && course.movers.length ? 1 : 0;
+    for (let w = 0; w < near.length + more; w++) {
+      const c = near[w]; if (c && !touches(c, Math.min(ox, ex) - 0.1, Math.min(oy, ey) - 0.1, Math.min(oz, ez) - 0.1, Math.max(ox, ex) + 0.1, Math.max(oy, ey) + 0.1, Math.max(oz, ez) + 0.1)) continue;
+      for (const b of c ? c.boxes : course.movers) {
         if (skipTrees && b.kind === 'tree') continue;
         const x = b.x - ox, y = b.y - oy, z = b.z - oz, m = x * dx + y * dy + z * dz;
         if (m < -b.r || m > bt + b.r || x * x + y * y + z * z - m * m > b.r * b.r) continue;
@@ -444,5 +451,5 @@ const World = (() => {
   // First surface under a point: {h, x, y, z (normal), box} or null
   function below(x, y, z, max) { const r = ray(x, y, z, 0, -1, 0, max); return r && { h: y - r.t, x: r.x, y: r.y, z: r.z, box: r.box }; }
   const vols = (x, y, z) => { const l = around(x, y, z); if (nearVols && !solo) return nearVols; const o = []; for (const c of l) for (const v of c.vols) o.push(v); nearVols = solo ? null : o; return o; };
-  return { load, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
+  return { load, clock, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
 })();
