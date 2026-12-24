@@ -1,8 +1,18 @@
 DRIFTLINE: WHAT IS DONE AND WHAT IS LEFT
-Updated 24 December 2026, for version 3.0.
+Updated 24 December 2026, for version 3.1.
 
 
 DONE FROM "PERSON IDEAS" (your list and the clarifications are kept at the end)
+New in 3.1  The Casino: a level of its own beside the sandbox, with a slot machine you
+            walk up to and pull. Two rare symbols in a row and the last wheel slows down.
+            Menu sounds. Faster, fuller music, with a second gear above about 60 m/s.
+            Bunny hopping gives speed when you are slow (up to about 30 m/s).
+            Levels in a category are a list, with a line about each and the next medal.
+            50 new odd things to wear, some of them moving. The hard goals and the
+            rarest prizes give the oddest ones. Anything already won is kept.
+            Trails start at the back, head, hands or feet. Two still come from behind.
+            Secret places: a fainter beam that clears as you get near and goes out once
+            found, and a card with a picture of what you got and a key (X) to put it on.
 Moving      One stamina bar for air jumps and dashes. In a level it never refills by
             itself. A checkpoint gives half a dash, combos and wall moves give more.
             Ramps and landings never slow you down. Bounce pads throw higher and are
@@ -12,14 +22,14 @@ Levels      Climbing and Wind are one category of 12 rebuilt, gradual climbs. Su
             checkpoints. Meltdown has a checkpoint inside the furnace, so it can't be
             skipped. New medal times for every level.
 Looks       The rainbow effect starts at 146 m/s (it was 118). Skins stay visible.
-Wardrobe    221 things to wear (there were 90), colours at the top. Half come from goals,
-            half from the slot machine. Three of them are 0.15% a pull between them.
+Wardrobe    271 things to wear (there were 90), colours at the top. Half come from goals,
+            half from the slot machine. Six of them are 0.15% a pull between them.
 Goals       93 goals with a tracker. 9 are secret. Only rare ones pop up.
 Coins       Earned by beating levels, more for harder levels and better medals.
 Sandbox     Six secret places with a beam of light. One is close to impossible.
 Menu        Submenus, a way back to the level list, and it grows with the screen.
 Settings    Dev mode (everything unlocked, unlimited coins) and a menu size slider.
-Music       Jungle at 168 beats a minute. More of the break the faster you go.
+Music       Jungle at 188 beats a minute. More of the break the faster you go.
 
 
 NEEDS A PERSON
@@ -29,9 +39,11 @@ NEEDS A PERSON
     silver 1.6, bronze 2.2. If gold is too easy or too hard, it is one line in main.js
     (MEDALS), and one number a level (PAR in lv_d.js).
 3.  The stamina bar: 3 dashes long. Settings, Stamina has every number to try.
-4.  Listen to the music for a while. It was tested for errors, not by ear.
+4.  Listen to the music, the menu sounds and the Casino for a while. They were tested
+    for errors, not by ear. Sound has a slider for menu clicks.
 5.  The secret places. The 5 hours is worked out from how rare they are and how far
     the beam can be seen. Nobody has gone looking yet.
+    The same goes for the bunny hop. Settings has a slider, Bunny hop boost.
 6.  Slot machine odds and coin rewards. They are guesses until someone plays a lot.
 7.  Try it on a slower computer.
 
@@ -97,3 +109,17 @@ Clarified 24 December 2026:
 - Secret sandbox areas: easy to spot from far away (a beacon), rare enough that seeing all of them
   takes about 5 hours.
 - Coins start at zero for everyone. Dev mode gives unlimited coins and every cosmetic.
+
+
+Asked for in version 3.1 (24 December 2026):
+- Sounds for menu buttons, soft and satisfying but like an old game. More intense music that
+  speeds up and gains a part or two past a certain speed.
+- The slot machine as a place, the Casino, next to the sandbox: huge, colourless apart from the
+  machine and its glow, coins you can see, choppy animation, different sounds for different
+  results, and a zoom on the last wheel after two rare ones or better.
+- Bunny hopping gains speed more easily at low speed or a low combo.
+- Level select as a vertical list with larger rows. Titles that are too long run along like a ticker.
+- Goofier, stranger cosmetics, above all the hard ones. Most simple ones stay.
+- Trails should not come from the runner's butt, apart from a couple where it makes sense.
+- Beacons: subtle from afar, obvious close up, still tall, and gone once the secret is found.
+- A rare find shows a picture of the cosmetic and a key to put it on.

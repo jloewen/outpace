@@ -2,7 +2,7 @@
 const Wear = (() => {
   // Hats are recipes. One unit is 5 cm, y 0 is the top of the head, z points forward.
   // o y r h c = something round | b x y z w h d c = a box | m = the same box on both sides. c: 0 and 1 are the player's two colours, the rest are fixed
-  const FIXED = [0, 0, 0x262d4a, 0xffffff, 0xffc62b, 0x3fae5a, 0xe0483c, 0xff9ab8, 0x8a5a34, 0x9aa3b8];
+  const FIXED = [0, 0, 0x262d4a, 0xffffff, 0xffc62b, 0x3fae5a, 0xe0483c, 0xff9ab8, 0x8a5a34, 0x9aa3b8, 0x3df0ff, 0x9a5cff, 0xa6e03a, 0xff8a2a, 0xffd2a8, 0x2f8dff, 0xff3dff, 0x07080e];
   const HATS = `none|No hat|
 cap|Cap|o -2.5 5.9 3 0;b 0 -2.5 7 8 1 5 1;b 0 .5 0 2 .8 2 1
 back|Backwards cap|o -2.5 5.9 3 0;b 0 -2.5 -7 8 1 5 1;b 0 .5 0 2 .8 2 1
@@ -73,7 +73,6 @@ jester|Jester hat|o -2 5.9 2.4 0;m 5.4 .2 0 4 2.4 2.4 0;m 8 -1.6 0 2.4 3 2 1;m 8
 turban|Turban|o -3 6.6 2 0;o -1 6.9 1.8 1;o .8 5.8 1.8 0;o 2.6 3.6 1 1;b 0 -1 6.8 1.8 2.4 .8 4
 officer|Captain's cap|o -2.2 5.9 1.8 1;o -.4 6.8 1.8 0;b 0 -2.4 6.4 8 .7 3 2;b 0 -1 6.4 1.8 1.8 1 4
 sailor|Sailor hat|o -1.8 5.6 2 3;o -.2 4.4 1.6 3;o -1.8 6.2 1 0
-cone2|Farmer's cone hat|o -1.8 9 .9 0;o -.9 7 1 0;o .1 5 1.1 0;o 1.2 3 1.1 0;o 2.3 1.2 1 1
 laurel|Laurel|m 5.8 -2 0 1 1.6 3 0;m 5 -1.6 3 1.4 1.6 2.4 0;m 5 -1.6 -3 1.4 1.6 2.4 0;m 3 -1.2 5 2.4 1.6 1.2 0;m 3 -1.2 -5 2.4 1.6 1.2 1
 quill|Quill band|b 0 -4 0 12.4 1.6 12.4 0;b 3 -3 -6.2 1.6 9 .6 1;b 1 -3 -6.4 1.4 7 .6 0
 fin|Shark fin|b 0 -1 -.5 1.4 2.4 7 0;b 0 1.4 -1.4 1.4 2.2 5 0;b 0 3.6 -2.4 1.4 2 3 0;b 0 5.6 -3.2 1.4 1.2 1.6 1
@@ -104,7 +103,30 @@ emperor|Emperor's crown|o -1.6 6 1.6 4;m 4.8 0 4.8 1.6 3.6 1.6 4;m 4.8 0 -4.8 1.
 drake|Dragon horns|m 3.6 -1.6 -1 2 2.4 2.4 0;m 4.8 .6 -2.4 1.8 2.4 2 0;m 5.8 2.6 -4 1.4 2.4 1.6 1;b 0 -1 3 1.2 2 2 1;b 0 -1 0 1.2 2.6 2 1;b 0 -1.4 -3 1.2 2.4 2 1
 star|Star|b 0 3.4 0 8 2 1.4 0;b 0 .6 0 2.4 8 1.4 0;m 2 .8 0 2 3 1.4 0;b 0 3 0 3 3 1.8 1
 sunny|Little sun|b 0 2 0 5 5 1.6 0;m 4 3.6 0 1.6 1.4 1 1;b 0 .2 0 1.4 1.4 1 1;b 0 7.6 0 1.4 1.4 1 1;m 2.8 1 0 1.2 1.2 1 1;m 2.8 6.6 0 1.2 1.2 1 1
-alarm|Alarm clock|b 0 .4 0 7 7 3 0;b 0 1.4 1.5 5 5 .5 3;b 0 3.6 2 .6 2.4 .3 2;b 1 3.6 2 2 .6 .3 6;m 2.6 7.4 0 2.6 1.6 2 1;m 2.4 -.6 0 1 1.2 1 1`.split('\n').map(l => l.split('|'));
+alarm|Alarm clock|b 0 .4 0 7 7 3 0;b 0 1.4 1.5 5 5 .5 3;b 0 3.6 2 .6 2.4 .3 2;b 1 3.6 2 2 .6 .3 6;m 2.6 7.4 0 2.6 1.6 2 1;m 2.4 -.6 0 1 1.2 1 1
+goose|Goose|b 0 -.8 -1.6 5 4 8 3;b 0 .4 -6 3 1.6 2.6 3;b 0 2 1.8 2 7 2 3;b 0 8 2.6 3 3 3.6 3;b 0 8.4 5.6 1.8 1.2 2.8 13;m 1.3 9.6 3.4 .7 .8 .8 2;m 2.6 .4 -1.6 .8 2.4 5.4 9
+mini|Tiny you|b 0 -.6 0 5 .8 4 0~m .8 .2 0 1 3 1 2;b 0 3 0 2.8 3 1.8 2;m 2 3.4 0 .9 2.4 .9 2;m 2 2.6 0 1 1 1 0;b 0 6 0 3.4 .9 2.2 1;b 0 6.9 0 4.4 4.2 4 2;m .9 8.4 2 .9 1.3 .4 3|hop
+load|Loading wheel|b 0 4.4 0 1.4 1.4 1 9~b 0 9.4 0 1.8 2.8 1.2 10;b 0 .8 0 1.8 2.8 1.2 9;b 4.3 5.4 0 2.8 1.8 1.2 3;b -4.3 5.4 0 2.8 1.8 1.2 2;b 3.1 8.4 0 2.2 2.2 1.2 3;b 3.1 2 0 2.2 2.2 1.2 9;b -3.1 2 0 2.2 2.2 1.2 2;b -3.1 8.4 0 2.2 2.2 1.2 2|roll 6.3
+fish|Goldfish bowl|o -1 4.6 1 9;o 0 6 5 10;o 5 4.8 .8 3~b 1 2 6.8 3.4 2 .8 13;b -1.4 1.6 6.8 1.6 2.8 .6 13;b 2 3 7.3 .7 .7 .3 2;b -1 1 -6.8 2.6 1.6 .8 4;b 1 .8 -6.8 1.2 2.2 .6 4|spin
+error|Missing texture|b -3.4 -5.6 -3.4 6.8 6.8 6.8 16;b 3.4 -5.6 -3.4 6.8 6.8 6.8 2;b -3.4 1.2 -3.4 6.8 6.8 6.8 2;b 3.4 1.2 -3.4 6.8 6.8 6.8 16;b -3.4 -5.6 3.4 6.8 6.8 6.8 2;b 3.4 -5.6 3.4 6.8 6.8 6.8 16;b -3.4 1.2 3.4 6.8 6.8 6.8 16;b 3.4 1.2 3.4 6.8 6.8 6.8 2;b -3.4 -11.6 -3.4 6.8 6 6.8 2;b 3.4 -11.6 -3.4 6.8 6 6.8 16;b -3.4 -11.6 3.4 6.8 6 6.8 16;b 3.4 -11.6 3.4 6.8 6 6.8 2
+alien|Alien pilot|o -1 7.4 1.6 9;o .6 5.8 1.2 0;m 6.4 0 0 1.2 1 1.2 4;b 0 0 6.4 1.2 1 1.2 4;b 0 1.8 0 3 3 2 12;b 0 4.6 0 5.4 3.6 4 12;m 1.4 5.4 2 1.6 1.8 .5 2;b 0 4.2 2.4 1 .4 .4 2;m 3 1.8 2 1 1 2.6 12;b 0 8 0 .5 2.4 .5 12;b 0 10.2 0 1.4 1.4 1.4 16
+toaster|Toaster|b 0 -.8 0 11 6.6 7 9;b 0 5.8 0 8 .4 1.6 2;b 0 5.8 2.2 8 .4 1.6 2;b 6 2 0 1.2 1 1.6 2;b 0 -1.4 0 11.6 .8 7.6 2;b 3 1 3.6 1.6 1.6 .3 0~m 2 2.6 0 3.2 4.6 1 14;m 2 3 .6 2.4 3.6 .2 4|pop
+cursor|Mouse pointer|b -3 3 0 1.8 13 1.4 3;b -1.4 4.8 0 1.8 9.6 1.4 3;b .2 6.4 0 1.8 6.6 1.4 3;b 1.8 6.6 0 1.8 4.8 1.4 3;b 3.4 6.6 0 1.8 3 1.4 3;b .6 3.4 0 2 3.4 1.4 3;b 1.8 1 0 2 3 1.4 3;b -3.9 2.2 0 .8 14.6 1.8 2;b 4.7 6 0 .8 3.4 1.8 2|bob
+hole|Pocket black hole|b 0 5 0 6 6 6 17;b 0 4 0 4 8 4 17;b 0 6 0 7.6 4 4 17;b 0 6 0 4 4 7.6 17~o 7.6 8.4 .7 13;o 7.8 7 .8 4;b 10 7.4 0 2.6 1.1 1.6 11;b -10.4 7.6 2 1.8 1 1.4 10;b 2 7.4 10.4 1.4 1 2.2 16;b -3 7.8 -10.2 2 1 1.4 4;b 12.6 7.8 3 1 1 1 3;b -12.4 7.4 -3 1 .8 1.2 13|spin
+atom|Atom|b 0 4 0 2.6 2.6 2.6 6;b 1.6 5.4 1 2 2 2 10;b -1.4 5.8 -.8 2 2 2 4;b 0 -1 0 .8 5 .8 9~b 0 5.8 7 13 .5 .5 9;b 0 5.8 -7 13 .5 .5 9;m 7 5.8 0 .5 .5 13 9;b 7 5 7 2 2 2 10;b -7 5 -7 2 2 2 16;b -7 5.2 7 1.6 1.6 1.6 12|spin
+disco|Disco ball|b 0 8.4 0 .5 7 .5 9;b 0 15 0 4 .8 4 2~o .6 3 1.4 9;o 2 5 1.6 3;m 5 2.2 2 .6 1.2 1.4 16;b 0 2.2 5 1.4 1.2 .6 10;o 3.6 5.4 1.6 9;m 5.4 3.8 -1.6 .5 1.2 1.4 10;b 1.6 3.8 5.4 1.4 1.2 .5 4;b -1.6 3.8 -5.4 1.4 1.2 .5 16;o 5.2 5 1.6 3;b 0 5.4 5 1.4 1.2 .6 12;b 0 5.4 -5 1.4 1.2 .6 13;o 6.8 3 1.4 9|spin
+abduct|Cow abduction|o 13 5 2 10;o 11 8.6 2 9;o 10 5.6 1 4;m 8.6 11.6 0 1 1 1 6;b 0 11.6 8.6 1 1 1 12;b 0 11.6 -8.6 1 1 1 12~b 0 3.4 -.4 3.4 2.8 6 3;b 0 4 -1.6 3.6 1.6 1.8 2;b 0 5 3.4 2.4 2.2 2 3;b 0 5 4.6 2.2 1 .6 7;m 1.6 7 3.2 1 .7 .7 2;m 1.1 2 1.6 .9 1.6 .9 2;m 1.1 2 -2.4 .9 1.6 .9 2;b 0 4.4 -3.8 .5 .5 2 3|bob
+hand|Helping hand|b 0 -.8 0 7 1.6 5 0~b 0 .6 0 3 5 2.4 3;b 0 5 0 7 5 2.6 3;m 2.7 9.8 0 1.5 4 2.2 3;m .9 9.8 0 1.5 5 2.2 3;b 4.8 5.8 0 3 1.7 2.2 3;m 2.7 6.2 1.4 .4 2.4 .2 2|wag 0
+plunger|Plunger|o -1 5.6 2.2 6;o 1.2 4 1.4 6;b 0 2.6 0 1.4 12 1.4 8;b 0 14.4 0 1.8 1 1.8 4
+signal|Traffic light|b 0 -1 0 1.6 2 1.6 9;b 0 1 0 5 11.6 4 2;b 0 8.8 2.3 2.8 2.8 .8 6;b 0 5.4 2.3 2.8 2.8 .8 4;b 0 2 2.3 2.8 2.8 .8 5;b 0 11.4 2.8 3.4 .5 1.8 2;b 0 8 2.8 3.4 .5 1.8 2
+brain|Brain in a jar|o -1.6 6.2 2 9;b 0 .4 0 9 .8 9 10;m 2 1 0 3.6 4.4 8 7;m 2.2 5 -.4 2.6 .8 5.4 7;m 4 1.6 0 .8 2.8 5 7;m 2 2.4 4.1 2.4 .6 .4 6;m 4.6 .4 4.6 .6 6.4 .6 10;m 4.6 .4 -4.6 .6 6.4 .6 10;o 6.6 5.8 1 9;m 2 -1 6 1 1 .8 6
+stack|Too many hats|o -2.5 5.9 2.6 0;b 0 -2.5 7 8 1 5 1;o -.2 7.4 .8 1;o .6 4.6 4.6 1;o 5 5 1.4 8;o 6.4 3.8 2.4 0;o 8.8 6 .8 5;o 9.6 3.4 3 5;o 12.6 4 .8 4;o 13.4 2.4 1.4 4;b 0 14.8 0 1.4 1.4 1.4 6
+noodles|Noodle bowl|o -1 4 1 0;o 0 5.6 2 0;o 2 6.8 1.6 0;o 3.2 6 .9 4;b 1 4 2 5 .9 1.2 14;b -2 4 -1 1.2 .8 5 14;b 2 4 -2 2.6 1 2.6 3;b 2 4.8 -2 1.2 .4 1.2 13;b -2.4 4.2 2.6 .6 9 .6 8;b -.8 4.2 3 .6 9 .6 8
+periscope|Periscope|o -1.4 5.4 1.6 9;b 0 0 0 3 12 3 0;b 0 11 1.6 3.6 3.6 6 0;b 0 11.8 4.8 2.4 2 .5 10;m 2.4 3 0 2 1 1 9
+house|Tiny house|b 0 -1 0 12 1 11 5;b 0 0 0 8 5 7 0;o 5 5.8 1.2 1;b 0 6.2 0 9 1.4 6 1;b 0 7.6 0 6 1.4 4 1;b 3 7 -1 1.4 4 1.4 8;b -1.6 0 3.6 2 3.4 .4 8;b 1.8 1.8 3.6 2 1.8 .4 10;m 5 0 3 1.4 2.4 1.4 5
+eyeball|One big eye|o -1 5 2 3;o 1 6.6 4 3;o 5 5 2 3~b 0 1 6.6 4.4 4.4 .8 0;b 0 2 7 2.2 2.4 .8 2;b .8 3.6 7.4 .8 .8 .5 3|look
+volcano|Pet volcano|o -1.4 7 2.4 8;o 1 5.4 2.4 8;o 3.4 3.8 2 8;o 5 2.4 .9 13;b 2 2.6 4 1.4 3 1 13;b -3 1 4.6 1.2 2.6 1 6~b 0 4 0 1.6 1.6 1.6 4;b 1.6 3 .8 1.2 1.2 1.2 13;b -1.4 3.4 -.8 1.2 1.2 1.2 6|pop
+melon|Half a watermelon|o -3 6.6 2 5;o -1 6 2 12;o 1 5 1.8 5;o 2.8 3 1 12;b 0 3.6 0 .7 1.6 .7 8;m 6.3 -3 0 .5 3 2 2`.split('\n').map(l => l.split('|'));
   // Faces share the hats' measure, so y 0 is still the top of the head. Backs are measured from the middle of the chest, whose back is at z -2
   const FACES = `none|Bare face|
 shades|Sunglasses|b 0 -4.6 6.6 9 .6 .6 2;m 2.2 -6.8 6.7 3.8 2.4 .7 0;m 5.9 -4.8 3 .5 .6 7 2
@@ -126,7 +148,18 @@ blush|Rosy cheeks|m 3.7 -8.2 5.6 1.8 1.2 .6 7
 snork|Snorkel|b 0 -4 6.6 10 .8 .8 0;b 0 -7.4 6.6 10 .8 .8 0;m 4.6 -6.6 6.6 .8 2.6 .8 0;b 6.8 -9 3 1 13 1 1;b 3.6 -9.6 5 6 1 1 1
 skull|Skull mask|b 0 -4 6.2 9 2.4 1 3;b 0 -9 6.2 8 2 1 3;m 4.4 -7 6 1.4 3 1 3;b 0 -7 6.3 1 3 .8 3;m 1.6 -9.8 6.3 1 1 .8 3
 oni|Oni mask|b 0 -4 6.2 10 2 1 0;b 0 -10 6.2 9 3 1.2 0;m 4.4 -7 6 1.6 3 1 0;m 2.4 -9.4 7 .8 2 .6 3;m 3 -2.2 6.4 1.2 3 1 4
-laser|Laser eyes|m 2 -6.4 11 1 1 10 6;m 2 -6.8 6.8 2.2 2 .8 4`.split('\n').map(l => l.split('|'));
+laser|Laser eyes|m 2 -6.4 11 1 1 10 6;m 2 -6.8 6.8 2.2 2 .8 4
+goog|Googly eyes|b -2.6 -8 6.8 5 5 1.2 3;b 2.8 -6.6 6.8 4 4 1.2 3~b -3.2 -7.6 7.5 2 2 .5 2;b 3.4 -5.8 7.5 1.6 1.6 .5 2|look
+grin|Cartoon grin|b 0 -10.6 6.2 9 3.4 1 2;b 0 -10 6.7 8 2.2 .6 3;m 2 -10 7.1 .3 2.2 .2 9;b 0 -10 7.1 .3 2.2 .2 9;m 4.6 -8.6 6 1.4 1.6 1 2
+liar|Fibber's nose|b 0 -7.8 13 1.8 1.8 13 14;b 0 -8 19 2.2 2.2 1.4 14;b .4 -6 15 .3 1.8 .3 5;b 1.2 -4.6 15 1.6 .7 1 5
+deal|Pixel shades|b 0 -4.6 6.7 13 1.4 .9 17;m 3 -7.4 6.7 5 3 .9 17;m 3 -8.2 6.7 3 .9 .9 17;m 2 -5.6 7.2 1 1 .2 3;m 3 -6.6 7.2 1 1 .2 3;m 4 -7.6 7.2 1 1 .2 3;m 6.2 -4.4 3 .6 1.2 7 17
+cyclops|Cyclops|b 0 -8.4 6.4 8 6.4 1.4 3;b 0 -9 6 6 7.6 1 3~b 0 -7.2 7.1 3.6 3.8 .8 0;b 0 -6.4 7.5 1.8 2.2 .6 2;b .8 -5 7.8 .7 .7 .4 3|look
+screen|Monitor face|b 0 -11 5.4 14 11 2.6 9;b 0 -10 6.8 12 9 .4 2;m 2.6 -5.6 7.1 1.4 2.4 .3 12;b 0 -8.4 7.1 5 .9 .3 12;m 3 -7.6 7.1 1 1 .3 12;b 0 0 5.4 .5 3 .5 9;b 0 3 5.4 1.4 1.4 1.4 6
+scan|Scanner visor|b 0 -7.6 6.2 12.4 4.4 1.2 9;b 0 -6.8 6.8 10.8 2.8 .5 17;m 6 -6.8 2.6 .8 2.8 7 9~b 0 -6.2 7.2 2.6 1.6 .5 6;m 1.9 -5.9 7.1 1.2 1 .4 13|slide
+brows|Furious eyebrows|m 1.6 -4.4 6.8 2 1.4 1.4 0;m 3.2 -3.6 6.8 2 1.4 1.4 0;m 4.8 -2.8 6.4 2 1.4 1.4 0
+censor|Censored|b 0 -7 7 18 4.4 .8 17
+tongue|Tongue out|b 0 -9.4 6.2 5 1 .8 2;b .6 -10.4 7.4 2.6 1 3 7;b .6 -13.4 8.6 2.6 3.6 1 7;b .6 -13 9.2 .5 3 .2 6
+gum|Bubble gum|b 0 -9.2 6 2 1 1 7~b 0 -10.6 9 4 4 4 7;b 0 -9.8 9 5.4 2.4 2.4 7;b 0 -9.8 9 2.4 2.4 5.4 7;b 1.2 -7.4 11 .8 .8 .4 3|puff -8.6 6`.split('\n').map(l => l.split('|'));
   const BACKS = `none|Nothing|
 pack|Backpack|b 0 -3.4 -4 5.6 6.6 4 0;b 0 -2.8 -6.4 4 2.8 1 1;m 1.7 1 2.2 .9 3 .5 1;b 0 3 -4 3 1 2 1
 satchel|Satchel|b 3.4 -5 0 1.6 3.6 5 0;b 0 2.6 -2.3 5 .7 .5 1
@@ -153,24 +186,44 @@ brush|Fox tail|b 0 -4.6 -3 1.6 1.6 2.6 0;b 0 -4.2 -5.4 2.4 2.4 3 0;b 0 -3 -7.6 2
 spines|Spiny back|b 0 2.4 -3 1.2 2 2.6 0;b 0 -.4 -3.4 1.2 2.4 3.4 1;b 0 -3.2 -3 1.2 2 2.6 0
 prop|Back propeller|b 0 -1.6 -3.2 3.4 3.4 2.2 9;b 0 -.4 -5 11 1 .5 0;b 0 -5.4 -5 1 11 .5 0;b 0 -.7 -5.4 1.6 1.6 .8 4
 sat|Little satellite|b 0 -1.6 -4 3 3.6 3 9;m 5 -.8 -4 6 2 .4 0;m 5 -.9 -4 .3 2.2 .6 3;b 0 2 -4 .5 2.4 .5 1
-phoenix|Phoenix wings|m 3.4 .4 -2.8 4.4 4 .8 6;m 7 2.4 -3.4 4 5 .8 0;m 10.4 5 -4.2 3.4 5.4 .8 4;m 13 8 -5 2 4 .8 3;m 5.4 -2.6 -3 2.4 3 .8 0;m 8.6 -.8 -3.8 2 3 .8 4;b 0 -6 -3.6 1.6 4 .8 4`.split('\n').map(l => l.split('|'));
+phoenix|Phoenix wings|m 3.4 .4 -2.8 4.4 4 .8 6;m 7 2.4 -3.4 4 5 .8 0;m 10.4 5 -4.2 3.4 5.4 .8 4;m 13 8 -5 2 4 .8 3;m 5.4 -2.6 -3 2.4 3 .8 0;m 8.6 -.8 -3.8 2 3 .8 4;b 0 -6 -3.6 1.6 4 .8 4
+arms|Robot arms|b 0 -2.4 -3.4 5 5 2.4 9;m 4 1.6 -4 5 1.2 1.2 9;m 6.6 1.6 -4 1.8 1.8 1.8 13;m 7.4 3 -4 1.2 6 1.2 9;m 7.4 8.6 -4 1.8 1.8 1.8 13;m 7.4 9 -1.6 1.2 1.2 4 9;m 6.6 8.6 1 .7 2 2.4 0;m 8.4 8.6 1 .7 2 2.4 0;b 0 -1 -4.8 2 2 .5 10
+legs|Spider legs|b 0 -2 -3 4 4 2 2;m 3.6 1.6 -4 5 1 1 2;m 6 2 -4.4 1 5 1 2;m 8 6 -4.4 5 1 1 2;m 10.4 .6 -4.4 1 6.4 1 0;m 3.6 -1.6 -4 5 1 1 2;m 6.4 -5 -4.4 1 4.4 1 2;m 8 -5.4 -4.4 4 1 1 2;m 9.8 -10 -4.4 1 5 1 0
+portal|Portal|b 0 -4 -4.6 6 9 .4 2;b 0 -2.6 -4.6 9 6 .4 2~b 0 5 -5 6 1.4 1 10;b 0 -6 -5 6 1.4 1 13;b 5 -2.4 -5 1.4 6 1 11;b -5 -2.4 -5 1.4 6 1 16;b 3.8 3.2 -5 2 2 1 10;b -3.8 3.2 -5 2 2 1 16;b 3.8 -4.6 -5 2 2 1 11;b -3.8 -4.6 -5 2 2 1 13|roll .6
+door|Door to somewhere|b 0 -8 -3.4 9 17 .8 8;b 0 -7.4 -3.9 7 15.6 .5 0;m 1.7 1.4 -4.3 2.2 4.6 .3 1;m 1.7 -5.6 -4.3 2.2 5 .3 1;b 2.7 -.4 -4.6 .9 .9 .8 4;b 0 9 -3.4 10 1 1.4 8
+ghosty|Ghost friend|b 0 0 0 .1 .1 .1 3~b 6 4 -4 5 6 4 3;b 6 10 -4 3.4 1.2 3 3;m 0 0 0 .1 .1 .1 3;b 4.4 2.8 -4 1.4 1.4 3.4 3;b 7.6 2.8 -4 1.4 1.4 3.4 3;b 5 7 -1.9 .9 1.6 .3 2;b 7.2 7 -1.9 .9 1.6 .3 2;b 6.1 5.4 -1.9 1 1 .3 2;b 5 7 -6.1 .9 1.6 .3 2;b 7.2 7 -6.1 .9 1.6 .3 2|bob
+mill|Windmill|b 0 -5 -3.4 4 9 2.6 14;b 0 4 -3.4 5 1.4 3.2 6;b 0 5.4 -3.4 3 1.4 2.4 6~b 0 2.6 -5.6 1.6 10 .5 3;b 0 -7 -5.6 1.6 9.6 .5 3;b 5.6 1.8 -5.6 9.6 1.6 .5 3;b -5.6 1.8 -5.6 9.6 1.6 .5 3;b 0 1.7 -6 1.8 1.8 .8 6|roll 2.6
+fridge|Fridge|b 0 -7 -5.6 8 14 5.6 3;b 0 1.6 -8.5 7.4 .4 .3 9;b 2.6 3 -8.7 .7 2.4 .5 9;b 2.6 -3 -8.7 .7 3.4 .5 9;b -1.4 3.4 -8.6 1.4 1.4 .2 4;b -1.8 -1 -8.6 2 1.4 .2 10;b 0 -7.6 -5.6 7 .7 5 2
+anchor|Anchor|b 0 -6 -3 1.6 12 1.4 9;b 0 4 -3 6 1.4 1.4 9;b 0 -7 -3 9 1.6 1.4 9;m 4.6 -6 -3 1.6 3 1.4 9;m 5.6 -3.6 -3 2 1.4 1.4 9;b 0 6 -3 3 2.6 .8 9
+bubble|Speech bubble|b 5 20 -3.4 15 8 1 3;b 5 19.4 -3.4 13 9.2 1 3;b 1 17 -3.4 2.4 2.6 1 3;b .2 15.4 -3.4 1.4 1.8 1 3;b 1.4 23 -4 1.8 1.8 .4 2;b 5 23 -4 1.8 1.8 .4 2;b 8.6 23 -4 1.8 1.8 .4 2;b 1.4 23 -2.8 1.8 1.8 .4 2;b 5 23 -2.8 1.8 1.8 .4 2;b 8.6 23 -2.8 1.8 1.8 .4 2
+magnet|Giant magnet|m 5.4 -4 -3.8 3.6 9 3 6;m 5.4 5 -3.8 3.6 3.4 3 3;b 0 -7.4 -3.8 11 3.8 3 6;m 4.4 -6 -3.8 3.6 3 3 6;b -5.4 9.4 -3.8 .8 1.6 .6 4;b -4.8 10.8 -3.8 .8 1.6 .6 4;b 5.4 9.4 -3.8 .8 1.6 .6 4;b 6 10.8 -3.8 .8 1.6 .6 4
+sub|Yellow submarine|b 0 -3 -4.6 12 5.6 4 4;m 6.4 -2 -4.6 1.6 3.6 3 4;b 1 2.6 -4.6 3.4 2.4 2.6 4;b 1.6 5 -4.6 .7 2.6 .7 9;b .9 7.4 -4.6 2 .7 .7 9;m 3 -1.2 -6.7 1.8 1.8 .4 10;b 0 -1.2 -6.7 1.8 1.8 .4 10~b 8 -3.6 -4.6 .6 6.4 1.2 13|bob
+moai|Stone head|b 0 -6 -5 7 13 5 9;b 0 3 -7.8 7.4 1.6 1.2 9;b 0 -1.4 -8 1.8 4.4 1.6 9;m 2.2 1.4 -7.6 1.6 1.4 .4 2;b 0 -3.6 -7.7 4 1 .8 2;m 3.9 -1 -5 1 5 2 9
+fishy|Enormous fish|b 0 -4 -4.4 14 8 3.4 0;b -.6 -5.6 -4.4 10 11 3.4 0;b 8.4 -2 -4.4 3 4 2.2 1;b 11 -5 -4.4 3 10 1.8 1;b -1 5 -4.4 6 2.4 1.6 1;b -4.4 .6 -6.3 2.6 2.6 .5 3;b -4.8 1 -6.6 1.2 1.2 .4 2;b -7 -2.4 -4.4 2 1.4 3.6 7;b .4 -2.6 -6.3 1 5 .4 1;b 3 -2 -6.3 1 4 .4 1;b 5.6 -1.4 -6.3 1 3 .4 1
+clock|Grandfather clock|b 0 -8 -4 6 18 3.4 8;b 0 10 -4 7.4 1.2 4.4 8;b 0 4.4 -5.9 4.6 4.6 .5 3;b 0 6.4 -6.3 .5 2 .3 2;b .8 6.4 -6.3 1.6 .5 .3 2;b 0 -6 -5.8 3.6 9 .3 2~b 0 -3.4 -6.2 .5 5.6 .3 4;b 0 -5 -6.3 2 2 .5 4|wag 2.4`.split('\n').map(l => l.split('|'));
   // Scarf cuts: name, how many tails, segments, thickness, how much each segment widens, space between tails
   const CUTS = [['None', 0, 0, 0, 0, 0], ['Classic', 2, 7, 0.105, -0.006, 0.14], ['Short', 2, 4, 0.11, -0.008, 0.14], ['Long', 2, 11, 0.105, -0.004, 0.14], ['Single', 1, 8, 0.12, -0.005, 0], ['Single, long', 1, 14, 0.115, -0.004, 0], ['Ribbons', 3, 8, 0.075, -0.003, 0.11], ['Streamers', 4, 11, 0.06, -0.002, 0.09], ['Broad', 1, 7, 0.2, 0.002, 0], ['Pennant', 1, 8, 0.24, -0.026, 0], ['Flared', 2, 7, 0.07, 0.014, 0.16], ['Bell', 1, 6, 0.09, 0.034, 0], ['Cape', 3, 8, 0.17, 0.004, 0.16], ['Hero cape', 4, 11, 0.18, 0.003, 0.15], ['Swallowtail', 2, 9, 0.16, -0.012, 0.17], ['Comet', 1, 14, 0.2, -0.013, 0], ['Stub', 1, 3, 0.17, -0.01, 0], ['Twin ribbons', 2, 12, 0.06, -0.002, 0.22], ['Tassels', 5, 5, 0.05, 0, 0.08], ['Banner', 1, 10, 0.22, 0, 0], ['Paddle', 1, 10, 0.06, 0.016, 0], ['Fan', 5, 6, 0.05, 0.01, 0.1], ['Kite tail', 1, 16, 0.08, 0, 0], ['Wide pair', 2, 8, 0.17, -0.004, 0.26], ['Whip', 1, 18, 0.075, -0.002, 0], ['Royal cape', 5, 11, 0.16, 0.004, 0.13]];
   // Patterns: name, then colour of segment i on tail n (0 or 1, or a mix between, or 'r' for rainbow)
   const PATS = [['Plain', () => 0], ['Stripes', i => i % 2], ['Wide stripes', i => (i >> 1) % 2], ['Checks', (i, n) => (i + n) % 2], ['Tipped', (i, n, N) => i >= N - 2 ? 1 : 0], ['Half and half', (i, n, N) => i >= N / 2 ? 1 : 0], ['Fade', (i, n, N) => i / (N - 1)], ['One of each', (i, n) => n % 2], ['One band', (i, n, N) => i === N - 3 ? 1 : 0], ['Two bands', (i, n, N) => i === N - 2 || i === N - 4 ? 1 : 0], ['Ember', (i, n, N) => (1 - Math.cos(i / (N - 1) * Math.PI * 2)) / 2], ['Rainbow', () => 'rainbow'], ['Every third', i => i % 3 ? 0 : 1], ['Slant', (i, n) => (i + n * 2) % 4 < 2 ? 1 : 0], ['Both ends', (i, n, N) => i < 2 || i >= N - 2 ? 1 : 0], ['Dashes', (i, n) => (i * 2 + n) % 5 < 2 ? 1 : 0], ['Fade back', (i, n, N) => 1 - i / (N - 1)], ['Ripple', i => (1 + Math.cos(i * 1.6)) / 2], ['Steps', (i, n, N) => Math.floor(i / N * 4) / 3], ['Split', (i, n, N) => (i < N / 2) === !(n % 2) ? 0 : 1], ['Fire', () => 'fire'], ['Ocean', () => 'ocean'], ['Candy', () => 'candy'], ['Toxic', () => 'toxic'], ['Pastel', () => 'pastel'], ['Galaxy', () => 'galaxy'], ['Solid gold', () => 'gold']];
-  const RAMPS = { rainbow: [0xff4d5e, 0xff9a2a, 0xffe45c, 0x4fd06a, 0x3da0ff, 0x8a5cff, 0xff5cb0], fire: [0xfff3a8, 0xffc62b, 0xff8a2a, 0xe23b3b, 0x8a2452, 0xe23b3b, 0xff8a2a], ocean: [0xbdf0ff, 0x7cc4ff, 0x2f8dff, 0x1c2f7a, 0x2f8dff, 0x35d0c8], candy: [0xff5cb0, 0xffffff, 0xff9ad0, 0xffffff, 0xc9a8ff, 0xffffff], toxic: [0xdcff3d, 0x3fae5a, 0x262d4a, 0xa6e03a], pastel: [0xffd3e2, 0xffe8c4, 0xfff9c4, 0xd0f5dc, 0xcfe6ff, 0xe4d8ff], galaxy: [0x1c1440, 0x4a35b8, 0x9a3de0, 0xff5cb0, 0xffffff, 0x4a35b8, 0x1c1440], gold: [0xffc62b, 0xfff0a0, 0xe09a1a, 0xffc62b, 0xffe45c], snow: [0xffffff, 0xe4f4ff, 0xffffff, 0xcfe6ff], smoke: [0x9aa3b8, 0xc9d1dc, 0x7f8aa6], dark: [0x262d4a, 0x10122a, 0x4a35b8] };
-  // Trails: name, colours (a ramp, or 0 for your own two, or 1 for just the first), block size, seconds they last, fall (minus = rise), scatter, how many lines
-  const TRAILS = [['None'], ['Puffs', 1, 0.16, 0.55, 1, 0.9, 1], ['Two-tone', 0, 0.16, 0.6, 0, 0.5, 1], ['Ribbon', 1, 0.13, 0.9, 0, 0, 1], ['Twin ribbons', 0, 0.1, 0.9, 0, 0, 2], ['Confetti', 'rainbow', 0.13, 0.9, 5, 3, 1], ['Snow', 'snow', 0.12, 1.1, 1.6, 1.4, 1], ['Smoke', 'smoke', 0.32, 0.8, -1.4, 0.7, 1], ['Petals', 'candy', 0.15, 1.1, 1.2, 1.8, 1], ['Bubbles', 'ocean', 0.2, 1, -2.4, 1.1, 1], ['Pastel puffs', 'pastel', 0.22, 0.8, 0, 0.8, 1], ['Slime', 'toxic', 0.2, 0.8, 7, 1, 1], ['Embers', 'fire', 0.14, 0.9, -3, 1.4, 1], ['Shadow', 'dark', 0.26, 0.8, 0, 0.2, 1], ['Rainbow ribbon', 'rainbow', 0.16, 1, 0, 0, 1], ['Coin shower', 'gold', 0.17, 0.9, 6, 1.8, 1], ['Comet tail', 'fire', 0.34, 1, 0, 0.3, 1], ['Stardust', 'galaxy', 0.2, 1.2, 0, 0.9, 2]];
+  const RAMPS = { rainbow: [0xff4d5e, 0xff9a2a, 0xffe45c, 0x4fd06a, 0x3da0ff, 0x8a5cff, 0xff5cb0], fire: [0xfff3a8, 0xffc62b, 0xff8a2a, 0xe23b3b, 0x8a2452, 0xe23b3b, 0xff8a2a], ocean: [0xbdf0ff, 0x7cc4ff, 0x2f8dff, 0x1c2f7a, 0x2f8dff, 0x35d0c8], candy: [0xff5cb0, 0xffffff, 0xff9ad0, 0xffffff, 0xc9a8ff, 0xffffff], toxic: [0xdcff3d, 0x3fae5a, 0x262d4a, 0xa6e03a], pastel: [0xffd3e2, 0xffe8c4, 0xfff9c4, 0xd0f5dc, 0xcfe6ff, 0xe4d8ff], galaxy: [0x1c1440, 0x4a35b8, 0x9a3de0, 0xff5cb0, 0xffffff, 0x4a35b8, 0x1c1440], gold: [0xffc62b, 0xfff0a0, 0xe09a1a, 0xffc62b, 0xffe45c], snow: [0xffffff, 0xe4f4ff, 0xffffff, 0xcfe6ff], smoke: [0x9aa3b8, 0xc9d1dc, 0x7f8aa6], dark: [0x262d4a, 0x10122a, 0x4a35b8], glitch: [0xff3dff, 0x101218, 0x3df0ff, 0xffffff, 0x101218, 0xff3d5e], bees: [0xffd23f, 0x23232c], laser: [0xff3d5e, 0xffffff, 0xff3d5e, 0xff9ab8] };
+  // Trails: name, colours (a ramp, or 0 for your own two, or 1 for just the first), block size, seconds they last, fall (minus = rise), scatter, how many lines, and where on the runner it starts
+  const TRAILS = [['None'], ['Puffs', 1, 0.16, 0.55, 1, 0.9, 1, 'feet'], ['Two-tone', 0, 0.16, 0.6, 0, 0.5, 1, 'feet'], ['Ribbon', 1, 0.13, 0.9, 0, 0, 1, 'back'], ['Twin ribbons', 0, 0.1, 0.9, 0, 0, 2, 'hands'], ['Confetti', 'rainbow', 0.13, 0.9, 5, 3, 1, 'hands'], ['Snow', 'snow', 0.12, 1.1, 1.6, 1.4, 1, 'head'], ['Smoke', 'smoke', 0.32, 0.8, -1.4, 0.7, 1, 'head'], ['Petals', 'candy', 0.15, 1.1, 1.2, 1.8, 1, 'hands'], ['Bubbles', 'ocean', 0.2, 1, -2.4, 1.1, 1, 'head'], ['Pastel puffs', 'pastel', 0.22, 0.8, 0, 0.8, 1, 'butt'], ['Slime', 'toxic', 0.2, 0.8, 7, 1, 1, 'feet'], ['Embers', 'fire', 0.14, 0.9, -3, 1.4, 1, 'feet'], ['Shadow', 'dark', 0.26, 0.8, 0, 0.2, 1, 'back'], ['Rainbow ribbon', 'rainbow', 0.16, 1, 0, 0, 1, 'back'], ['Coin shower', 'gold', 0.17, 0.9, 6, 1.8, 1, 'hands'], ['Comet tail', 'fire', 0.34, 1, 0, 0.3, 1, 'butt'], ['Stardust', 'galaxy', 0.2, 1.2, 0, 0.9, 2, 'hands'], ['Glitch', 'glitch', 0.3, 0.7, 0, 2.6, 1, 'back'], ['Swarm of bees', 'bees', 0.13, 1.1, 0, 4, 1, 'head'], ['Laser lines', 'laser', 0.09, 1.3, 0, 0, 2, 'feet']];
   const KINDS = { hat: HATS, face: FACES, back: BACKS, cut: CUTS, pat: PATS, trail: TRAILS }, byName = k => k === 'hat' || k === 'face' || k === 'back', nameOf = (kind, what) => byName(kind) ? KINDS[kind].find(h => h[0] === what)[1] : KINDS[kind][+what][0] + (kind === 'cut' ? ' scarf' : kind === 'pat' ? ' pattern' : ' trail'), keyOf = (kind, k) => byName(kind) ? KINDS[kind][k][0] : k;
   const SWATCHES = 'Midnight 262d4a,Coal 23232c,Slate 4d5872,Steel 7f8aa6,Silver c9d1dc,White ffffff,Cream fff2d6,Sand e0c08a,Tan c49a6c,Clay a8653f,Cocoa 6b4630,Espresso 3e2a22,Maroon 6d1f2e,Crimson b3243c,Red e23b3b,Coral ff6f57,Salmon ff9a86,Peach ffc4a3,Rust c4532b,Orange ff8a2a,Amber ffa92a,Gold ffc62b,Lemon ffe45c,Butter fff3a8,Olive 7a7a32,Moss 5b7a3a,Leaf 3fae5a,Lime a6e03a,Acid dcff3d,Mint 9be8c0,Jade 1fa07a,Forest 1f5a3c,Pine 143a30,Teal 1f8f96,Turquoise 35d0c8,Cyan 3df0ff,Ice bdf0ff,Sky 7cc4ff,Azure 2f8dff,Blue 2f5bff,Navy 1c2f7a,Indigo 4a35b8,Violet 7a4dff,Purple 9a3de0,Plum 5e2a6e,Lilac c9a8ff,Lavender e4d8ff,Orchid e07be8,Magenta ff3dc8,Hot pink ff5cb0,Pink ff9ad0,Blush ffd3e2,Rose d85a80,Wine 8a2452,Graphite 3a3f4d,Black 101218'.split(',').map(s => { const k = s.lastIndexOf(' '); return [s.slice(0, k), parseInt(s.slice(k + 1), 16)]; });
   const DEF = { hat: 'none', face: 'none', back: 'none', trail: 0, f1: 0x3df0ff, f2: 0xffffff, b1: 0xe23b3b, b2: 0xffc62b, t1: 0xffc62b, t2: 0xff6f57, h1: 0xe23b3b, h2: 0xffffff, cut: 1, pat: 0, s1: 0xff6f57, s2: 0xffc62b, body: 0x262d4a, trim: 0xff6f57, eye: 0xffffff };
   const SLOTS = { hats: [['h1', 'Main'], ['h2', 'Trim']], faces: [['f1', 'Main'], ['f2', 'Trim']], backs: [['b1', 'Main'], ['b2', 'Trim']], scarves: [['s1', 'Main'], ['s2', 'Second']], trails: [['t1', 'Main'], ['t2', 'Second']], runner: [['body', 'Body'], ['trim', 'Neck, hands and shoes'], ['eye', 'Eyes']] };
   const hex = c => '#' + c.toString(16).padStart(6, '0');
   // Recipe -> [x, y, z, w, h, d, colour], centre and size in units
-  function boxes(id, a, b, list = HATS) {
+  // A recipe can have a second half, after a ~, which moves. How is the fourth field: spin, roll, wag, bob, hop, pop, look, slide or puff. half = 0 or 1 for just one of them
+  function boxes(id, a, b, list = HATS, half) {
     const h = list.find(q => q[0] === id), out = []; if (!h || !h[2]) return out; const col = c => c === 0 ? a : c === 1 ? b : FIXED[c];
-    for (const part of h[2].split(';')) { const [k, ...v] = part.split(' '), n = v.map(Number); if (k === 'o') { const [y, r, t, c] = n; out.push([0, y + t / 2, 0, r * 2, t, r * 1.25, col(c)], [0, y + t / 2, 0, r * 1.25, t, r * 2, col(c)], [0, y + t / 2, 0, r * 1.7, t, r * 1.7, col(c)]); } else for (const s of k === 'm' ? [1, -1] : [1]) out.push([n[0] * s, n[1] + n[4] / 2, n[2], n[3], n[4], n[5], col(n[6])]); }
+    for (const part of (half === undefined ? h[2].replace('~', ';') : h[2].split('~')[half] || '').split(';')) { if (!part) continue; const [k, ...v] = part.split(' '), n = v.map(Number); if (k === 'o') { const [y, r, t, c] = n; out.push([0, y + t / 2, 0, r * 2, t, r * 1.25, col(c)], [0, y + t / 2, 0, r * 1.25, t, r * 2, col(c)], [0, y + t / 2, 0, r * 1.7, t, r * 1.7, col(c)]); } else for (const s of k === 'm' ? [1, -1] : [1]) out.push([n[0] * s, n[1] + n[4] / 2, n[2], n[3], n[4], n[5], col(n[6])]); }
     return out;
+  }
+  // Where the moving half is at time t: [x, y, z, turn about y, turn about z, height it turns about, size]
+  function motion(id, list, t) {
+    const h = list.find(q => q[0] === id), [how, at, z] = ((h && h[3]) || '').split(' '), s = Math.sin, c = t % 1;
+    return { spin: () => [0, 0, 0, t * 1.9, 0, 0, 1], roll: () => [0, 0, 0, 0, -t * 2.6, +at, 1], wag: () => [0, 0, 0, 0, s(t * 5) * 0.32, +at, 1], bob: () => [0, s(t * 2.6) * 0.8, 0, 0, 0, 0, 1], hop: () => [0, Math.abs(s(t * 6)) * 2.2, 0, Math.floor(t * 1.5) % 4 === 3 ? t * 9.4 : 0, 0, 0, 1], pop: () => [0, Math.max(0, s(Math.min(1, (t % 2.4) / 0.9) * 3.1416)) * 5, 0, 0, 0, 0, 1], look: () => [Math.round(s(t * 1.7) * 1.6) * 0.6, Math.round(s(t * 2.9) * 1.2) * 0.5, 0, 0, 0, 0, 1], slide: () => [s(t * 4) * 3.6, 0, 0, 0, 0, 0, 1], puff: () => { const k = Math.min(1, (t % 3) / 2.6), q = (t % 3) > 2.6 ? 0.1 : 0.25 + k; return [0, +at * (1 - q), +z * (1 - q), 0, 0, 0, q]; } }[how]?.() || null;
   }
   // A mixed state someone typed in, or an old save: keep only what makes sense
   function clean(w) { const o = { ...DEF, ...(w || {}) }; for (const k in KINDS) if (byName(k) ? !KINDS[k].some(h => h[0] === o[k]) : !KINDS[k][o[k]]) o[k] = DEF[k]; for (const k of ['h1', 'h2', 'f1', 'f2', 'b1', 'b2', 't1', 't2', 's1', 's2', 'body', 'trim', 'eye']) if (!Number.isInteger(o[k]) || o[k] < 0 || o[k] > 0xffffff) o[k] = DEF[k]; return o; }
@@ -220,5 +273,5 @@ phoenix|Phoenix wings|m 3.4 .4 -2.8 4.4 4 .8 6;m 7 2.4 -3.4 4 5 .8 0;m 10.4 5 -4
     el.oninput = e => { if (e.target.type === 'color') { w[slot] = parseInt(e.target.value.slice(1), 16); changed({ ...w }); } }; el.onchange = e => { if (e.target.type === 'color') draw('input[type=color]'); };
     return (now, focus) => { if (now) w = clean(now); draw(focus); };
   }
-  return { HATS, FACES, BACKS, CUTS, PATS, TRAILS, KINDS, RAMPS, ramp, nameOf, keyOf, byName, blend, SWATCHES, DEF, boxes, clean, segment, icon, page };
+  return { HATS, FACES, BACKS, CUTS, PATS, TRAILS, KINDS, RAMPS, ramp, nameOf, keyOf, byName, blend, SWATCHES, DEF, boxes, motion, clean, segment, icon, page };
 })();

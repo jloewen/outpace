@@ -16,6 +16,7 @@ const TUNE = {
   wallTime: 2.4,                           // seconds you can run along one wall. Wall runs and wall jumps cost no stamina
   slideFric: 1.6, slideGrav: 30, slideUp: 0.2, slideDrag: 0.0006, slideTurn: 3, slideKick: 3,
   landPay: 11, landWin: 0.09,               // clean landing: the most it pays, and how long before touchdown you may press slide
+  hop: 5.5, hopWin: 0.13,                   // bunny hop: speed for jumping again right as you land. Most of it when you are slow and have little combo, none by 50 m/s
   landSlope: 10,                           // the most forward speed a fall onto a slope can turn into
   wallOut: 11.5, wallUp: 15, wallGrav: 0.2, wallBoost: 9, // wall jump: away from the wall, up, and speed added the way you were going (more if timed well)
   hoop: 1, hoopAdd: [10, 18, 30], hoopMin: [32, 48, 66], // hoop strength: speed added and least speed you leave with, for one, two and three rings
@@ -96,6 +97,9 @@ class Player {
   // Boosts stay full up to 40 m/s, then thin out.
   gain(b) { const m = this.mult; return b * m * Math.min(1, Math.sqrt(40 * m / Math.max(1, this.speed))); }
 
+  // How far from the top end you are, 1 = slow with no combo. What helps you get going leans on this, so the fast end stays as it was
+  get low() { return Math.max(0, 1 - this.speed / 50) * (1 - Math.min(10, this.combo) * 0.07); }
+
   // i: {x,z} world-space wish direction (length 0..1), jumpP/dashP/slideP = pressed this tick, jump/slide = held
   step(i, dt) {
     const T = TUNE, v = this.v, len = Math.hypot(i.x, i.z); let wl = Math.min(1, len), wx = wl ? i.x / len : 0, wz = wl ? i.z / len : 0;
@@ -105,10 +109,10 @@ class Player {
     this.tap = i.slideP ? 0.17 : this.tap - dt;
     // One honest try per landing: mashing doesn't count, and the fall that pays is the one you had before crouching pushed you down
     this.clean -= dt; this.cleanCd -= dt; this.landN = Math.max(0, this.landN - dt / 2);
-    if (i.slideP) { if (this.cleanCd <= 0) { this.clean = T.landWin; this.cleanV = -v.y; } else this.clean = 0; this.cleanCd = 0.35; }
+    if (i.slideP) { if (this.cleanCd <= 0) { this.clean = T.landWin * (1 + 0.7 * this.low); this.cleanV = -v.y; } else this.clean = 0; this.cleanCd = 0.35; }
     for (const k of ['coy', 'wallT', 'wallLock', 'slideCd', 'slideMin', 'dashCd', 'ledgeT', 'ledgeLock', 'getup', 'stripT']) this[k] -= dt;
     this.wallAge += dt; this.comboStep(dt);
-    if ((!World.course || this.mercy) && this.dashT < 0) this.give(dt / (this.ground ? T.stamRegen : T.stamRegenAir)); // against the clock nothing comes back by itself
+    if ((!World.course || World.course.def.hall || this.mercy) && this.dashT < 0) this.give(dt / (this.ground ? T.stamRegen : T.stamRegenAir)); // against the clock nothing comes back by itself
 
     if (this.rag) return this.ragStep(i, dt);
     if (this.crash) return this.crashStep(dt, wx, wz, wl);
@@ -365,6 +369,7 @@ class Player {
     }
     if (this.ground || this.coy > 0) {
       if (this.blockedAbove()) return;
+      if (this.air0 > 0.25 && this.solid < T.hopWin && !this.hopped && this.speed > 4) { const s = this.speed, b = T.hop * this.low; this.hopped = true; if (b > 0.3) { this.setH(v.x, v.z, s + b); this.emit('hop', b); } }
       if (this.slide) { const s = this.speed; this.setH(v.x, v.z, s + Math.max(0, 2.2 * (1 - s / 28))); }
       v.y = Math.max(0, v.y) * 0.7 + T.jump; this.slide = false; this.leave(); this.emit('jump'); return;
     }
@@ -396,6 +401,7 @@ class Player {
   leave() { this.off(); this.ground = false; this.coy = 0; this.buf = 0; this.rising = true; this.jumped = true; this.dropLock = true; this.dove = false; }
 
   land(n, impact) {
+    this.air0 = this.airT; this.solid = 0; this.hopped = false;
     this.lastWall = null; this.fat = 1; this.wallHops = 0; this.wallRun = 0; this.wallT = 0; this.grip = 1;
     if (this.carry) { if (this.speed > 4 && this.carry * 0.95 > this.speed) { this.pool = Math.max(this.pool, this.carry * 0.95 - this.speed); this.quick = 6; } this.carry = 0; } // the speed you took off with comes back over about a third of a second
     if (impact < 3) return;

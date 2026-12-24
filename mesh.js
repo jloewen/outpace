@@ -16,6 +16,7 @@ const Mesher = (() => {
   }
   // Every face of a block, as [axis, side, plane, span, span, block]. x, y, z = where the mesh is centred
   function facesOf(b, cx, cy, cz, out) {
+    if (b.hid) return; // solid, but something else is drawn there
     const side = (ax, s, at, a0, a1, b0, b1) => out.push({ ax, s, at, a0, a1, b0, b1, b, home: true }), x = b.x - cx, y = b.y - cy, z = b.z - cz;
     if (!b.step) { const [p, q, r] = b.h; side(0, 1, x + p, y - q, y + q, z - r, z + r); side(0, -1, x - p, y - q, y + q, z - r, z + r); side(1, 1, y + q, z - r, z + r, x - p, x + p); side(1, -1, y - q, z - r, z + r, x - p, x + p); side(2, 1, z + r, x - p, x + p, y - q, y + q); side(2, -1, z - r, x - p, x + p, y - q, y + q); return; }
     // Slopes are smooth to run on but drawn as half-metre steps

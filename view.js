@@ -250,13 +250,15 @@ const View = (() => {
   // Hat: every block of it in one mesh, so any hat costs a single draw
   const hat = mesh(head, new THREE.BufferGeometry(), hatM, 0, 0.5575, 0); hat.visible = false; hat.scale.setScalar(0.05);
   const facing_ = mesh(head, new THREE.BufferGeometry(), hatM, 0, 0.5575, 0), pack = mesh(chest, new THREE.BufferGeometry(), hatM, 0, 0.1, 0); for (const o of [facing_, pack]) { o.visible = false; o.scale.setScalar(0.05); }
-  const cube = new THREE.BoxGeometry(1, 1, 1); let outfit = Wear.DEF;
+  const cube = new THREE.BoxGeometry(1, 1, 1); let outfit = Wear.DEF, wearT = 0;
+  const extra = [[hat, 'hat', () => Wear.HATS], [facing_, 'face', () => Wear.FACES], [pack, 'back', () => Wear.BACKS]].map(([o, k, l]) => { const m = mesh(o, new THREE.BufferGeometry(), hatM, 0, 0, 0); m.visible = false; return { o, m, k, list: l() }; }); // the parts that move
+  function fidget(dt) { wearT += dt; for (const { m, k, list } of extra) { if (!m.visible) continue; const q = Wear.motion(outfit[k], list, wearT); if (!q) continue; const [x, y, z, ry, rz, at, s] = q; m.rotation.set(0, ry, rz); m.position.set(x + Math.sin(rz) * at, y + at * (1 - Math.cos(rz)), z); m.scale.setScalar(s); } }
   function put(o, B) {
     o.visible = B.length > 0; o.geometry.dispose();
     if (B.length) { const g = join(B.map(([x, y, z, a, h, d]) => cut(a, h, d).translate(x, y, z))), c = new Float32Array(B.length * 108), k = new THREE.Color(); B.forEach((b, i) => { k.setHex(b[6]); for (let v = 0; v < 36; v++) c.set([k.r, k.g, k.b], (i * 36 + v) * 3); }); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); o.geometry = g; }
   }
   function wear(w) {
-    outfit = w = Wear.clean(w); ink.color.setHex(w.body); coral.color.setHex(w.trim); white.color.setHex(w.eye); put(hat, Wear.boxes(w.hat, w.h1, w.h2)); put(facing_, Wear.boxes(w.face, w.f1, w.f2, Wear.FACES)); put(pack, Wear.boxes(w.back, w.b1, w.b2, Wear.BACKS)); wake.set(w);
+    outfit = w = Wear.clean(w); ink.color.setHex(w.body); coral.color.setHex(w.trim); white.color.setHex(w.eye); [['h1', 'h2'], ['f1', 'f2'], ['b1', 'b2']].forEach(([a, b], n) => { const { o, m, k, list } = extra[n]; put(o, Wear.boxes(w[k], w[a], w[b], list, 0)); put(m, Wear.boxes(w[k], w[a], w[b], list, 1)); m.rotation.set(0, 0, 0); m.position.set(0, 0, 0); m.scale.setScalar(1); }); fidget(0); wake.set(w);
     scarf.cut(w);
   }
   // Two square bars per limb, overlapping at the joint
@@ -322,6 +324,7 @@ const View = (() => {
   const play = n => { act = n; actB = 0; held = 1; };
   function choose(pl) {
     const s = pl.speed, st = pl.state, vy = pl.v.y, at = (list, i) => list[Math.min(list.length - 1, i)], loop = (list, every = 1) => list[(beat / every | 0) % list.length];
+    if (C.act) return P(C.act); // somebody else is posing them
     if (pl.getup > 0 && s < 4) return at(POSE.getup, stateB / Math.max(1, C.fps * 0.12) | 0);
     if (st === 'crash') return POSE.splat[0];
     if (st === 'hang') return at(POSE.hang, stateB);
@@ -345,12 +348,12 @@ const View = (() => {
     const s = pl.speed; stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt;
     flip = pl.ground || pl.hang || pl.man || pl.rag || pl.crash ? 0 : Math.max(0, flip - dt / 0.5);
     held += dt; if (!pl.rag) { root.position.copy(pos); scarf.mesh.position.copy(pos); }
-    if (held < 1 / C.fps) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / C.fps); beat++;
+    if (held < 1 / C.fps) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / C.fps); beat++; fidget(step);
     if (pl.state !== lastSt) { lastSt = pl.state; stateB = 0; } else stateB++;
     const wide = pl.crash || pl.rag ? 1.5 : 1, shut = !pl.rag && beat % 41 < 2 ? 0.12 : 1; for (const e of eyes) e.scale.set(wide, (wide > 1 ? 1.4 : 1) * shut, 1);
     if (pl.rag) flop(pl.rag);
     else {
-      if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
+      if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (C.act && C.act.face !== undefined) face = C.act.face; else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
       strike(choose(pl), pl); actB++;
     }
     if (bob || bobV) { bobV -= (bob * 190 + bobV * 11) * step; bob = Math.max(-0.05, Math.min(0.3, bob + bobV * step)); if (Math.abs(bob) + Math.abs(bobV) < 0.004) bob = bobV = 0; } hat.position.y = 0.5575 + Math.max(0, bob); // a hat hops when you land
@@ -394,17 +397,24 @@ const View = (() => {
   // The runner's own trail: a line of blocks let go behind them, so many a second however fast they go
   const wake = (() => {
     const N = 110, L = Array.from({ length: N }, () => ({ t: 1, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0 })), m = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial(), N), k = new THREE.Color(); let T = null, w = null, at = 0, n = 0, due = 0; m.frustumCulled = false; m.visible = false; for (let i = 0; i < N; i++) m.setColorAt(i, k); scene.add(m); const was = V3();
+    // Where each trail starts. Hands and feet take turns, left and right
+    const FROM = { back: [[chest, 0, 0.12, -0.17]], head: [[head, 0, 0.5, -0.12]], hands: [[AL.e, 0, -0.06, 0], [AR.e, 0, -0.06, 0]], feet: [[LL.e, 0, 0, -0.1], [LR.e, 0, 0, -0.1]], butt: [[pelvis, 0, 0.02, -0.16]] }, now = [V3(), V3()], last = [V3(), V3()]; let old = null;
     return { set(o) { w = o; T = o.trail ? Wear.TRAILS[o.trail] : null; m.visible = !!T; for (const d of L) d.t = 1; },
       step(pl, dt) {
-        if (!T) return; const [, c, size, life, fall, wild, lines] = T, show = !!C.show && !C.show.quiet, go = (show || Math.hypot(pl.v.x, pl.v.y, pl.v.z) > 8) && !pl.rag; if (pos.distanceTo(was) > 25) was.copy(pos); due = go ? due + dt * 62 : 0; const many = Math.min(6, Math.floor(due)); due -= many; const fx = Math.sin(face), fz = Math.cos(face);
-        for (let q = 0; q < many; q++) { const f = (q + 1) / many, d = L[at = (at + 1) % N], s = lines === 2 ? (n & 1 ? 0.24 : -0.24) : 0, r = () => (Math.random() - 0.5) * wild; Object.assign(d, { t: 0, x: was.x + (pos.x - was.x) * f + fz * s - fx * 0.25, y: was.y + (pos.y - was.y) * f + 0.75 + r() * 0.12, z: was.z + (pos.z - was.z) * f - fx * s - fz * 0.25, u: r() - (show ? fx * 3 : 0), v: r() * 0.7 + (fall > 3 ? 1.6 : 0), w: r() - (show ? fz * 3 : 0) }); m.setColorAt(at, k.setHex(c === 1 ? w.t1 : c === 0 ? n & 1 ? w.t2 : w.t1 : Wear.ramp(c, n >> (lines - 1)))); n++; }
-        was.copy(pos); if (many) m.instanceColor.needsUpdate = true; for (let i = 0; i < N; i++) { const d = L[i]; d.t += dt / life; const s = d.t < 1 ? size * (1 - d.t) : 0; d.v -= fall * dt; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; M.makeScale(s, s, s).setPosition(d.x, d.y, d.z); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true;
+        if (!T) return; const [, c, size, life, fall, wild, lines, from] = T, src = FROM[from] || FROM.back, show = !!C.show && !C.show.quiet, go = (show || Math.hypot(pl.v.x, pl.v.y, pl.v.z) > 8) && !pl.rag; root.updateWorldMatrix(true, true); src.forEach(([o, x, y, z], i) => { o.localToWorld(now[i].set(x, y, z)); if (old !== T || pos.distanceTo(was) > 25) last[i].copy(now[i]); }); old = T; due = go ? due + dt * 62 : 0; const many = Math.min(6, Math.floor(due)); due -= many; const fx = Math.sin(face), fz = Math.cos(face);
+        for (let q = 0; q < many; q++) { const f = (q + 1) / many, d = L[at = (at + 1) % N], h = n % src.length, A = last[h], B = now[h], r = () => (Math.random() - 0.5) * wild; Object.assign(d, { t: 0, x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f + r() * 0.08, z: A.z + (B.z - A.z) * f, u: r() - (show ? fx * 3 : 0), v: r() * 0.7 + (fall > 3 ? 1.6 : 0), w: r() - (show ? fz * 3 : 0) }); m.setColorAt(at, k.setHex(c === 1 ? w.t1 : c === 0 ? n & 1 ? w.t2 : w.t1 : Wear.ramp(c, n >> (lines - 1)))); n++; }
+        was.copy(pos); src.forEach((_, i) => last[i].copy(now[i])); if (many) m.instanceColor.needsUpdate = true; for (let i = 0; i < N; i++) { const d = L[i]; d.t += dt / life; const s = d.t < 1 ? size * (1 - d.t) : 0; d.v -= fall * dt; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; M.makeScale(s, s, s).setPosition(d.x, d.y, d.z); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true;
       } };
   })();
-  // The beam over a secret place. It ignores the haze, so it can be seen from a long way off
+  // The beam over a secret place. It ignores the haze, so it can be made out from a long way off: thin and faint out there, clear once the place itself is within sight
   const beamM = new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.7, depthWrite: false }), beam = new THREE.Group(); for (const [w, o, y] of [[7, 0, 440], [7, 0, -430]]) { const m = new THREE.Mesh(cube, beamM); m.scale.set(w, 760, w); m.position.y = y; beam.add(m); } beam.visible = false; scene.add(beam);
-  { const g = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.22, depthWrite: false, depthTest: false })); g.scale.set(7, 1640, 7); g.renderOrder = 4; beam.add(g); } // and faintly through whatever stands in the way
-  function beacon(p) { beam.visible = !!p; if (p) beam.position.set(p[0], p[1], p[2]); }
+  const hazeM = new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0, depthWrite: false, depthTest: false }); { const g = new THREE.Mesh(cube, hazeM); g.scale.set(7, 1640, 7); g.renderOrder = 4; beam.add(g); } // and faintly through whatever stands in the way
+  let beamAt = null, beamK = 0; const beacon = p => { beamAt = p; };
+  function beamStep(dt) {
+    const at = beam.position, same = beamAt && at.x === beamAt[0] && at.y === beamAt[1] && at.z === beamAt[2]; beamK = Math.max(0, Math.min(1, beamK + (same ? dt : -dt) * 1.4)); if (!same && beamAt && !beamK) at.set(beamAt[0], beamAt[1], beamAt[2]); beam.visible = beamK > 0; if (!beam.visible) return;
+    const h = Math.hypot(at.x - cam.position.x, at.z - cam.position.z), d = Math.hypot(h, (at.y - cam.position.y) * 0.6), close = step01(C.far * 1.1, C.far * 0.45, d), clear = 0.3 + 0.7 * step01(5, 24, h); // and never a wall of light when you stand in it
+    beamM.opacity = beamK * clear * (0.12 + 0.55 * close); hazeM.opacity = beamK * clear * (0.045 + 0.075 * close); beam.scale.x = beam.scale.z = (2.2 + d / 260) / 7;
+  }
   // Scarf tails: the one soft thing on the figure, so speed and direction read from behind
   const scarf = (() => {
     let N = 7, wide = 0.105, grow = -0.006, tails = []; const d = V3(), MOST = 60, k = new THREE.Color();
@@ -542,7 +552,7 @@ const View = (() => {
     arrows.count = n; arrows.visible = n > 0; heads.count = m; heads.visible = m > 0; if (n) arrows.instanceMatrix.needsUpdate = arrows.instanceColor.needsUpdate = true; if (m) heads.instanceMatrix.needsUpdate = heads.instanceColor.needsUpdate = true;
   }
   function effects(pl, dt) {
-    wake.step(pl, dt);
+    wake.step(pl, dt); beamStep(dt);
     const f = pl.dashFrac, on = f >= 0 && !pl.dashAir; goal.visible = shrink.visible = on;
     if (on) {
       const hot = pl.inWindow, mid = (TUNE.winStart + TUNE.winEnd) / 2, k = Math.max(0.3, 0.95 + (mid - f) * 3.4);
@@ -558,7 +568,7 @@ const View = (() => {
   // Trails behind on a soft spring, widens with speed, never passes through geometry.
   function look(dx, dy) { C.yaw -= dx; C.pitch = Math.max(-0.95, Math.min(1.25, C.pitch + dy)); if (dx || dy) C.idle = 0; }
   // Menu pages that show something off park the camera themselves: { yaw, pitch, dist, x, y, z (from the runner), side (how far right of centre it sits) }
-  let aside = false;
+  let aside = false; const cineM = new THREE.Matrix4(), cineQ = new THREE.Quaternion();
   function parked(s) {
     const cp = Math.cos(s.pitch), dx = Math.sin(s.yaw) * cp, dy = Math.sin(s.pitch), dz = Math.cos(s.yaw) * cp, x = pos.x + (s.x || 0), y = pos.y + (s.y || 0), z = pos.z + (s.z || 0); let R = s.dist; if (s.solid) { const h = World.ray(x, y, z, dx, dy, dz, R + 0.3, true); if (h) R = Math.max(1.2, h.t - 0.3); }
     cam.position.set(x + dx * R, y + dy * R, z + dz * R); cam.rotation.set(-s.pitch, s.yaw, 0, 'YXZ'); cam.fov = C.fov = s.fov || 50; const W = target.width, Hh = target.height; cam.setViewOffset(W, Hh, -Math.round(W * (s.side || 0)), 0, W, Hh); aside = true; C.f.copy(pos); C.f.y += 1.6; C.was = null; root.visible = s.runner !== false;
@@ -585,7 +595,8 @@ const View = (() => {
     cam.rotation.set(-C.pitch, C.yaw, C.roll, 'YXZ');
     const wild = H.prism * C.wow, fov = Math.min(128, 70 + (C.fx ? fast * 26 + C.kick + wild * 20 - H.press * 9 * Math.min(1, C.wow) : 0)); C.fov += (fov - C.fov) * e(8);
     if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = C.fov; cam.updateProjectionMatrix(); }
-    root.visible = R > 1.3;
+    if (C.cine) { const s = C.cine; cam.position.lerp(s.p, s.k); cineM.lookAt(s.p, s.a, UP); cam.quaternion.slerp(cineQ.setFromRotationMatrix(cineM), s.k); cam.fov = C.fov + (s.fov - C.fov) * s.k; cam.updateProjectionMatrix(); } // the machine in the Casino borrows the view
+    root.visible = R > 1.3 || !!C.cine;
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(dt);
     const g = 160 / 2048 * 8, sx = Math.round(p.x / g) * g, sy = Math.round(p.y / g) * g, sz = Math.round(p.z / g) * g;
     sun.target.position.set(sx, sy, sz); sun.position.copy(sun.target.position).addScaledVector(SUN, 160);

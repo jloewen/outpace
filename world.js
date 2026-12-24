@@ -110,9 +110,10 @@ const World = (() => {
   }
   // Secret places: a stand with a beam of light you can see from far off. Six kinds, one in tens of thousands of cells each, the last far rarer still. Never close to home
   const SECRET = 2.2e-5, secret = (i, j, k) => { if (Math.abs(i) + Math.abs(j) < 10) return -1; const r = hash(i, j, k, 4242); if (r >= SECRET * 5.04) return -1; if (deck(i, j, k) || deck(i, j, k + 1) || deck(i, j, k - 1) || shaft(i, j, k) || column(i, j) || mega.near(i, j, k)) return -1; return Math.min(5, Math.floor(r / SECRET)); };
-  const secretNear = (x, y, z) => { if (course) return -1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) { const i = idx(x) + a, j = idx(z) + b, k = lev(y) + d, n = secret(i, j, k); if (n >= 0 && Math.hypot(x - i * C, z - j * C) < 22 && Math.abs(y - k * L - 4) < 14) return n; } return -1; };
+  const spotOf = (i, j, k) => [SEED, i, j, k].join(':');
+  const secretNear = (x, y, z) => { if (course) return null; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) { const i = idx(x) + a, j = idx(z) + b, k = lev(y) + d, n = secret(i, j, k); if (n >= 0 && Math.hypot(x - i * C, z - j * C) < 22 && Math.abs(y - k * L - 4) < 14) return { n, spot: spotOf(i, j, k) }; } return null; };
   // The nearest one within about 800 m, for its beam of light. [x, y, z] or null
-  const beacon = (x, y, z) => { let best = null, near = 830; if (!course) for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) for (let d = -15; d <= 15; d++) { const i = idx(x) + a, j = idx(z) + b, k = lev(y) + d; if (secret(i, j, k) < 0) continue; const l = Math.hypot(i * C - x, j * C - z, k * L - y); if (l < near) { near = l; best = [i * C, k * L, j * C]; } } return best; };
+  const beacon = (x, y, z, found) => { let best = null, near = 830; if (!course) for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) for (let d = -15; d <= 15; d++) { const i = idx(x) + a, j = idx(z) + b, k = lev(y) + d; if (secret(i, j, k) < 0 || found.has(spotOf(i, j, k))) continue; const l = Math.hypot(i * C - x, j * C - z, k * L - y); if (l < near) { near = l; best = [i * C, k * L, j * C]; } } return best; };
   // Clear air above a deck, before the next thing that could be there
   const full = (i, j, k) => !!deck(i, j, k) || (!isSpire(i, j, k) && !!mega.near(i, j, k)), above = (i, j, k) => full(i, j, k + 1) ? 24 : full(i, j, k + 2) ? 68 : 110;
   // Where a route meets a deck. ax 0 = along x, 1 = along z. u = position along the route, w = across it.
@@ -244,7 +245,7 @@ const World = (() => {
   let course = null; const NOTHING = { boxes: [], deco: [], vols: [] };
   function load(def) {
     course = null; cells.clear(); nearKey = null; if (!def) return null;
-    const pal = [...PALETTES, PALETTES.play].find(p => p.name === def.pal), z = { id: "level:" + def.id, name: def.name, title: def.name, pal: def.pal, mat: palette(pal, def.pats, 0.99), sky: def.sky || pal.sky, weather: def.lamp || pal.lamp, haze: 1, clear: def.clear || pal.clear, hard: 0.5, lift: 1 };
+    const pal = [...PALETTES, PALETTES.play, PALETTES.blank].find(p => p.name === def.pal), z = { id: "level:" + def.id, name: def.name, title: def.name, pal: def.pal, mat: palette(pal, def.pats, 0.99), sky: def.sky || pal.sky, weather: def.lamp || pal.lamp, haze: 1, clear: def.clear || pal.clear, hard: 0.5, lift: 1 };
     const all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, K = maker(all, z); if (def.prepare && !def.ready) def.prepare(); const info = def.make(K, all, z), map = new Map();
     for (const v of all.vols) if (v.type === "hoop") rings(K, v);
     const home = (x, y, zz) => { const i = idx(x), j = idx(zz), k = lev(y), q = key(i, j, k); let c = map.get(q); if (!c) map.set(q, c = { i, j, k, q, z, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); return c; };
