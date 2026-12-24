@@ -578,7 +578,7 @@ const View = (() => {
     if (C.show) return parked(C.show); if (aside) { aside = false; cam.clearViewOffset(); cam.fov = 0; }
     const p = pos, s = pl.speed, sp = Math.hypot(s, pl.v.y), fast = sp > 12 && !pl.rag ? 1 - Math.exp(-(sp - 12) / 34) : 0, e = r => 1 - Math.exp(-r * dt);
     C.idle += dt; // the view is yours: nothing here turns it except a string of hoops
-    if (pl.ride > 0 && C.idle > 0.2) { if (s > 5) C.yaw += angDelta(Math.atan2(-pl.v.x, -pl.v.z), C.yaw) * e(5); C.pitch += (0.2 - Math.atan2(pl.v.y, s) * 0.6 - C.pitch) * e(4); } // on a string of hoops, look where it's taking you
+    if (pl.ride > 0 && C.idle > 0.2) { if (s > 5) C.yaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, angDelta(Math.atan2(-pl.v.x, -pl.v.z), C.yaw) * e(5))); C.pitch += (0.2 - Math.atan2(pl.v.y, s) * 0.6 - C.pitch) * e(4); } // on a string of hoops, look where it's taking you
     if (C.f.distanceTo(p) > 40) { C.f.copy(p).setY(p.y + 1.5); C.was = null; }
     const was = C.was || (C.was = V3().copy(p)), chase = (k, r, up) => { const q = Math.exp(-r * dt), v = dt > 0 ? (p[k] - was[k]) / dt : 0; C.f[k] = p[k] + up + (C.f[k] - was[k] - up) * q - v / r * (1 - q); }; chase('x', 17 + s * 0.6, 0); chase('z', 17 + s * 0.6, 0); // stiffer when fast, so the runner never escapes the frame
     C.dip += (0 - C.dip) * e(9); chase('y', pl.ground ? 12 : 9, 1.6); was.copy(p);

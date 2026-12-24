@@ -1,8 +1,14 @@
 DRIFTLINE: WHAT IS DONE AND WHAT IS LEFT
-Updated 24 December 2026, for version 3.2.
+Updated 24 December 2026, for version 3.3.
 
 
 DONE FROM "PERSON IDEAS" (your list and the clarifications are kept at the end)
+New in 3.3  False mouse jumps that threw the camera round are dropped, and hoops turn it more gently.
+            The Levels page is one kind of list all the way down: moving pictures, a map of each
+            level with a dot running it, how close you are to each medal, top speed and falls.
+            No descriptions. The Casino has a triple pull: three rows, three times the price, up
+            to three prizes on the stand. The wardrobe saves looks: 5 slots, and 5 more at
+            10, 20, 35, 50 and 70 goals. Dev mode can set the odds (Your runner, Slot prizes).
 New in 3.2  Stamina is scarce in levels: you start with one dash, a fall leaves you with one
             and a half whatever you had, and moves win back well under half of what they did.
             Medal times moved to match, and times set before start afresh. The sandbox is
@@ -43,15 +49,17 @@ NEEDS A PERSON
 2.  Medal times. Prism is about the test runner's best run. Gold is 1.25 times that,
     silver 1.6, bronze 2.2. If gold is too easy or too hard, it is one line in main.js
     (MEDALS), and one number a level (PAR in lv_d.js).
-3.  The new, scarcer stamina. Settings, Stamina has every number to try. Redline Canyon,
+3.  Whether the camera still snaps round now and then. If it does, note whether you were on
+    hoops, and the next thing to try is raw mouse input.
+4.  The new, scarcer stamina. Settings, Stamina has every number to try. Redline Canyon,
     Skyline Spiral and Halo Highway are the ones it makes hardest.
-4.  Listen to the music, the menu sounds and the Casino for a while. They were tested
+5.  Listen to the music, the menu sounds and the Casino for a while. They were tested
     for errors, not by ear. Sound has a slider for menu clicks.
-5.  The secret places. The 5 hours is worked out from how rare they are and how far
+6.  The secret places. The 5 hours is worked out from how rare they are and how far
     the beam can be seen. Nobody has gone looking yet.
     The same goes for the bunny hop. Settings has a slider, Bunny hop boost.
-6.  Slot machine odds and coin rewards. They are guesses until someone plays a lot.
-7.  Try it on a slower computer.
+7.  Slot machine odds and coin rewards. They are guesses until someone plays a lot.
+8.  Try it on a slower computer.
 
 STILL ROUGH
 1.  The Works still costs the test runner about one fall, whichever way it goes.
@@ -136,3 +144,14 @@ Asked for in version 3.2 (24 December 2026), for levels only and not the sandbox
 - Falling far too fast onto anything but a slope makes you ragdoll, with a very high limit so
   exploring is not punished.
 - A button in Options that clears all progress.
+
+Asked for in version 3.3 (24 December 2026):
+- The camera snaps about 90 degrees every couple of minutes. Fix it.
+- The categories page built like the pages inside it: a vertical list with more information.
+- No descriptions of the levels, they read as AI written. Show how you are doing instead: medals,
+  speed, more pictures, little animations, without clutter.
+- A triple spin for three times the price, with three layers that can each win, and a stand that
+  holds three prizes.
+- In dev mode, set the Casino's odds to anything from 0% to 100%.
+- Character slots to save looks in: 5 from the start, then slots 6 to 10 one at a time, each at a
+  higher number of achievements.

@@ -248,30 +248,49 @@ clock|Grandfather clock|b 0 -8 -4 6 18 3.4 8;b 0 10 -4 7.4 1.2 4.4 8;b 0 4.4 -5.
     return cv.toDataURL();
   }
 
+  // The whole runner from the front, for a saved look
+  function figure(w) {
+    const cv = document.createElement('canvas'); cv.width = 48; cv.height = 60; const g = cv.getContext('2d'), r = (x, y, a, b, c) => { g.fillStyle = hex(c); g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(a)), Math.max(1, Math.round(b))); }, at = (kind, L) => Math.max(0, L.findIndex((_, k) => keyOf(kind, k) === w[kind])), X = 26, Y = 22, s = 1.2;
+    const put = (L, X, Y, s, m = 1) => { for (const [x, y, z, a, h, d, c] of L.sort((p, q) => m * (p[2] - q[2]) + (p[5] - q[5]) / 2)) { r(X + m * x * s - a / 2 * s, Y - (y + h / 2) * s, a * s, h * s, c); if (h > 1.5) r(X + m * x * s - a / 2 * s, Y - (y + h / 2) * s, a * s, 1, blend(c, 0xffffff, 0.3)); } };
+    put(boxes(BACKS[at('back', BACKS)][0], w.b1, w.b2, BACKS), X, Y + 22, 0.95);
+    const [, T, N, th, grow, gap] = CUTS[w.cut]; for (let n = 0; n < T; n++) for (let i = 0; i < N; i++) { const q = Math.max(2, (th + grow * i) * 26), L = Math.min(2.6, 22 / N); r(X - 7 - i * L, Y + 13 + (n - (T - 1) / 2) * gap * 28 + i * 0.7 - q / 2, Math.max(2, L + 1), q, segment(w, i, n, N)); }
+    r(X - 3, Y + 14, 6, 13, w.body); r(X - 6, Y + 16, 2, 9, w.body); r(X + 4, Y + 16, 2, 9, w.body); r(X - 4, Y + 26, 2, 9, w.body); r(X + 2, Y + 26, 2, 9, w.body); r(X - 5, Y + 34, 4, 2, w.trim); r(X + 2, Y + 34, 4, 2, w.trim);
+    put([[0, -5.75, 0, 11.5, 6.9, 6.9, w.body], [0, -5.75, 0, 6.9, 11.5, 6.9, w.body], [0, -5.75, 0, 9.7, 9.7, 9.7, w.body], [-2, -5.6, 5.4, 2, 2.6, 2, w.eye], [2, -5.6, 5.4, 2, 2.6, 2, w.eye], [0, -12, 0, 6.8, 2.8, 6.4, w.trim], ...boxes(HATS[at('hat', HATS)][0], w.h1, w.h2), ...boxes(FACES[at('face', FACES)][0], w.f1, w.f2, FACES)], X, Y, s);
+    return cv.toDataURL();
+  }
+  // Saved looks: five places from the start, and one more each time you have won this many goals
+  const MORE = [10, 20, 35, 50, 70], ROOM = 5 + MORE.length;
+
   // ---------- the page ----------
   const shutPic = {}; // locked things are drawn once, in the usual colours
-  function page(el, w0, changed) {
-    let w = clean(w0), tab = 'hats', slot = 'h1', hint = ''; const pick = l => l[Math.floor(Math.random() * l.length)], colour = () => pick(SWATCHES)[1], TABS = [['hats', 'Hats', ['hat']], ['faces', 'Faces', ['face']], ['backs', 'Backs', ['back']], ['scarves', 'Scarves', ['cut', 'pat']], ['trails', 'Trails', ['trail']], ['runner', 'Body', []]], HEAD = { cut: 'Shape', pat: 'Pattern' };
+  function page(el, w0, changed, kept) {
+    let sure = ''; const won = () => Feats.LIST.filter(f => Feats.has(f.id)).length, need = n => n < 5 || Feats.dev ? 0 : Math.max(0, MORE[n - 5] - won());
+    // Anything in a saved look that you no longer own is left off
+    const wearable = q => { const o = clean(q); for (const k in KINDS) { const n = KINDS[k].findIndex((_, i) => keyOf(k, i) === o[k]); if (shut(k, n)) o[k] = DEF[k]; } return o; };
+    const looks = () => `<div class="looks">${Array.from({ length: ROOM }, (_, n) => { const q = kept.list()[n], no = need(n), here = q && JSON.stringify(clean(q)) === JSON.stringify(clean(w)); return no ? `<div class="shut"><b>${n + 1}</b><span class="nil">${MORE[n - 5]} goals</span><i class="bar"><s style="width:${won() / MORE[n - 5] * 100}%"></s></i><small>${no} to go</small></div>` : q ? `<div class="${here ? 'on' : ''}"><b>${n + 1}</b><button data-look="${n}" aria-label="Put on look ${n + 1}"><img alt="" src="${figure(clean(q))}"></button><span class="row"><button data-over="${n}">${sure === 'over' + n ? 'Sure?' : 'Replace'}</button><button data-drop="${n}">${sure === 'drop' + n ? 'Sure?' : 'Empty'}</button></span></div>` : `<div><b>${n + 1}</b><button class="nil" data-over="${n}">Save this look</button></div>`; }).join('')}</div>`;
+    let w = clean(w0), tab = 'hats', slot = 'h1', hint = ''; const pick = l => l[Math.floor(Math.random() * l.length)], colour = () => pick(SWATCHES)[1], TABS = [['hats', 'Hats', ['hat']], ['faces', 'Faces', ['face']], ['backs', 'Backs', ['back']], ['scarves', 'Scarves', ['cut', 'pat']], ['trails', 'Trails', ['trail']], ['runner', 'Body', []], ['saved', 'Saved', []]], HEAD = { cut: 'Shape', pat: 'Pattern' };
     const shut = (kind, k) => Feats.lock(kind, keyOf(kind, k)), free = kind => KINDS[kind].map((_, k) => k).filter(k => !shut(kind, k)), on = (kind, k) => w[kind] === keyOf(kind, k), label = (kind, h) => byName(kind) ? h[1] : h[0];
     const tile = (kind, k, no) => { const h = KINDS[kind][k], src = no ? shutPic[kind + k] = shutPic[kind + k] || icon(kind, k, DEF) : icon(kind, k, w); return `<button${no ? ` class="shut" title="${no}"` : ''} data-kind="${kind}" data-n="${k}" aria-pressed="${on(kind, k)}"><img alt="" src="${src}">${label(kind, h)}</button>`; };
     const group = kind => { const all = KINDS[kind].map((_, k) => [k, shut(kind, k)]), a = all.filter(q => !q[1]), b = all.filter(q => q[1]); return `${HEAD[kind] ? `<h3>${HEAD[kind]}</h3>` : ''}<div class="wtiles">${a.map(([k]) => tile(kind, k)).join('')}</div>${b.length ? `<h4>${b.length} still locked</h4><div class="wtiles">${b.map(([k, no]) => tile(kind, k, no)).join('')}</div>` : ''}`; };
     function draw(focus) {
       const old = el.querySelector('.wscroll'), top = old && old.dataset.tab === tab ? old.scrollTop : 0, kinds = TABS.find(t => t[0] === tab)[2];
       el.innerHTML = `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>
-<div class="wcol"><div class="tabs">${SLOTS[tab].map(([k, n]) => `<button data-slot="${k}" aria-pressed="${slot === k}"><i style="background:${hex(w[k])}"></i>${n}</button>`).join('')}<label class="any">Any colour<input type="color" value="${hex(w[slot])}"></label></div>
-<div class="sw">${SWATCHES.map(([n, c]) => `<button data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${w[slot] === c}" style="background:${hex(c)}"></button>`).join('')}</div></div>
-<p class="note" role="status">${hint}</p><div class="wscroll" data-tab="${tab}">${kinds.map(group).join('')}</div><div class="row tight"><button data-act="mix">Surprise me</button><button data-act="reset">Start over</button></div>`;
+${tab === 'saved' ? '' : `<div class="wcol"><div class="tabs">${SLOTS[tab].map(([k, n]) => `<button data-slot="${k}" aria-pressed="${slot === k}"><i style="background:${hex(w[k])}"></i>${n}</button>`).join('')}<label class="any">Any colour<input type="color" value="${hex(w[slot])}"></label></div>
+<div class="sw">${SWATCHES.map(([n, c]) => `<button data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${w[slot] === c}" style="background:${hex(c)}"></button>`).join('')}</div></div>`}
+<p class="note" role="status">${hint}</p><div class="wscroll" data-tab="${tab}">${tab === 'saved' ? looks() : kinds.map(group).join('')}</div><div class="row tight"><button data-act="mix">Surprise me</button><button data-act="reset">Start over</button></div>`;
       const s = el.querySelector('.wscroll'); s.scrollTop = top; if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
     }
     const set = (o, focus) => { Object.assign(w, o); changed({ ...w }); draw(focus); };
     el.onclick = e => {
-      const b = e.target.closest('button'); if (!b) return; const d = b.dataset; hint = '';
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset, was = sure; hint = sure = '';
+      if (d.look) { set(wearable(kept.list()[d.look]), `[data-look="${d.look}"]`); return; }
+      if (d.over || d.drop) { const n = +(d.over ?? d.drop), key = (d.over ? 'over' : 'drop') + n, at = d.over ? `[data-over="${n}"]` : `[data-drop="${n}"]`; if (need(n)) return; if (kept.list()[n] && was !== key) { sure = key; return draw(at); } kept.set(n, d.over ? { ...w } : null); return draw(d.over ? `[data-look="${n}"]` : `[data-over="${n}"]`); }
       if (d.kind) { const at = `[data-kind=${d.kind}][data-n="${d.n}"]`, no = shut(d.kind, +d.n); if (no) { hint = 'Locked. ' + no + '.'; return draw(at); } return set({ [d.kind]: keyOf(d.kind, +d.n) }, at); }
-      if (d.tab) { tab = d.tab; slot = SLOTS[tab][0][0]; draw(`[data-tab=${tab}]`); } else if (d.slot) { slot = d.slot; draw(`[data-slot=${slot}]`); } else if (d.c) set({ [slot]: +d.c }, `[data-c="${d.c}"]`);
+      if (d.tab) { tab = d.tab; slot = (SLOTS[tab] || SLOTS.hats)[0][0]; draw(`[data-tab=${tab}]`); } else if (d.slot) { slot = d.slot; draw(`[data-slot=${slot}]`); } else if (d.c) set({ [slot]: +d.c }, `[data-c="${d.c}"]`);
       else if (d.act === 'reset') set({ ...DEF }, '[data-act=reset]'); else if (d.act === 'mix') { const o = {}; for (const k in KINDS) o[k] = keyOf(k, pick(free(k))); for (const k of ['h1', 'h2', 'f1', 'f2', 'b1', 'b2', 't1', 't2', 's1', 's2', 'body', 'trim']) o[k] = colour(); set(o, '[data-act=mix]'); }
     };
     el.oninput = e => { if (e.target.type === 'color') { w[slot] = parseInt(e.target.value.slice(1), 16); changed({ ...w }); } }; el.onchange = e => { if (e.target.type === 'color') draw('input[type=color]'); };
     return (now, focus) => { if (now) w = clean(now); draw(focus); };
   }
-  return { HATS, FACES, BACKS, CUTS, PATS, TRAILS, KINDS, RAMPS, ramp, nameOf, keyOf, byName, blend, SWATCHES, DEF, boxes, motion, clean, segment, icon, page };
+  return { HATS, FACES, BACKS, CUTS, PATS, TRAILS, KINDS, RAMPS, ramp, nameOf, keyOf, byName, blend, SWATCHES, DEF, boxes, motion, clean, segment, icon, figure, page };
 })();

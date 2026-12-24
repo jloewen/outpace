@@ -9,14 +9,15 @@ const Shop = (() => {
   // What finishing a level pays: the step up from the best you've been paid for, and a little for doing it again
   function reward(S, d, rank) { if (d.mine) return 0; const k = HARDER[Levels.grade(d)], was = S.paid[d.id], due = PAY[rank] - (was === undefined ? 0 : PAY[was]), n = Math.round((due > 0 ? due * k : 0) + (was === undefined ? 0 : 5 + rank * 5)); if (was === undefined || rank > was) S.paid[d.id] = rank; S.coins += n; Feats.add('coins', n); return n; }
   // One pull. rnd is there so it can be tested
-  function pull(rnd = Math.random) {
-    let r = rnd(); const T = Feats.TIERS; for (let k = T.length - 1; k >= 0; k--) { if (r < T[k].odds) { const L = Feats.SLOT[k]; let it = L[Math.floor(rnd() * L.length)]; if (Feats.mine(it.kind, it.what)) it = L[Math.floor(rnd() * L.length)]; return { tier: k, it, dup: Feats.mine(it.kind, it.what) }; } r -= T[k].odds; }
-    return r < 0.16 ? { coins: r < 0.02 ? 200 : 50 } : {};
+  const usual = () => [...Feats.TIERS.map(t => +(t.odds * 100).toFixed(2)), 16], oddsOf = S => Feats.dev && S.odds || usual(); // percent a pull, coins last. Dev mode can set its own
+  function pull(rnd = Math.random, odds = usual()) {
+    let r = rnd(); const T = Feats.TIERS; for (let k = T.length - 1; k >= 0; k--) { const o = odds[k] / 100; if (r < o) { const L = Feats.SLOT[k]; let it = L[Math.floor(rnd() * L.length)]; if (Feats.mine(it.kind, it.what)) it = L[Math.floor(rnd() * L.length)]; return { tier: k, it, dup: Feats.mine(it.kind, it.what) }; } r -= o; }
+    const c = odds[5] / 100; return r < c ? { coins: r < c / 8 ? 200 : 50 } : {};
   }
   const portrait = (f, w) => Wear.icon(f.kind, Wear.KINDS[f.kind].findIndex((_, k) => String(Wear.keyOf(f.kind, k)) === String(f.what)), w);
 
   // One coin's worth, settled at once. Dev mode is for looking: it keeps nothing. end = what the three wheels must show
-  function settle(S, r = pull()) {
+  function settle(S, r = pull(Math.random, oddsOf(S))) {
     const dev = Feats.dev, any = () => SYM[Math.floor(Math.random() * SYM.length)]; let item = null, back = 0; if (!dev) { S.coins -= COST; Feats.add('spins'); }
     if (r.it) { item = { ...r.it, tier: r.tier, name: Wear.nameOf(r.it.kind, r.it.what) }; if (r.dup) { back = Feats.TIERS[r.tier].back; if (!dev) S.coins += back; } else if (!dev) Feats.won(r.it.kind, r.it.what); } else if (r.coins && !dev) S.coins += r.coins;
     const end = r.it ? [0, 1, 2].map(() => SYM[r.tier]) : r.coins ? ['coin', 'coin', 'coin'] : [any(), any(), any()]; if (!r.it && !r.coins && end[0] === end[1] && end[1] === end[2]) end[2] = SYM[(SYM.indexOf(end[2]) + 1) % SYM.length];
@@ -24,10 +25,14 @@ const Shop = (() => {
   }
   // The page about it: your coins, what can come up and how often, and the way in. The machine itself stands in the Casino (casino.js)
   function slot(el, api) {
-    const { S } = api, draw = () => { const all = Feats.SLOT.flat(), have = all.filter(i => Feats.mine(i.kind, i.what)).length;
-      el.innerHTML = `<div class="cab"><div class="purse">${img('coin')}<b>${Feats.dev ? 'Unlimited' : coins(S.coins)}</b></div><button class="go" data-level="casino">Go to the Casino</button><p class="note">A pull costs ${COST} coins, and three of a kind wins. Finish levels to earn more: a better medal pays more, and so does a harder level.</p></div>
-<h3>What can come up</h3><div class="odds">${Feats.TIERS.map((t, k) => { const L = Feats.SLOT[k], n = L.filter(i => Feats.mine(i.kind, i.what)).length; return `<div>${img(SYM[k])}<b class="t${k}">${t.name}</b><span>${+(t.odds * 100).toFixed(2)}% a pull</span><em>${n} of ${L.length}</em></div>`; }).join('')}<div>${img('coin')}<b>Coins</b><span>16% a pull</span><em>50 or 200</em></div></div><p class="note">You have ${have} of ${all.length} prizes. Win one you already have and you get some coins back instead. Coins come only from playing.</p>`; };
-    el.onclick = e => { if (e.target.closest('[data-level]')) api.go(); }; return draw;
+    const { S } = api, draw = () => { const od = oddsOf(S), all = Feats.SLOT.flat(), have = all.filter(i => Feats.mine(i.kind, i.what)).length;
+      el.innerHTML = `<div class="cab"><div class="purse">${img('coin')}<b>${Feats.dev ? 'Unlimited' : coins(S.coins)}</b></div><button class="go" data-level="casino">Go to the Casino</button><p class="note">A pull costs ${COST} coins, and three of a kind wins. A triple pull costs ${COST * 3} and all three rows can win. Finish levels to earn more: a better medal pays more, and so does a harder level.</p></div>
+<h3>What can come up</h3><div class="odds">${Feats.TIERS.map((t, k) => { const L = Feats.SLOT[k], n = L.filter(i => Feats.mine(i.kind, i.what)).length; return `<div>${img(SYM[k])}<b class="t${k}">${t.name}</b><span>${od[k]}% a pull</span><em>${n} of ${L.length}</em></div>`; }).join('')}<div>${img('coin')}<b>Coins</b><span>${od[5]}% a pull</span><em>50 or 200</em></div></div><p class="note">You have ${have} of ${all.length} prizes. Win one you already have and you get some coins back instead. Coins come only from playing.</p>` + (Feats.dev ? `<h3>Dev mode odds</h3><div class="tune">${od.map((v, k) => `<div class="set"><label for="od${k}">${k < 5 ? Feats.TIERS[k].name : 'Coins'}</label><input type="range" id="od${k}" data-odds="${k}" min="0" max="100" step="0.05" value="${v}" style="--f:${v}%"><output>${v}%</output></div>`).join('')}</div><p class="note" id="odNone">${none(od)}</p><button data-odds-reset>Usual odds</button>` : ''); };
+    // Turning one up past what is left takes it from the others, in proportion, so what you read is always the true chance
+    const none = o => `No win ${Math.max(0, 100 - o.reduce((a, b) => a + b, 0)).toFixed(2)}%`; let from = null;
+    el.oninput = e => { const k = e.target.dataset.odds; if (k === undefined) return; from = from || [...oddsOf(S)]; const v = +e.target.value, rest = from.reduce((a, b, i) => i === +k ? a : a + b, 0), f = rest > 100 - v ? (100 - v) / rest : 1; S.odds = from.map((b, i) => i === +k ? v : Math.floor(b * f * 100 + 1e-6) / 100); S.odds.forEach((b, i) => { const r = document.getElementById('od' + i); if (i !== +k) r.value = b; r.style.setProperty('--f', b + '%'); r.nextSibling.textContent = b + '%'; }); document.getElementById('odNone').textContent = none(S.odds); };
+    el.onchange = () => { from = null; api.save(); const y = el.parentNode.scrollTop, id = document.activeElement?.id; draw(); el.parentNode.scrollTop = y; if (id) document.getElementById(id)?.focus({ preventScroll: true }); };
+    el.onclick = e => { if (e.target.closest('[data-odds-reset]')) { delete S.odds; api.save(); draw(); return; } if (e.target.closest('[data-level]')) api.go(); }; return draw;
   }
 
   // ---------- goals ----------

@@ -2,7 +2,7 @@
 const Previews = (() => {
   const W = 96, H = 54, cache = {}, hex = c => typeof c === 'string' ? c : '#' + c.toString(16).padStart(6, '0');
   const mix = (a, b, t) => { const f = s => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s; return f(16) | f(8) | f(0); };
-  function painter(pal) {
+  function painter(pal, step = 0) { // step: 0 to 3, one frame of the runner's stride
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); let seed = 7; const c = pal.c;
     const r = (x, y, w, h, col) => { g.fillStyle = hex(col); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -12,7 +12,7 @@ const Previews = (() => {
     // Block with a lit top and a shaded right side
     const block = (x, y, w, h, body, top = c.top, t = 2) => { r(x, y, w, h, body); r(x + w - Math.max(1, w * 0.2), y, Math.max(1, w * 0.2), h, mix(body, 0x10142a, 0.25)); r(x, y, w, t, top); };
     // The runner, eleven pixels tall, mid stride
-    const man = (x, y, air) => { const k = 0x1c2240, s = 0xff6f57; r(x + 2, y, 3, 1, k); r(x + 1, y + 1, 5, 3, k); r(x + 2, y + 4, 3, 1, s); r(x - 3, y + (air ? 2 : 4), 5, 1, s); r(x + 5, y + 2, 1, 1, 0xffffff); r(x + 3, y + 5, 2, 3, k); r(x + 5, y + 5, 2, 1, k); r(x + 1, y + 6, 2, 1, k); r(x + (air ? 5 : 4), y + 8, 1, 2, k); r(x + (air ? 1 : 2), y + 8, 1, 2, k); r(x + (air ? 6 : 5), y + (air ? 9 : 10), 2, 1, s); r(x + (air ? 0 : 1), y + 10, 2, 1, s); };
+    const man = (x, y, air) => { const k = 0x1c2240, s = 0xff6f57; if (step) { for (const [d, h] of [[6, 1], [11, 5], [8, 8]]) r(x - d - (step * 5 + h * 3) % 12, y + h, 4, 1, 0xffffff); if (step & 1) y--; if (step > 1) air = !air; } r(x + 2, y, 3, 1, k); r(x + 1, y + 1, 5, 3, k); r(x + 2, y + 4, 3, 1, s); r(x - 3, y + (air ? 2 : 4), 5, 1, s); r(x + 5, y + 2, 1, 1, 0xffffff); r(x + 3, y + 5, 2, 3, k); r(x + 5, y + 5, 2, 1, k); r(x + 1, y + 6, 2, 1, k); r(x + (air ? 5 : 4), y + 8, 1, 2, k); r(x + (air ? 1 : 2), y + 8, 1, 2, k); r(x + (air ? 6 : 5), y + (air ? 9 : 10), 2, 1, s); r(x + (air ? 0 : 1), y + 10, 2, 1, s); };
     return { cv, g, r, rnd, sky, disc, ring, block, man, c, pal, mix };
   }
   const SCENE = {
@@ -105,7 +105,16 @@ const Previews = (() => {
     // Step the backdrop back, so the front reads
     t.g.globalAlpha = 0.42; t.r(0, 0, W, H, t.pal.sky[1]); t.g.globalAlpha = 1; front(t, def);
   }
-  const paint = palName => painter([...PALETTES, PALETTES.play, PALETTES.blank].find(p => p.name === palName) || PALETTES[0]);
-  return { painter: paint, get(id, palName) { id = id || 'sandbox'; if (!cache[id]) { const t = paint(palName), def = !SCENE[id] && Levels.list.find(d => d.id === id); if (def && FRONT[id]) kitScene(t, def, FRONT[id]); else (SCENE[id] || SCENE.sandbox)(t); cache[id] = t.cv.toDataURL(); } return cache[id]; },
+  const paint = (palName, step) => painter([...PALETTES, PALETTES.play, PALETTES.blank].find(p => p.name === palName) || PALETTES[0], step);
+  const scene = (id, palName, step) => { const t = paint(palName, step), def = !SCENE[id] && Levels.list.find(d => d.id === id); if (def && FRONT[id]) kitScene(t, def, FRONT[id]); else (SCENE[id] || SCENE.sandbox)(t); return t.cv; };
+  const strip = draw => { const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W * 4; cv.height = H; for (let k = 0; k < 4; k++) g.drawImage(draw(k), W * k, 0); return cv.toDataURL(); };
+  // A level's line, start to finish, seen from above at a slant. Found by walking the level without building it
+  const maps = {}; function map(def) {
+    if (maps[def.id]) return maps[def.id]; const none = () => ({}), dry = def.dry; let c; def.dry = true; try { c = def.make({ block: none, slope: none, launch: none }, { boxes: [], deco: [], vols: [] }, null); } catch { return null; } finally { def.dry = dry; }
+    const flat = p => [p[0] * 0.94 - p[2] * 0.34, p[2] * 0.42 + p[0] * 0.2 - p[1] * 0.9], R = c.route.map(flat), xs = R.map(p => p[0]), ys = R.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, k = Math.min(134 / (w || 1), 64 / (h || 1)), at = p => [(p[0] - x0) * k + 8 + (134 - w * k) / 2, (p[1] - y0) * k + 8 + (64 - h * k) / 2].map(Math.round);
+    return maps[def.id] = { d: 'M' + R.map(p => at(p).join(' ')).join('L'), gates: c.gates.slice(1).map(g => at(flat(g.p))), start: at(R[0]), length: c.length };
+  }
+  return { painter: paint, get(id, palName) { id = id || 'sandbox'; if (!cache[id]) cache[id] = scene(id, palName, 0).toDataURL(); return cache[id]; }, map,
+    moving(id, palName) { id = id || 'sandbox'; return cache[id + '*'] = cache[id + '*'] || strip(k => scene(id, palName, k)); }, movingOwn: def => strip(k => { const t = paint((Kit.LOOKS[def.look] || Kit.LOOKS.meadow).pal, k); kitScene(t, def, made); return t.cv; }),
     own(def) { const t = paint((Kit.LOOKS[def.look] || Kit.LOOKS.meadow).pal); kitScene(t, def, made); return t.cv.toDataURL(); } };
 })();
