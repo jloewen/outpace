@@ -33,6 +33,14 @@ const PALETTES = (() => {
   P('Mondrian',   'f4f2ea e02c28 f8cc20 24242c ffffff c8c8c4 40404a ffffff 18181e ffe25a d8e4f0', 'a4c8ec fbfaf4 ccd6e0', '1c4cd8 e02c28 f8c414 38bce8', 'day', 1);
   P('Riviera',    'f8eedc e4845c 6ca47c f4bc50 fffaf0 dcc8ac b45c3c ffffff 2c4058 ffe490 a4dcec', '2c90dc e4f6fc 78c4ea', '1c5cdc e8583c ffcc30 24c4e4', 'day', 1);
   P('Cassette',   'd6ccae b0a486 64a45c e8602c eee6ce 948a74 6c4c38 fbf8ec 38322e ffc244 a8c4bc', '88b8b4 f6ecd0 c4b48c', '2c64c4 dc4434 f8c02c 3cb8c4', 'gold', 1);
+  P('Midnight',   '3c5a8c 263c68 3c9c94 ffd07a 587cb0 34507c 463458 e4f0ff 101a34 ffe8a0 7ca8e0', '0c1c40 3c6ca8 122450', '3a80ff ff5c74 ffdc48 38ecf4', 'neon', 0.85, { body: '3c3474' });
+  P('Terracotta', 'ecd4bc c86c4c 7c9c84 3c7c8c f4e8d8 b48c74 844430 fffaf2 3a2420 ffdc94 b4d4d4', '74acbc fcecdc d49c84', '2460c4 e04440 f8c42c 34c4d4', 'gold', 1);
+  P('Orchard',    'a8cc74 c44c44 4c9450 ffb84c e4eebc 94a468 744c30 fffcec 2c3c24 ffe870 c4e4bc', '68b8d8 f4f8d4 a4cc90', '2058d4 e43c4c ffd024 2cd0e8', 'day', 1);
+  P('Royal',      '7c5cb4 48307c 3c9c8c f0c040 a488d0 604890 38205c f8f0ff 1c1038 ffe47c b49ce8', '40248c d8a0d4 5c349c', '3070f8 ff5078 ffd834 34e0f4', 'odd', 0.9, { stone: '94487c' });
+  P('Mint Chip',  'bcecd4 7ccaae 5c3c34 fc8c9c e4faee 94c4b0 6c4c40 ffffff 34282c fff4b0 d0f4ec', '74ccd8 ecfcf4 a4dcc8', '2064e4 f04c6c ffcc30 20c8e4', 'day', 1);
+  P('Flamingo',   'fcc4b4 e8647c 48b0a4 fcd45c ffe8dc d8948c 944460 fffaf4 48203c fff09c b4e8e4', '58bcd0 ffdcd0 f09cac', '2464e0 e8344c ffcc24 20ccdc', 'dawn', 1, { body: 'f49c64' });
+  P('Slate',      '8ca4a8 54686c 3c7c6c fc9c3c b4c8c8 6c8084 4c4440 f0f8f8 1c282c ffcc70 9cc4cc', '5c8490 dce8e4 849ca0', '2c64dc ec5040 ffd02c 30d0e8', 'mist', 0.9);
+  P('Saffron',    'f8d470 e4842c 8c9c3c c43c5c fcecb4 cca054 8c4828 fffae4 442418 fff4a4 d0dca4', '4ca4c0 fff0b8 e8b060', '1c5cd4 d8344c ffb800 1cc4dc', 'gold', 1);
   // Not part of the mix: near-white everything, so only the signals carry colour
   P('Blank',      'eef0f4 d9dde5 cdd3dd c2c9d5 f8f9fb d0d5de b9c0cd ffffff a3abba ffffff e3e9f1', '86acd8 dfe8f2 aebfd4', '1f62f5 ff4f6e ffb800 00c4dc', 'plain', 1);
   list.blank = list.pop();

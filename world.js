@@ -12,7 +12,7 @@ const World = (() => {
   let SEED = 7;
   // How the sandbox is put together. main = the palette at home, variety = how many palettes share the world, area = how far one reaches (cells),
   // the rest are shares of the usual amount
-  const OPT = { main: 'Miami', variety: 24, area: 10, islands: 1, stages: 1, hoops: 1, deco: 1 };
+  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, deco: 1 };
   function setup(o) { const was = JSON.stringify(OPT); Object.assign(OPT, o); if (JSON.stringify(OPT) === was) return false; memoPerm.seed = null; reseed(SEED); return true; }
   const cells = new Map(), memoDeck = new Map(), memoLink = new Map(), memoZone = new Map(), memoCol = new Map(), memoLook = new Map(), seen = new Set();
   const key = (i, j, k) => ((i + 4096) * 8192 + (j + 4096)) * 8192 + (k + 4096);
@@ -80,7 +80,7 @@ const World = (() => {
     };
     let arch = null; if (home) Object.assign(g, { hard: 0, muts: 1, pats: ['voxel', 'brick', 'voxel', 'plain', 'tile'], name: 'Home' });
     else if (LIB.region.length) { arch = draw(LIB.region, e => e.w, r); arch.build(g, t); g.name = arch.name; }
-    g.hard = clamp(g.hard, 0, 1); g.looks = new Map(); g.hoops = home ? 0.6 : 0.3 + hash(a, b, c, 62) * 0.4; g.arch = arch && arch.name;
+    g.hard = clamp(g.hard, 0, 1); g.looks = new Map(); g.hoops = home ? 0.35 : 0.14 + hash(a, b, c, 62) * 0.28; g.arch = arch && arch.name;
     if (home) g.tags = { easy: 4, hard: 0.1 };
     g.casts = { quad: cast('quad', g, r, g.cast), float: cast('float', g, r, 4), route: cast('route', g, r, 4), slide: cast('slide', g, r, 4), hub: cast('hub', g, r, 3), mutator: cast('mutator', g, r, g.muts) };
     memoZone.set(q, g); return g;
