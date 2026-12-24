@@ -1,4 +1,4 @@
-// The toolkit the ten levels are built with. The levels themselves live in lv_a.js and lv_b.js.
+// The toolkit the ten levels are built with. The levels themselves live in lv_a.js, lv_b.js and lv_c.js.
 // A level is laid like track: a cursor walks forward, every section builds in its own frame (a = forward, b = right, h = up)
 // and then moves the cursor on. Along the way it records gates to pass and the route a runner would take.
 const Levels = (() => {
@@ -128,6 +128,7 @@ const Levels = (() => {
       const dense = []; for (let n = 1; n < route.length; n++) { const a = route[n - 1], b = route[n], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(1, Math.ceil(l / 12)); for (let k = 0; k < m; k++) dense.push(a.map((v, q) => v + (b[q] - v) * k / m)); }
       for (const g of later) { if (dense.some(p => Math.hypot(p[0] - g.p[0], p[2] - g.p[2]) < g.radius + 16) || keep.some(p => Math.hypot(p[0] - g.p[0], p[2] - g.p[2]) < g.radius + 16)) continue; Object.assign(f, { x: g.p[0], y: g.p[1], z: g.p[2], d: g.f.d }); g.fn(S); }
       if (S.seaOf) { const xs = route.map(p => p[0]), zs = route.map(p => p[2]), { m, tile, pad } = S.seaOf, y = def.sea; for (let x = Math.min(...xs) - pad; x < Math.max(...xs) + pad; x += tile) for (let zz = Math.min(...zs) - pad; zz < Math.max(...zs) + pad; zz += tile) K.block(x, y - 3, zz, x + tile, y, zz + tile, m); }
+      if (def.open) gates.forEach(g => { g.dead = -8; }); else
       // Falling this far below the stretch you're on sends you back to the last gate
       gates.forEach((g, n) => { const e = gates[Math.min(n + 1, gates.length - 1)]; let lo = Infinity; for (let k = Math.max(0, g.route - 1); k <= Math.min(route.length - 1, e.route + 1); k++) lo = Math.min(lo, route[k][1]); g.dead = Math.max(lo - (def.fall || 42), def.sea !== undefined ? def.sea + 1.2 : -1e9); });
       let len = 0; for (let n = 1; n < route.length; n++) len += Math.hypot(...route[n].map((v, k) => v - route[n - 1][k]));

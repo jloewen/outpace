@@ -1,9 +1,9 @@
 // Input, sound, HUD, settings, game loop.
 {
   const $ = id => document.getElementById(id), body = document.body, player = new Player(), canvas = View.renderer.domElement;
-  const keys = new Set(), press = { jump: false, dash: false, slide: false, drop: false }, hold = { jump: false, dash: false, slide: false, drop: false };
+  const keys = new Set(), press = { jump: false, dash: false, slide: false }, hold = { jump: false, dash: false, slide: false };
   // Action, name, default bindings (two slots each)
-  const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', ''], ['dash', 'Dash', 'ShiftLeft', 'Mouse0'], ['slide', 'Slide', 'KeyC', 'Mouse2'], ['drop', 'Fast fall', 'KeyE', 'Mouse1'],
+  const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', ''], ['dash', 'Dash', 'ShiftLeft', 'Mouse0'], ['slide', 'Slide, or fall faster', 'KeyC', 'Mouse2'],
     ['ledge', 'Back to last ledge or gate', 'KeyR', ''], ['again', 'Restart level', 'KeyT', ''], ['menu', 'Open menu', '', ''], ['lookL', 'Look left', 'ArrowLeft', ''], ['lookR', 'Look right', 'ArrowRight', ''], ['lookU', 'Look up', 'ArrowUp', ''], ['lookD', 'Look down', 'ArrowDown', '']];
   const freshBinds = () => Object.fromEntries(ACTIONS.map(([a, , x, y]) => [a, [x, y]]));
   let playing = false, sens = 1;
@@ -93,7 +93,7 @@
     $('binds').innerHTML = ACTIONS.map(([a, n]) => `<span>${n}</span>` + [0, 1].map(i => { const c = S.binds[a][i], l = listen && listen[0] === a && listen[1] === i; return `<div class="slot"><button data-a="${a}" data-i="${i}" class="${l ? 'wait' : c ? '' : 'none'}" aria-label="${n}, ${i ? 'second' : 'first'} binding: ${label(c)}">${l ? 'Press…' : label(c)}</button>${c && !l ? `<button class="x" data-x="${a}" data-i="${i}" aria-label="Clear ${label(c)} from ${n}">×</button>` : ''}</div>`; }).join('')).join('');
     $('bindNote').textContent = note || (listen ? 'Press a key, a mouse button or the wheel. Esc cancels.' : 'Click a box, then press what you want there. Esc always opens the menu.');
     for (const e of document.querySelectorAll('[data-k]')) e.textContent = e.dataset.k === 'move' ? ['fwd', 'left', 'back', 'right'].map(a => label(S.binds[a].find(Boolean))).join(' ').replace(/^(\w) (\w) (\w) (\w)$/, '$1$2$3$4') : names(e.dataset.k);
-    $('keys').textContent = [['dash', 'dash'], ['slide', 'slide'], ['drop', 'fall faster'], ['jump', 'jump'], ['ledge', run ? 'last gate' : 'last ledge'], ...(run ? [['again', 'restart']] : [])].map(([a, n]) => label(S.binds[a].find(Boolean)) + ' ' + n).join('   ') + '   Esc menu';
+    $('keys').textContent = [['dash', 'dash'], ['slide', 'slide'], ['jump', 'jump'], ['ledge', run && !run.c.def.open ? 'last gate' : 'last ledge'], ...(run ? [['again', 'restart']] : [])].map(([a, n]) => label(S.binds[a].find(Boolean)) + ' ' + n).join('   ') + '   Esc menu';
   }
   function capture(c) {
     const [a, i] = listen; listen = null; let note = '';
@@ -152,7 +152,7 @@
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!g || !playing) return null;
     const dz = v => Math.abs(v) < 0.16 ? 0 : v, b = i => !!g.buttons[i]?.pressed;
     View.look(dz(g.axes[2]) * 3.2 * dt * sens, dz(g.axes[3]) * 2.2 * dt * sens);
-    for (const [a, on] of [['jump', b(0)], ['dash', b(2) || b(5)], ['slide', b(1) || b(6)], ['drop', b(3) || b(4)]]) { if (on && !padWas[a]) down(a); if (!on && padWas[a]) hold[a] = false; padWas[a] = on; }
+    for (const [a, on] of [['jump', b(0)], ['dash', b(2) || b(5)], ['slide', b(1) || b(6)]]) { if (on && !padWas[a]) down(a); if (!on && padWas[a]) hold[a] = false; padWas[a] = on; }
     return [dz(g.axes[0]), dz(g.axes[1])];
   }
   function wish(dt) {
@@ -230,7 +230,7 @@
   function face(yaw) { View.C.yaw = yaw; View.C.pitch = run && run.gates[run.at].look || 0.2; View.C.idle = 0; prev = { ...player.p }; }
   function again() { if (!run) return; run.reset(); face(run.put(player)); top = 0; body.classList.remove('done'); }
   function enter(id) { // '' = sandbox
-    const d = level(id); if (!run && !World.course) S.at = { ...player.safe }; S.mode = d ? id : ''; body.classList.remove('done'); body.classList.toggle('level', !!d);
+    const d = level(id); if (!run && !World.course) S.at = { ...player.safe }; S.mode = d ? id : ''; body.classList.remove('done'); body.classList.toggle('level', !!d); body.classList.toggle('open', !!(d && d.open));
     World.load(d || null); View.reload();
     if (d) { run = new Run(World.course); run.on = runEvent; View.region(World.course.zone, true); again(); const el = $('zone'); el.textContent = d.name; el.dataset.new = 'Level ' + numberOf(d); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
     else { run = null; player.spawn = { x: 0, y: 0, z: 14 }; player.reset(S.at || player.spawn); player.safe = { ...(S.at || player.spawn) }; zoneNow = ''; zoneT = 0; View.region(World.visit(player.p.x, player.p.y, player.p.z), true); face(0); top = 0; }
@@ -238,7 +238,7 @@
   }
   function runEvent(e, n) {
     const d = run.c.def, best = S.best[d.id];
-    if (e === 'fall') { back(); say('Back to the gate', '#ff9c8a'); Sound.tone(300, 120, 0.25, 0.15, 'square'); return; }
+    if (e === 'fall') { back(); say(run.c.def.open ? 'Back you go' : 'Back to the gate', '#ff9c8a'); Sound.tone(300, 120, 0.25, 0.15, 'square'); return; }
     if (e === 'light') { View.event('light', n, player); const k = SCALE[(n - 1) % 5] * (n > 5 ? 2 : 1); Sound.tone(k, k * 1.02, 0.09, 0.05, 'square'); return; }
     if (e === 'miss') { say('Missed the gate, turn back', '#ff9c8a'); callT = 1.8; Sound.tone(240, 150, 0.2, 0.16, 'square'); return; }
     if (e === 'missed') { face(run.put(player, n)); say('Back to the gate, +3 seconds', '#ff9c8a'); callT = 1.4; Sound.tone(300, 120, 0.25, 0.15, 'square'); return; }
@@ -248,7 +248,7 @@
     playing = false; clear(); Sound.loop(false, 0); body.classList.remove('playing'); body.classList.add('done'); if (document.pointerLockElement) document.exitPointerLock(); [1, 1.25, 1.5, 2, 2.5].forEach((k, q) => Sound.tone(523 * k, 523 * k, 0.5, 0.16, 'triangle', q * 0.09));
     $('rName').textContent = 'Level ' + numberOf(d) + ': ' + d.name; $('rTime').textContent = clockText(t); $('rMedal').textContent = m ? m[0] : 'Finished'; $('rMedal').className = 'medal ' + (m ? m[0] : ''); const k = m ? MEDALS.indexOf(m) - 1 : 3;
     $('rNote').textContent = (record ? was ? 'New best, ' + (was - t).toFixed(2) + ' s faster. ' : 'First finish. ' : 'Your best is ' + clockText(was) + '. ') + (k >= 0 ? MEDALS[k][0] + ' is ' + clockText(d.par * MEDALS[k][1]) + '.' : 'Nothing left to beat but yourself.');
-    $('rStats').textContent = 'Top speed ' + Math.round(top) + '   Falls ' + run.falls + '   Missed gates ' + run.misses + '\nBest combo ' + bestCombo; $('rNext').hidden = numberOf(d) >= Levels.list.length; drawLevels(); $($('rNext').hidden ? 'rAgain' : 'rNext').focus();
+    $('rStats').textContent = 'Top speed ' + Math.round(top) + '   Falls ' + run.falls + (d.open ? '' : '   Missed gates ' + run.misses) + '\nBest combo ' + bestCombo; $('rNext').hidden = numberOf(d) >= Levels.list.length; drawLevels(); $($('rNext').hidden ? 'rAgain' : 'rNext').focus();
   }
   let bestCombo = 0;
   function drawLevels() {
@@ -262,10 +262,10 @@
   const aimAt = new THREE.Vector3(); let gateKey = '';
   function runHud() {
     const live = run && playing; if (!run) return; $('runT').textContent = clockText(run.t); const b = S.best[run.c.def.id]; text('runN', b ? 'Best ' + clockText(b.t) : ''); { const N = run.gates.length - 1, key = run.c.def.id + run.at; if (key !== gateKey) { gateKey = key; $('gN').textContent = run.at; $('gAll').textContent = N; $('gLeft').textContent = run.left ? run.left + ' to go' : 'Done'; $('gPips').innerHTML = Array.from({ length: N }, (_, k) => '<i' + (k < run.at ? ' class=ok' : k === run.at ? ' class=now' : '') + '></i>').join(''); } } if (!live) return;
-    const g = run.next, p = player.p; aimAt.set(g.p[0], g.p[1] + 6, g.p[2]).project(View.cam); let x = aimAt.x, y = aimAt.y; const off = aimAt.z > 1; if (off) { x = -x; y = -y; } const k = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.62), edge = off || k > 1; if (edge) { x /= k; y /= k; }
+    const g = run.next, p = player.p; aimAt.set(g.p[0], g.p[1] + 6, g.p[2]).applyMatrix4(View.cam.matrixWorldInverse); const off = aimAt.z > 0; aimAt.applyMatrix4(View.cam.projectionMatrix); let x = aimAt.x, y = aimAt.y; if (off) { x = -x; y = -y; } const k = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.62), edge = off || k > 1; if (edge) { x /= k; y /= k; }
     const m = $('mark'); m.style.transform = `translate(${(x + 1) / 2 * innerWidth}px,${(1 - y) / 2 * innerHeight}px) translate(-50%,-50%)`; m.firstChild.style.transform = `rotate(${edge ? Math.atan2(x, y) : Math.PI}rad)`; m.lastChild.textContent = Math.round(Math.hypot(g.p[0] - p.x, g.p[1] - p.y, g.p[2] - p.z)) + ' m';
   }
-  function back() { if (run) return face(run.put(player)); player.reset(player.safe); } // R: the last solid spot you stood on
+  function back() { if (run && !run.c.def.open) return face(run.put(player)); player.reset(player.safe); } // R: the last solid spot you stood on
   let zoneNow = '', zoneT = 0; const WHITE = new THREE.Color(0xffffff);
   function explore(dt) {
     zoneT -= dt; if (zoneT > 0) return; zoneT = 0.25; const z = World.visit(player.p.x, player.p.y, player.p.z); if (z.id === zoneNow || player.rag) return; zoneNow = z.id; View.region(z); const fresh = !S.found.includes(z.id);
@@ -279,7 +279,7 @@
     const w = playing ? wish(dt) : { x: 0, z: 0 }; acc += dt;
     while (acc >= DT) {
       acc -= DT; prev = { ...player.p };
-      player.step({ x: w.x, z: w.z, jump: hold.jump, slide: hold.slide, jumpP: press.jump, dashP: press.dash, slideP: press.slide, drop: hold.drop, dropP: press.drop }, DT); press.jump = press.dash = press.slide = press.drop = false; if (run && playing) { bestCombo = run.going ? Math.max(bestCombo, Math.floor(player.combo)) : 0; run.step(prev, player, DT); }
+      player.step({ x: w.x, z: w.z, jump: hold.jump, slide: hold.slide, jumpP: press.jump, dashP: press.dash, slideP: press.slide }, DT); press.jump = press.dash = press.slide = false; if (run && playing) { bestCombo = run.going ? Math.max(bestCombo, Math.floor(player.combo)) : 0; run.step(prev, player, DT); }
       if (Math.hypot(player.p.x - prev.x, player.p.y - prev.y, player.p.z - prev.z) > 6) prev = { ...player.p };
     }
     const a = acc / DT, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); View.frame(player, m('x'), m('y'), m('z'), dt);
@@ -305,5 +305,7 @@
   S.mode = level(S.mode) ? S.mode : ''; { const m = S.mode; if (S.at) player.safe = { ...S.at }; if (m) enter(m); else { S.mode = ''; drawLevels(); } }
   if (!run && S.at && [S.at.x, S.at.y, S.at.z].every(Number.isFinite)) { player.reset(S.at); player.safe = { ...S.at }; prev = { ...player.p }; } // pick up where you left off
   requestAnimationFrame(loop);
+  // Opened by Driftline.exe: a game in its own window needs its own way out
+  if (/[?&]app\b/.test(location.search)) { $('quit').hidden = false; $('quit').onclick = () => { save(); window.close(); }; }
   window.game = { enter, get run() { return run; }, player, Sound, tick, View, keys, hold, press, start, stop }; // handy in the console
 }

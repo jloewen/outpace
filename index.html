@@ -5,7 +5,7 @@
 <title>Driftline</title>
 <meta name="claude:search" content="Driftline is a third-person 3D parkour playground that runs in the browser. You run, slide down slopes, wall run, wall jump and time dash jumps for a speed boost through an endless pixel-art voxel world of floating islands, towers, slides and launch ramps, climbing and falling as far as you like in either direction. A smooth stick-figure runner with a scarf and snappy hand-keyed poses grabs ledges and ragdolls into walls. Also described as a movement prototype, platformer or parkour simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=VT323&display=swap">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAC9SURBVFhH3dQxDsIwDEDRHgQJqfdAcAPG7r0AO0fhVIipx2Dp7KqDUfWFcRoBTor0luDEXww01/MgkRoe/Ft2wK49vcU5T30BXGjhPct2AvSz/QDFgLWLVXyAPI6yxAEll+4jzqeKD+ABcYH3k3PeU26A9ZAXsFZ8gNzukoMhinOe+gK8Rd73VFGA/unwHF4BifPxAft+lCUOZKs2gHjh2+IDDk+RGRdb+EAqa085AcTBXyk3gHgxF98ND5gAkrMBDmMehCoAAAAASUVORK5CYII="><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=VT323&display=swap">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#dcf1f6;color:#24335a;font:21px/1.2 VT323,ui-monospace,sans-serif}
@@ -72,7 +72,7 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
 .medal{font-style:normal;color:#24335a;background:#dfe4ee;padding:1px 8px}.medal.Bronze{background:#d99a63}.medal.Silver{background:#c9d1dc}.medal.Gold{background:#ffc62b}.medal.Prism{background:linear-gradient(90deg,#ff9ab8,#ffe08a,#9cf0c0,#9ad4ff,#d2a8ff)}#rMedal{display:inline-block;font-size:26px;padding:3px 16px}
 #run,#mark{display:none}.level #run{display:block}.level.playing #mark{display:block}.level #stats{display:none}
 #run{right:24px;top:20px;background:#161c3ae6;color:#fff;padding:12px 16px;text-align:right;border:4px solid var(--line)}#runT{font-size:42px;line-height:1;font-variant-numeric:tabular-nums}#runG{font-size:24px;display:flex;justify-content:space-between;gap:18px;margin-top:8px}#runG b{font-weight:400;color:var(--gold)}#gPips{display:flex;gap:3px;margin:6px 0 4px;min-width:210px}#gPips i{flex:1;height:10px;background:#ffffff26}#gPips i.ok{background:var(--gold)}#gPips i.now{background:var(--cyan)}#runN{font-size:20px;color:var(--soft)}
-#runG.hit b{animation:hit .3s steps(4)}
+.open #runG,.open #gPips{display:none}#runG.hit b{animation:hit .3s steps(4)}
 #mark{left:0;top:0;text-align:center;color:#fff;font-size:22px;text-shadow:0 2px 0 #24335a}#mark i{display:block;width:26px;height:22px;margin:0 auto 2px;background:#ffc62b;clip-path:polygon(38% 0,62% 0,62% 25%,81% 25%,81% 50%,100% 50%,100% 80%,0 80%,0 50%,19% 50%,19% 25%,38% 25%)}
 #keys{white-space:pre}#err{color:#ff9c8a}
 @media(max-width:900px){#run{top:auto;bottom:150px}#stats{top:auto;bottom:150px}#keys{display:none}#zone{bottom:150px}#settings{grid-template-columns:1fr}#subs{flex-flow:row wrap}#subs b{width:100%}}
@@ -97,7 +97,7 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
     <h1>Driftline</h1>
     <button id="go">Play</button><button id="restart">Back to start</button><button id="fresh">New world</button>
     <div class="gap"></div>
-    <button data-page="levels" aria-current="page">Levels</button><button data-page="settings">Settings</button><button data-page="controls">Controls</button><button data-page="how">How to play</button>
+    <button data-page="levels" aria-current="page">Levels</button><button data-page="settings">Settings</button><button data-page="controls">Controls</button><button data-page="how">How to play</button><button id="quit" hidden>Quit game</button>
     <p id="err" hidden></p>
   </nav>
   <div id="pages">
@@ -108,9 +108,8 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
     <dt data-k="move">WASD</dt><dd>Move, with the mouse to look</dd>
     <dt data-k="jump">Space</dt><dd>Jump, again in the air, or off a wall</dd>
     <dt data-k="dash"></dt><dd>Dash. Jump when the ring turns yellow for a boost</dd>
-    <dt data-k="slide"></dt><dd>Hold to slide. Tap just before landing for a boost</dd>
-    <dt data-k="drop"></dt><dd>In the air, push yourself down to catch a ramp. Hold to keep falling faster. You keep your forward speed</dd>
-    <dt>Gates</dt><dd>Take them in order. A blue curtain reaches the sky and counts at any height. A yellow one counts only inside its frame. Miss one and you go back to it, 3 seconds down</dd>
+    <dt data-k="slide"></dt><dd>Hold to slide. In the air, hold it to fall faster and catch a ramp. Tap just before landing for a boost</dd>
+   <dt>Gates</dt><dd>Take them in order. A blue curtain reaches the sky and counts at any height. A yellow one counts only inside its frame. Miss one and you go back to it, 3 seconds down</dd>
     <dt>Lights</dt><dd>They mark the line through a level. Every one you touch keeps your speed up</dd>
     <dt>Ledges</dt><dd>Hold jump at an edge to grab it, then slide to shoot forward</dd>
     <dt>Hoops</dt><dd>Head for one and a dotted line shows where it sends you. More rings, more speed</dd>
@@ -136,7 +135,7 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
 <script src="st_flow.js"></script>
 <script src="st_tower.js"></script>
 <script src="st_region.js"></script>
-<script src="levels.js"></script><script src="lv_a.js"></script><script src="lv_b.js"></script>
+<script src="levels.js"></script><script src="lv_a.js"></script><script src="lv_b.js"></script><script src="lv_c.js"></script>
 <script src="previews.js"></script><script src="player.js"></script><script src="run.js"></script>
 <script src="mesh.js"></script><script src="view.js"></script>
 <script src="main.js"></script>

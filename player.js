@@ -91,7 +91,7 @@ class Player {
   // Boosts stay full up to 40 m/s, then thin out.
   gain(b) { const m = this.mult; return b * m * Math.min(1, Math.sqrt(40 * m / Math.max(1, this.speed))); }
 
-  // i: {x,z} world-space wish direction (length 0..1), jumpP/dashP/slideP/dropP = pressed this tick, jump/slide/drop = held
+  // i: {x,z} world-space wish direction (length 0..1), jumpP/dashP/slideP = pressed this tick, jump/slide = held
   step(i, dt) {
     const T = TUNE, v = this.v, len = Math.hypot(i.x, i.z); let wl = Math.min(1, len), wx = wl ? i.x / len : 0, wz = wl ? i.z / len : 0;
     this.inp = i; this.drop = false;
@@ -115,7 +115,7 @@ class Player {
     if (i.dashP && this.dashT < 0 && this.dashCd <= 0) {
       if (this.dashC < 1) this.emit('empty', 'dash');
       else {
-        this.dashC -= 1; this.dashT = 0; this.dashAir = !this.ground && this.coy <= 0; this.sink = !!i.drop;
+        this.dashC -= 1; this.dashT = 0; this.dashAir = !this.ground && this.coy <= 0; this.sink = !!i.slide;
         this.dir = wl ? { x: wx, z: wz } : this.speed > 1 ? { x: v.x / this.speed, z: v.z / this.speed } : { ...this.dir };
         // Dashing with your momentum builds on it; dashing against it doesn't
         let along = v.x * this.dir.x + v.z * this.dir.z; if (this.corner && along > -0.2 * this.speed && along < this.speed * 0.96) { along = this.speed * 0.96; this.score("corner", 0.8, "Corner cut"); }
@@ -134,7 +134,7 @@ class Player {
       else if (i.slide && this.ground && this.dashT > 0.12) { this.endDash(); this.startSlide(0); }
     }
 
-    this.ride -= dt; this.shield -= dt; if (this.ground || i.jumpP || i.dashP || i.slideP || i.dropP) this.ride = 0; const riding = this.ride > 0; this.dropStep(i, riding);
+    this.ride -= dt; this.shield -= dt; if (this.ground || i.jumpP || i.dashP || i.slideP) this.ride = 0; const riding = this.ride > 0; this.dropStep(i, riding);
 
     // ---- ground / air control ----
     if (this.ground && i.slideP && this.ledgeT > 0) this.ledgeBoost(wl ? wx : v.x, wl ? wz : v.z);
@@ -180,13 +180,13 @@ class Player {
   }
 
   // ---------- flow, in the levels ----------
-  // Fast fall. The press shoves you down at once, holding keeps pulling. Sideways speed and steering are left alone.
-  // A jump, pad, lip or hoop always gets to finish its rise first, unless you press again
+  // Crouching in the air: the press shoves you down at once, holding keeps pulling. Sideways speed and steering are left alone.
+  // Held over from a slide, it waits until you are really falling, so gaps, jumps, pads, lips and hoops still carry you. Press again to go down at once
   dropStep(i, riding) {
-    const T = TUNE, v = this.v; if (!i.drop || i.dropP || v.y <= 0) this.dropLock = false;
-    this.drop = !!(i.drop || i.dropP) && !this.ground && !this.jet && !riding && !this.dropLock; if (!this.drop) return;
+    const T = TUNE, v = this.v; if (!i.slide || i.slideP || v.y < -18) this.dropLock = false; else if (this.ground) this.dropLock = true;
+    this.drop = !!(i.slide || i.slideP) && !this.ground && !this.jet && !riding && !this.dropLock; if (!this.drop) return;
     this.dove = true; this.deep = true; this.sink = true; this.wallRun = 0; this.rising = false;
-    if (i.dropP) { if (v.y > -T.dropPush) v.y = Math.max(v.y - T.dropPush, -T.dropPush); this.emit('drop'); }
+    if (i.slideP) { if (v.y > -T.dropPush) v.y = Math.max(v.y - T.dropPush, -T.dropPush); this.emit('drop'); }
   }
   // Speed ramps take you up at the speed you bring, if it is enough. On corners a dash turns all your speed the way you point. Shafts turn a hard hit into height.
   flow(dt) {
@@ -405,7 +405,7 @@ class Player {
     this.state = 'hang'; this.emit('grab'); return true;
   }
   hangStep(dt, wx, wz, wl) {
-    if (this.inp.dropP) { this.hang = null; this.ledgeLock = 0.4; this.state = 'air'; return; } const h = this.hang, p = this.p, k = Math.min(1, 28 * dt), away = wl ? wx * h.n.x + wz * h.n.z : 0; h.t += dt;
+    const h = this.hang, p = this.p, k = Math.min(1, 28 * dt), away = wl ? wx * h.n.x + wz * h.n.z : 0; h.t += dt;
     p.x += (h.x - p.x) * k; p.y += (h.y - p.y) * k; p.z += (h.z - p.z) * k;
     if (this.tap > 0) this.pullUp(true);
     else if (this.buf > 0 && h.t > 0.06) {
