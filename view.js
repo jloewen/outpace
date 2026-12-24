@@ -9,7 +9,7 @@ const View = (() => {
   const pos = V3(0, 0, 0);   // smooth player position; the figure itself may update less often
 
   // C.far = current view distance, C.limit = the most it may grow to, C.fps = how often the figure changes pose, C.pix = screen pixels per art pixel
-  const C = { yaw: 0, pitch: 0.2, idle: 9, dist: 6.4, room: 6.4, fov: 72, roll: 0, kick: 0, dip: 0, f: V3(0, 3, 20), fx: true, far: 500, limit: 900, fps: 12, pix: 3, wow: 1, aim: true, pats: 1 };
+  const C = { yaw: 0, pitch: 0.2, idle: 9, dist: 6.4, room: 6.4, zoom: 1, near: 1, fov: 72, roll: 0, kick: 0, dip: 0, f: V3(0, 3, 20), fx: true, far: 500, limit: 900, fps: 12, pix: 3, wow: 1, aim: true, pats: 1 };
 
   // ---------- rush: how fast it should FEEL. Calm below ~18 m/s, colour building to ~66, then full rainbow by 90 ----------
   const RAINBOW = 'vec3 rain(float t){return clamp(abs(mod(t*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}\n';
@@ -520,7 +520,8 @@ const View = (() => {
     C.f.y = Math.max(p.y + 0.6, Math.min(p.y + 3, C.f.y));
     C.dist += (6.4 + fast * 4.4 - (C.fx ? H.prism * Math.min(1, C.wow) * 4.6 : 0) - C.dist) * e(3);
     const cp = Math.cos(C.pitch), dx = Math.sin(C.yaw) * cp, dy = Math.sin(C.pitch), dz = Math.cos(C.yaw) * cp;
-    let room = C.dist; const hit = World.ray(C.f.x, C.f.y, C.f.z, dx, dy, dz, C.dist + 0.4, true); if (hit) room = Math.max(0.9, hit.t - 0.4);
+    C.near += (C.zoom - C.near) * e(12); const want = C.dist * C.near; // the player's own zoom, on top of what speed does
+    let room = want; const hit = World.ray(C.f.x, C.f.y, C.f.z, dx, dy, dz, want + 0.4, true); if (hit) room = Math.max(0.9, hit.t - 0.4);
     C.room = room < C.room ? C.room + (room - C.room) * e(40) : C.room + (room - C.room) * e(5);
     const R = Math.min(C.room, room + 0.25);
     cam.position.set(C.f.x + dx * R, C.f.y + dy * R - C.dip, C.f.z + dz * R);
