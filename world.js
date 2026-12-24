@@ -108,6 +108,9 @@ const World = (() => {
     else d = null;
     memoDeck.set(q, d); return d;
   }
+  // Secret places: a stand with a beam of light you can see from far off. Six kinds, one in tens of thousands of cells each, the last far rarer still. Never close to home
+  const SECRET = 1.5e-5, secret = (i, j, k) => { if (Math.abs(i) + Math.abs(j) < 10) return -1; const r = hash(i, j, k, 4242); if (r >= SECRET * 5.13) return -1; if (deck(i, j, k) || deck(i, j, k + 1) || deck(i, j, k - 1) || shaft(i, j, k) || column(i, j) || mega.near(i, j, k)) return -1; return Math.min(5, Math.floor(r / SECRET)); };
+  const secretNear = (x, y, z) => { if (course) return -1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) { const i = idx(x) + a, j = idx(z) + b, k = lev(y) + d, n = secret(i, j, k); if (n >= 0 && Math.hypot(x - i * C, z - j * C) < 22 && Math.abs(y - k * L - 4) < 14) return n; } return -1; };
   // Clear air above a deck, before the next thing that could be there
   const full = (i, j, k) => !!deck(i, j, k) || (!isSpire(i, j, k) && !!mega.near(i, j, k)), above = (i, j, k) => full(i, j, k + 1) ? 24 : full(i, j, k + 2) ? 68 : 110;
   // Where a route meets a deck. ax 0 = along x, 1 = along z. u = position along the route, w = across it.
@@ -263,12 +266,23 @@ const World = (() => {
     const D = deck(i, j, k), K = maker(c, g), T = tools(stream(i, j, k, 100));
     const choose = (role, r) => LIB[role].length ? (r() < 0.82 && g.casts[role].length ? draw(g.casts[role], () => 1, r) : draw(LIB[role], e => weight(e, g), r)) : null;
     const run = (e, s) => { if (!e) return; c.used.push(e.role + ':' + e.name); const n0 = c.boxes.length; c.marks.push(n0); attempt(e, s); if (e.role === 'quad' || e.role === 'tower' || e.role === 'hub' || e.role === 'float') K.tidy(n0); };
-    if (!D) { if (!landmark()) floats(); } else if (D.spire) spire(); else island();
+    const hid = D || course ? -1 : secret(i, j, k); if (hid >= 0) place(hid); else if (!D) { if (!landmark()) floats(); } else if (D.spire) spire(); else island();
     if (D) routes();
-    hoops();
-    const mr = stream(i, j, k, 400); if (c.boxes.length) for (const e of g.casts.mutator) { const solid = c.boxes.slice(); let n = 0; run(e, { ...tools(mr), g, c, boxes: solid, mat: g.mat, deco: (x0, y0, z0, x1, y1, z1, m = 'leaf') => { if (n++ < 220 && n * 0.618 % 1 < OPT.deco && x1 > x0 && y1 > y0 && z1 > z0) K.block(x0, y0, z0, x1, y1, z1, m, { deco: true }); } }); }
+    if (hid < 0) hoops();
+    const mr = stream(i, j, k, 400); if (c.boxes.length && hid < 0) for (const e of g.casts.mutator) { const solid = c.boxes.slice(); let n = 0; run(e, { ...tools(mr), g, c, boxes: solid, mat: g.mat, deco: (x0, y0, z0, x1, y1, z1, m = 'leaf') => { if (n++ < 220 && n * 0.618 % 1 < OPT.deco && x1 > x0 && y1 > y0 && z1 > z0) K.block(x0, y0, z0, x1, y1, z1, m, { deco: true }); } }); }
     index(c); return c;
 
+    function place(n) {
+      const X = i * C, Y = k * L, Z = j * C, B = (x0, y0, z0, x1, y1, z1, m, o) => K.block(X + x0, Y + y0, Z + z0, X + x1, Y + y1, Z + z1, m, o), D = (...a) => B(...a, { deco: true }), O = (x, y, z, w, h, d, m) => B(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, m), ball = (x, y, z, R, m) => { for (let q = -R; q < R; q += R / 4) { const r = Math.sqrt(Math.max(0, R * R - (q + R / 8) ** 2)); O(x, y + q, z, r * 2, R / 4, r * 1.2, m); O(x, y + q, z, r * 1.2, R / 4, r * 2, m); } };
+      O(0, -3, 0, 52, 3, 34, 'top'); O(0, -3, 0, 34, 3, 52, 'top'); O(0, -8, 0, 36, 5, 36, 'body'); O(0, -14, 0, 20, 6, 20, 'stone'); D(-2, 60, -2, 2, 320, 2, 'glow'); D(-2, -220, -2, 2, -14, 2, 'glow'); // the beam starts high enough to leave the place itself alone
+      if (n === 0) { O(-9, 0, 0, 3, 18, 5, 'stone'); O(9, 0, 0, 3, 18, 5, 'stone'); O(0, 18, 0, 26, 3, 6, 'stone'); O(0, 12, 0, 1, 6, 1, 'dark'); O(0, 9, 0, 5, 3, 5, 'up'); O(0, 6, 0, 7, 3, 7, 'up'); O(0, 5, 0, 9, 1, 9, 'up'); for (const [x, z] of [[-18, 12], [16, -14], [-14, -16], [18, 13]]) { O(x, 0, z, 2, 9, 2, 'leaf'); O(x + 1, 5, z, 4, 2, 2, 'leaf'); } O(0, 0, 0, 12, 0.6, 12, 'white'); }
+      else if (n === 1) { O(0, 0, 0, 7, 1, 2, 'wood'); O(0, 0, 0, 2, 1, 7, 'wood'); D(-1.5, 1, -1.5, 1.5, 4, 1.5, 'up'); D(-0.8, 4, -0.8, 0.8, 6, 0.8, 'glow'); for (let q = 0; q < 6; q++) O(-13, q * 1.4, -4, 10 - q * 1.7, 1.4, 12, 'accent'); O(10, 0, 3, 3, 2, 9, 'wood'); O(1, 0, 11, 9, 2, 3, 'wood'); for (const [x, z, h] of [[17, -13, 14], [-16, 13, 18], [6, -20, 12]]) { O(x, 0, z, 2, 5, 2, 'wood'); for (let q = 0; q < 4; q++) O(x, 4 + q * h / 5, z, 10 - q * 2.4, h / 5, 10 - q * 2.4, 'leaf'); } }
+      else if (n === 2) { ball(0, 32, 0, 13, 'white'); for (let q = 0; q < 20; q++) { const a = q / 20 * 6.2832; O(Math.cos(a) * 22, 31 + Math.sin(a) * 4, Math.sin(a) * 22, 7, 1.2, 7, 'accent'); } for (const [x, z, w] of [[-12, 8, 7], [11, -10, 5], [13, 12, 4]]) O(x, 0, z, w, 0.8, w, 'stone'); O(0, 0, 0, 6, 1.2, 6, 'glow'); }
+      else if (n === 3) { for (let q = 0; q < 8; q++) { const a = q / 8 * 6.2832, x = Math.cos(a) * 19, z = Math.sin(a) * 19; O(x, 0, z, 3, 12 + (q & 1) * 5, 3, 'white'); O(x, 12 + (q & 1) * 5, z, 4.4, 1.4, 4.4, 'glow'); } O(0, 0, 0, 12, 1.2, 12, 'stone'); O(0, 1.2, 0, 8, 1.2, 8, 'accent'); O(0, 14, 0, 12, 3, 2, 'up'); O(0, 9.5, 0, 3, 12, 2, 'up'); O(0, 12.4, 0, 6, 6, 2.4, 'up'); }
+      else if (n === 4) { for (let q = 0; q < 12; q++) { const a = q / 12 * 6.2832, x = Math.cos(a) * 17, z = Math.sin(a) * 17; O(x, 0, z, 3.4, 1 + (q % 3), 3.4, 'stone'); for (let e = 0; e < 7; e++) D(x + e * 1.3 - 0.7, 8 + q % 4 * 6 + e * 2, z - 0.7, x + e * 1.3 + 0.7, 9.8 + q % 4 * 6 + e * 2, z + 0.7, e ? e < 3 ? 'up' : 'white' : 'glow'); } O(0, 0, 0, 10, 0.8, 10, 'glow'); }
+      else { for (let q = 0; q < 14; q++) { const a = q / 14 * 6.2832; O(Math.cos(a) * 15, 0, Math.sin(a) * 15, 9, 3 + q % 3, 9, 'wood'); } O(-4, 0, 3, 4, 5, 4, 'up'); O(4, 0, 2, 4, 5, 4, 'glow'); O(0, 0, -5, 4, 5, 4, 'accent'); O(0, 26, 0, 6, 12, 5, 'accent'); O(0, 38, 0, 4, 5, 6, 'up'); O(0, 39, 4, 1.6, 1.6, 3, 'glow'); for (const s of [-1, 1]) for (let q = 0; q < 6; q++) O(s * (6 + q * 5), 31 + q * 3.4, 0, 5.4, 11 - q * 0.8, 2.4, q % 2 ? 'up' : 'accent'); for (let q = 0; q < 5; q++) O(0, 22 - q * 4, -3 - q * 2, 5 - q * 0.6, 5, 2, q % 2 ? 'up' : 'accent'); }
+      c.used.push('secret:' + n);
+    }
     // Hoops: strings of them that hand you from one to the next, spirals up the shafts, and the finishing touches on every hoop a stage put up
     function hoops() {
       const r = stream(i, j, k, 820), t = tools(r), B = new Float64Array(c.boxes.length * 6); c.boxes.forEach((b, n) => { const A = b.A, h = b.h, X = b.step ? Math.abs(A[0][0]) * h[0] + Math.abs(A[1][0]) * h[1] + Math.abs(A[2][0]) * h[2] : h[0], Y = b.step ? Math.abs(A[0][1]) * h[0] + Math.abs(A[1][1]) * h[1] + Math.abs(A[2][1]) * h[2] : h[1], Z = b.step ? Math.abs(A[0][2]) * h[0] + Math.abs(A[1][2]) * h[1] + Math.abs(A[2][2]) * h[2] : h[2]; n *= 6; B[n] = b.x - X; B[n + 1] = b.y - Y; B[n + 2] = b.z - Z; B[n + 3] = b.x + X; B[n + 4] = b.y + Y; B[n + 5] = b.z + Z; });
@@ -455,5 +469,5 @@ const World = (() => {
   // First surface under a point: {h, x, y, z (normal), box} or null
   function below(x, y, z, max) { const r = ray(x, y, z, 0, -1, 0, max); return r && { h: y - r.t, x: r.x, y: r.y, z: r.z, box: r.box }; }
   const vols = (x, y, z) => { const l = around(x, y, z); if (nearVols && !solo) return nearVols; const o = []; for (const c of l) for (const v of c.vols) o.push(v); nearVols = solo ? null : o; return o; };
-  return { load, clock, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
+  return { load, clock, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, secret, secretNear, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
 })();

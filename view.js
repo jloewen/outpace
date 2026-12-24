@@ -11,17 +11,18 @@ const View = (() => {
   // C.far = current view distance, C.limit = the most it may grow to, C.fps = how often the figure changes pose, C.pix = screen pixels per art pixel
   const C = { yaw: 0, pitch: 0.2, idle: 9, dist: 6.4, room: 6.4, zoom: 1, near: 1, fov: 72, roll: 0, kick: 0, dip: 0, f: V3(0, 3, 20), fx: true, far: 500, limit: 900, fps: 12, pix: 3, wow: 1, aim: true, pats: 1 };
 
-  // ---------- rush: how fast it should FEEL. Calm below ~18 m/s, colour building to ~66, then full rainbow by 90 ----------
+  // ---------- rush: how fast it should FEEL. Calm below ~24 m/s, colour building to ~115, and the full rainbow only from about 130 ----------
   const RAINBOW = 'vec3 rain(float t){return clamp(abs(mod(t*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}\n';
   const H = { next: 82, raw: 0, s: 0, heat: 0, prism: 0, col: new THREE.Color(0x20263d) }, HU = { hT: { value: 0 }, hP: { value: 0 }, hC: { value: H.col }, hA: { value: 0 }, hW: { value: 0.5 }, hD: { value: new THREE.Vector3(0, 0, 1) } };
-  const RAMP = [[16, 0x20263d], [29, 0x2f7bff], [42, 0x8f45ff], [54, 0xff3da0], [66, 0xffa41c], [80, 0xfff0a0]].map(([s, c]) => [s, new THREE.Color(c)]), step01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const RAMP = [[18, 0x20263d], [38, 0x2f7bff], [58, 0x8f45ff], [78, 0xff3da0], [98, 0xffa41c], [118, 0xfff0a0]].map(([s, c]) => [s, new THREE.Color(c)]), step01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const rushOf = pl => pl.rag || pl.crash ? 0 : Math.hypot(pl.v.x, pl.v.y < 0 ? pl.v.y * 0.7 : pl.v.y, pl.v.z); // plain falling counts for less
   const BARRIER = 82;
   function rush(pl, dt) {
-    H.raw = rushOf(pl); H.s += (H.raw - H.s) * (1 - Math.exp(-(H.raw > H.s ? 9 : 2) * dt)); H.heat = step01(18, 72, H.s); H.prism = step01(70, 90, H.s); H.press = H.next ? step01(H.next - 15, H.next - 1, H.raw) : 0;
+    H.raw = rushOf(pl); H.s += (H.raw - H.s) * (1 - Math.exp(-(H.raw > H.s ? 9 : 2) * dt)); H.heat = step01(24, 108, H.s); H.prism = step01(118, 146, H.s); H.press = H.next ? step01(H.next - 15, H.next - 1, H.raw) : 0;
     let n = 1; while (n < RAMP.length - 1 && H.s > RAMP[n][0]) n++; const [a, b] = [RAMP[n - 1], RAMP[n]]; H.col.copy(a[1]).lerp(b[1], Math.min(1, Math.max(0, (H.s - a[0]) / (b[0] - a[0]))));
-    HU.hT.value = (HU.hT.value + dt) % 600; HU.hP.value = H.prism; HU.hA.value = step01(19, 40, H.s); if (H.raw > 3) HU.hD.value.set(pl.v.x, pl.v.y, pl.v.z).normalize();
-    const k = C.fx ? C.wow : 0, h = k * 0.5; HU.hW.value = C.wow * 0.5; PU.heat.value = step01(34, 84, H.s) * h; PU.prism.value = H.prism * h; // the wide view and the shock wave say it best, so the rest runs at half PU.tm.value = HU.hT.value; wave += dt / 0.7; PU.wave.value.set(wave * 1.5, wave < 1 ? (1 - wave) * k : 0);
+    HU.hT.value = (HU.hT.value + dt) % 600; HU.hP.value = H.prism; HU.hA.value = step01(26, 70, H.s); if (H.raw > 3) HU.hD.value.set(pl.v.x, pl.v.y, pl.v.z).normalize();
+    const k = C.fx ? C.wow : 0, h = k * 0.5; HU.hW.value = C.wow * 0.5; PU.heat.value = step01(44, 118, H.s) * h; PU.prism.value = H.prism * h; // the wide view and the shock wave say it best, so the rest runs at half
+    PU.tm.value = HU.hT.value; wave += dt / 0.7; PU.wave.value.set(wave * 1.5, wave < 1 ? (1 - wave) * k : 0);
   }
   let wave = 9;
 
@@ -225,10 +226,10 @@ const View = (() => {
 
   // ---------- runner: a stickman cut from square blocks, flat coloured like a sprite ----------
   const lam = c => new THREE.MeshLambertMaterial({ color: c }), ink = lam(0x262d4a), coral = lam(0xff6f57), white = new THREE.MeshBasicMaterial({ color: 0xffffff }), hatM = new THREE.MeshLambertMaterial({ vertexColors: true });
-  // Three flat tones by which way a face points, nothing smooth. At speed the whole figure takes on colour, then turns into a rainbow hologram
+  // Three flat tones by which way a face points, nothing smooth. At speed the whole figure takes on colour, then a rainbow sheen. Never so much that you can't see what they are wearing
   for (const m of [ink, coral, hatM]) m.onBeforeCompile = s => {
     Object.assign(s.uniforms, HU); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float hT,hP,hA;uniform vec3 hC;' + RAINBOW)
-      .replace('#include <dithering_fragment>', 'vec3 fn=normalize(vNormal);float tone=fn.y>.6?1.7:abs(fn.x)>.6?.72:1.;gl_FragColor.rgb=diffuseColor.rgb*tone;float rim=tone>1.5?.75:tone<.8?.15:.4;gl_FragColor.rgb=mix(gl_FragColor.rgb,hC*(.45+rim*.9),hA*' + (m === ink ? '.8' : '.35') + ');float band=floor(vViewPosition.y*8.)/8.;vec3 holo=rain(rim*.4+band*.45-floor(hT*10.)*.07);holo=holo*holo*.85+.12+rim*.25;gl_FragColor.rgb=mix(gl_FragColor.rgb,holo,hP);');
+      .replace('#include <dithering_fragment>', 'vec3 fn=normalize(vNormal);float tone=fn.y>.6?1.7:abs(fn.x)>.6?.72:1.;gl_FragColor.rgb=diffuseColor.rgb*tone;float rim=tone>1.5?.75:tone<.8?.15:.4;gl_FragColor.rgb=mix(gl_FragColor.rgb,hC*(.45+rim*.9),hA*' + (m === ink ? '.22' : '.1') + ');float band=floor(vViewPosition.y*8.)/8.;vec3 holo=rain(rim*.4+band*.45-floor(hT*10.)*.07);holo=holo*holo*.85+.12+rim*.25;gl_FragColor.rgb=mix(gl_FragColor.rgb,holo,hP*' + (m === ink ? '.4' : '.18') + ');');
   };
   const joint = (parent, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
   const mesh = (parent, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = m !== white; parent.add(o); return o; };
@@ -248,10 +249,14 @@ const View = (() => {
   let bob = 0, bobV = 0;
   // Hat: every block of it in one mesh, so any hat costs a single draw
   const hat = mesh(head, new THREE.BufferGeometry(), hatM, 0, 0.5575, 0); hat.visible = false; hat.scale.setScalar(0.05);
-  let outfit = Wear.DEF;
+  const facing_ = mesh(head, new THREE.BufferGeometry(), hatM, 0, 0.5575, 0), pack = mesh(chest, new THREE.BufferGeometry(), hatM, 0, 0.1, 0); for (const o of [facing_, pack]) { o.visible = false; o.scale.setScalar(0.05); }
+  const cube = new THREE.BoxGeometry(1, 1, 1); let outfit = Wear.DEF;
+  function put(o, B) {
+    o.visible = B.length > 0; o.geometry.dispose();
+    if (B.length) { const g = join(B.map(([x, y, z, a, h, d]) => cut(a, h, d).translate(x, y, z))), c = new Float32Array(B.length * 108), k = new THREE.Color(); B.forEach((b, i) => { k.setHex(b[6]); for (let v = 0; v < 36; v++) c.set([k.r, k.g, k.b], (i * 36 + v) * 3); }); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); o.geometry = g; }
+  }
   function wear(w) {
-    outfit = w = Wear.clean(w); ink.color.setHex(w.body); coral.color.setHex(w.trim); white.color.setHex(w.eye); const B = Wear.boxes(w.hat, w.h1, w.h2); hat.visible = B.length > 0; hat.geometry.dispose();
-    if (B.length) { const g = join(B.map(([x, y, z, a, h, d]) => cut(a, h, d).translate(x, y, z))), c = new Float32Array(B.length * 108), k = new THREE.Color(); B.forEach((b, i) => { k.setHex(b[6]); for (let v = 0; v < 36; v++) c.set([k.r, k.g, k.b], (i * 36 + v) * 3); }); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); hat.geometry = g; }
+    outfit = w = Wear.clean(w); ink.color.setHex(w.body); coral.color.setHex(w.trim); white.color.setHex(w.eye); put(hat, Wear.boxes(w.hat, w.h1, w.h2)); put(facing_, Wear.boxes(w.face, w.f1, w.f2, Wear.FACES)); put(pack, Wear.boxes(w.back, w.b1, w.b2, Wear.BACKS)); wake.set(w);
     scarf.cut(w);
   }
   // Two square bars per limb, overlapping at the joint
@@ -266,7 +271,7 @@ const View = (() => {
   const parts = []; root.traverse(o => { if (o.isMesh && (o.material === ink || o.material === coral)) parts.push(o); });
   const GHOSTS = 5, SHELLS = 3, auraM = new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: HU,
     vertexShader: 'uniform float hT,hA,hP;uniform vec3 hD;varying vec3 q;varying float sh;void main(){sh=float(gl_InstanceID);vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);float back=max(0.,-dot(n,hD)),t=floor(hT*14.),f=.6+.4*sin(w.x*9.+w.y*13.+w.z*9.+t*2.4+sh);w.xyz+=n*(.035+.055*sh)*(hA+1.6*hP)*(.75+.25*f)-hD*back*back*f*(.25+.45*sh)*(hA*.5+1.3*hP);q=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: RAINBOW + 'uniform float hT,hA,hP,hW;uniform vec3 hC;varying vec3 q;varying float sh;void main(){vec3 c=mix(hC*1.25+.05,rain(q.y*.55+sh*.17-hT*.8),hP);gl_FragColor=vec4(c,hW*hA*(sh<.5?.85:sh<1.5?.42+.2*hP:.2+.2*hP));}' });
+    fragmentShader: RAINBOW + 'uniform float hT,hA,hP,hW;uniform vec3 hC;varying vec3 q;varying float sh;void main(){vec3 c=mix(hC*1.25+.05,rain(q.y*.55+sh*.17-hT*.8),hP);gl_FragColor=vec4(c,hW*hA*(sh<.5?.5:sh<1.5?.24+.2*hP:.1+.2*hP));}' });
   const ghostM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...HU, now: { value: 0 } },
     vertexShader: 'uniform float now;varying float age,z;void main(){age=mod(now-float(gl_InstanceID)+' + GHOSTS + '.,' + GHOSTS + '.)/' + GHOSTS + '.;vec4 m=viewMatrix*instanceMatrix*vec4(position,1.);z=-m.z;gl_Position=projectionMatrix*m;}',
     fragmentShader: RAINBOW + 'uniform float hT,hA,hP;uniform vec3 hC;varying float age,z;void main(){vec3 c=mix(hC,rain(age*.9-hT*.6),hP);gl_FragColor=vec4(c,(1.-age)*.6*smoothstep(3.,8.,z)*max(hP,hA*.35));}' });
@@ -386,9 +391,19 @@ const View = (() => {
       qi.copy(pelvis.quaternion).multiply(L.u.quaternion).invert(); L.l.quaternion.setFromUnitVectors(DOWN, aim(k, b, qi)); L.e.rotation.set(0, 0, 0);
     }
   }
+  // The runner's own trail: a line of blocks let go behind them, so many a second however fast they go
+  const wake = (() => {
+    const N = 110, L = Array.from({ length: N }, () => ({ t: 1, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0 })), m = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial(), N), k = new THREE.Color(); let T = null, w = null, at = 0, n = 0, due = 0; m.frustumCulled = false; m.visible = false; for (let i = 0; i < N; i++) m.setColorAt(i, k); scene.add(m); const was = V3();
+    return { set(o) { w = o; T = o.trail ? Wear.TRAILS[o.trail] : null; m.visible = !!T; for (const d of L) d.t = 1; },
+      step(pl, dt) {
+        if (!T) return; const [, c, size, life, fall, wild, lines] = T, show = !!C.show && !C.show.quiet, go = (show || Math.hypot(pl.v.x, pl.v.y, pl.v.z) > 8) && !pl.rag; if (pos.distanceTo(was) > 25) was.copy(pos); due = go ? due + dt * 62 : 0; const many = Math.min(6, Math.floor(due)); due -= many; const fx = Math.sin(face), fz = Math.cos(face);
+        for (let q = 0; q < many; q++) { const f = (q + 1) / many, d = L[at = (at + 1) % N], s = lines === 2 ? (n & 1 ? 0.24 : -0.24) : 0, r = () => (Math.random() - 0.5) * wild; Object.assign(d, { t: 0, x: was.x + (pos.x - was.x) * f + fz * s - fx * 0.25, y: was.y + (pos.y - was.y) * f + 0.75 + r() * 0.12, z: was.z + (pos.z - was.z) * f - fx * s - fz * 0.25, u: r() - (show ? fx * 3 : 0), v: r() * 0.7 + (fall > 3 ? 1.6 : 0), w: r() - (show ? fz * 3 : 0) }); m.setColorAt(at, k.setHex(c === 1 ? w.t1 : c === 0 ? n & 1 ? w.t2 : w.t1 : Wear.ramp(c, n >> (lines - 1)))); n++; }
+        was.copy(pos); if (many) m.instanceColor.needsUpdate = true; for (let i = 0; i < N; i++) { const d = L[i]; d.t += dt / life; const s = d.t < 1 ? size * (1 - d.t) : 0; d.v -= fall * dt; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; M.makeScale(s, s, s).setPosition(d.x, d.y, d.z); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true;
+      } };
+  })();
   // Scarf tails: the one soft thing on the figure, so speed and direction read from behind
   const scarf = (() => {
-    let N = 7, wide = 0.105, grow = -0.006, tails = []; const d = V3(), MOST = 48, k = new THREE.Color();
+    let N = 7, wide = 0.105, grow = -0.006, tails = []; const d = V3(), MOST = 60, k = new THREE.Color();
     const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), MOST); m.frustumCulled = false; for (let i = 0; i < MOST; i++) m.setColorAt(i, k); scene.add(m);
     function shape(w) { const [, T, n, a, b, gap] = Wear.CUTS[w.cut]; N = n; wide = a; grow = b; tails = Array.from({ length: T }, (_, q) => ({ x: ((T - 1) / 2 - q) * gap, p: Array.from({ length: N }, (_, i) => V3(pos.x, pos.y + 1.3 - i * 0.1, pos.z)) })); m.count = T * N; m.visible = T > 0; for (let q = 0; q < T; q++) for (let i = 0; i < N; i++) m.setColorAt(q * N + i, k.setHex(Wear.segment(w, i, q, N))); m.instanceColor.needsUpdate = true; }
     function update(dt, pl) {
@@ -407,7 +422,7 @@ const View = (() => {
   wear(outfit);
 
   // ---------- speed trail (a string of cubes) + wind streaks ----------
-  const TN = 40, tp = Array.from({ length: TN }, () => V3(0, 0, 0)), cube = new THREE.BoxGeometry(1, 1, 1);
+  const TN = 40, tp = Array.from({ length: TN }, () => V3(0, 0, 0));
   const trail = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), TN); trail.frustumCulled = false; scene.add(trail);
   const tc = new THREE.Color(), tc2 = new THREE.Color(), WN = 60, wind = Array.from({ length: WN }, () => V3(1e9, 0, 0)), wm = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false }), WN); wm.frustumCulled = false; scene.add(wm);
   let clock = 0, trailW = 0, trailT = 0; const dirV = V3(0, 0, 1), side1 = V3(), side2 = V3(), qw = new THREE.Quaternion(), FWD = V3(0, 0, 1), rel = V3(), scl = V3();
@@ -523,6 +538,7 @@ const View = (() => {
     arrows.count = n; arrows.visible = n > 0; heads.count = m; heads.visible = m > 0; if (n) arrows.instanceMatrix.needsUpdate = arrows.instanceColor.needsUpdate = true; if (m) heads.instanceMatrix.needsUpdate = heads.instanceColor.needsUpdate = true;
   }
   function effects(pl, dt) {
+    wake.step(pl, dt);
     const f = pl.dashFrac, on = f >= 0 && !pl.dashAir; goal.visible = shrink.visible = on;
     if (on) {
       const hot = pl.inWindow, mid = (TUNE.winStart + TUNE.winEnd) / 2, k = Math.max(0.3, 0.95 + (mid - f) * 3.4);

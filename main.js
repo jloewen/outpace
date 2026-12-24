@@ -9,9 +9,9 @@
   let playing = false, sens = 1;
 
   // ---------- settings ----------
-  const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100, volMus: 50,
+  const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100, volMus: 50, ui: 100,
     variety: 32, pats: 100, area: 10, islands: 100, stages: 100, hoopN: 100, deco: 100 }; // sliders that aren't movement
-  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, music: true, safe: false, still: false, dim: true, rate: false, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
+  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, music: true, safe: false, still: false, dim: true, rate: false, dev: false, ui: 100, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
   try {
     const now = localStorage.getItem(STORE), old = JSON.parse(localStorage.getItem('driftline2') || 'null');
     if (now) Object.assign(S, JSON.parse(now));
@@ -25,12 +25,14 @@
   if (S.v < 4) { S.v = 4; for (const k of ['jumps', 'dashes', 'jumpRegen', 'dashRegen']) delete S.tune[k]; } // three of each, and quicker with your feet down
   if (S.v < 6) { S.v = 6; for (const k of ['jumps', 'dashes', 'jumpRegen', 'jumpRegenAir', 'dashRegen', 'dashRegenAir', 'boost', 'launch', 'launchGain', 'wallBoost']) delete S.tune[k]; } // one stamina bar now
   if (!Array.isArray(S.found)) S.found = []; if (!S.feats || typeof S.feats !== 'object') S.feats = {};
+  if (!S.stat || typeof S.stat !== 'object') S.stat = {}; if (!S.paid || typeof S.paid !== 'object') S.paid = {}; if (!Number.isFinite(S.coins)) S.coins = 0;
   if (S.v < 5) { S.v = 5; if (S.variety === 24) S.variety = 32; const w = S.wear || {}; for (const [k, v] of [['hat', w.hat], ['cut', w.cut], ['pat', w.pat]]) if (v) S.feats[k + ':' + v] = 1; } // whatever you were wearing when goals came in stays yours
+  if (S.v < 7) { S.v = 7; for (const c of ['run', 'dash', 'slide', 'wall', 'climb', 'fall', 'hoop', 'bounce', 'route']) if (S.feats[c]) { S.feats[c + ':all'] = 1; delete S.feats[c]; } if (S.feats.wind) { S.feats['hat:plane'] = 1; delete S.feats.wind; } const w = S.wear || {}; for (const k of ['hat', 'cut', 'pat']) if (w[k]) S.feats[k + ':' + w[k]] = 1; S.best = S.best || {}; } // goals won before, and what you had on, stay yours
   { const b = freshBinds(), o = S.binds || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => typeof o[a][i] === 'string' ? o[a][i] : ''); for (const a in b) if (!Array.isArray(o[a])) b[a] = b[a].map(c => Object.keys(o).some(k => k in b && Array.isArray(o[k]) && o[k].includes(c)) ? '' : c); S.binds = b; }
   // Settings, page by page: key, name, least, most, step. fx and snd are switches
   const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['zoom', 'Camera distance (or scroll in the game)', 40, 300, 5], ['fx', 'Tilt, zoom and speed effects']]],
     ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 2, 0.1], ['aim', 'Show where hoops send you'], ['ghost', 'Race a ghost of your best run']]],
-    ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5], ['music', 'Music that follows your speed'], ['volMus', 'Music', 0, 100, 5]]], ['comfort', 'Comfort', [['still', 'Less motion: no camera tilt, zoom, shake or shock waves'], ['safe', 'Colour-blind friendly signals'], ['dim', 'Fade the bars that are full'], ['rate', 'Show the frame rate']]], ['data', 'Saves', []], ['Sandbox'],
+    ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5], ['music', 'Music that follows your speed'], ['volMus', 'Music', 0, 100, 5]]], ['comfort', 'Comfort', [['still', 'Less motion: no camera tilt, zoom, shake or shock waves'], ['safe', 'Colour-blind friendly signals'], ['dim', 'Fade the bars that are full'], ['rate', 'Show the frame rate'], ['ui', 'Size of menus and readouts %', 60, 200, 5]]], ['data', 'Saves', []], ['devs', 'Dev mode', [['dev', 'Unlock everything, with unlimited coins']]], ['Sandbox'],
     ['colours', 'Colours', [['variety', 'Different colour schemes', 1, 32, 1], ['area', 'Size of each colour area', 4, 20, 1], ['pats', 'Surface patterns %', 0, 100, 5], ['deco', 'Decoration %', 0, 100, 10]]],
     ['layout', 'Layout', [['islands', 'Islands %', 40, 140, 10], ['stages', 'Buildings and obstacles %', 0, 150, 10], ['hoopN', 'Hoops %', 0, 200, 10]]], ['Advanced'],
     ['running', 'Running and air', [['run', 'Run speed', 4, 30, 0.5], ['airTurn', 'Air steering', 0.5, 8, 0.1], ['gravDown', 'Fall gravity', 16, 60, 1], ['fall', 'Top fall speed', 25, 100, 1], ['dropPush', 'Fast fall push', 0, 50, 1], ['dropPull', 'Fast fall pull', 0, 160, 5], ['dropMax', 'Fast fall top speed', 30, 120, 1]]],
@@ -40,16 +42,19 @@
     ['ramps', 'Slides and ramps', [['landPay', 'Clean landing boost', 0, 20, 0.5], ['landWin', 'Clean landing timing (seconds)', 0.03, 0.25, 0.01], ['landSlope', 'Speed from landing on slopes', 0, 30, 1], ['slideFric', 'Slide friction', 0, 8, 0.2], ['slideTurn', 'Slide steering', 0.5, 6, 0.1], ['launch', 'Ramp launch power', 10, 70, 1], ['launchGain', 'Ramp speed bonus', 0, 2, 0.05], ['hoop', 'Hoop strength', 0.2, 2, 0.05]]],
     ['walls', 'Walls and ledges', [['wallTime', 'Wall run time', 0.5, 6, 0.1], ['wallBoost', 'Wall jump speed boost', 0, 20, 0.5], ['wallUp', 'Wall jump height', 6, 26, 0.5], ['wallOut', 'Wall jump push', 4, 22, 0.5], ['ledgeKick', 'Ledge slide boost', 0, 14, 0.5], ['crash', 'Crash speed', 12, 80, 1]]],
     ['combo', 'Combo', [['combo', 'Combo speed bonus', 0, 2, 0.1], ['comboTime', 'Combo time', 2, 12, 0.5]]]];
-  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true, music: true, safe: false, still: false, dim: true, rate: false };
+  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true, music: true, safe: false, still: false, dim: true, rate: false, dev: false };
    if (!S.best || typeof S.best !== 'object') S.best = {}; let run = null; // run = the level attempt in progress, or null in the sandbox
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
   const val = k => k in CAM ? S[k] : TUNE[k], tuned = () => SLIDERS.some(([k]) => !(k in CAM) && Math.abs(TUNE[k] - DEF[k]) > 1e-6); // tuned = the movement itself has been changed
   function apply() {
     Object.assign(TUNE, DEF); for (const [k, , a, b] of SLIDERS) { const v = S.tune && S.tune[k]; if (!(k in CAM) && Number.isFinite(v)) TUNE[k] = Math.min(b, Math.max(a, v)); }
     for (const k in CAM) if (!Number.isFinite(S[k])) S[k] = CAM[k];
-    sens = S.sens; View.C.zoom = S.zoom / 100; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.still ? 0 : S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx && !S.still; body.classList.toggle('nodim', !S.dim); $('fpsNow').hidden = !S.rate; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
+    sens = S.sens; View.C.zoom = S.zoom / 100; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.still ? 0 : S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx && !S.still; body.classList.toggle('nodim', !S.dim); fit(); Feats.dev = !!S.dev; if (window.game) { drawRail(); if (pageNow === 'wear') drawWear(S.wear); } $('fpsNow').hidden = !S.rate; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
     for (const [k, , a, b] of SLIDERS) { const el = $('t-' + k); el.value = val(k); el.style.setProperty('--f', (val(k) - a) / (b - a) * 100 + '%'); $('o-' + k).textContent = +(+val(k)).toFixed(2); el.parentNode.lastChild.classList.toggle('same', Math.abs(val(k) - (k in CAM ? CAM[k] : DEF[k])) < 1e-6); } if (window.game) Sound.levels();
   }
+  // Menus and readouts grow with the window, so they look the same on a big monitor as on a small one
+  function fit() { document.documentElement.style.setProperty('--ui', Math.max(1, Math.min(3, innerWidth / 1500, innerHeight / 860)) * S.ui / 100); }
+  addEventListener('resize', fit);
   // The stamina bar has a mark for every dash it holds
   function makePips() {
     $('stamBar').style.setProperty('--n', TUNE.stamina / Math.max(0.1, TUNE.dashCost));
@@ -61,7 +66,8 @@
   const LOOKS = [['Blank', 'White and light grey. Only ramps, boosts, pads and hoops have colour', { main: 'Blank', variety: 1, pats: 20, deco: 20 }], ['One scheme', 'The same colours everywhere', { variety: 1, pats: 60, deco: 60 }], ['A few', 'Four schemes, calmer surfaces', { variety: 4, pats: 70, deco: 70 }], ['Everything', 'Every scheme, full detail', { variety: 32, pats: 100, deco: 100 }]];
   let sandT = 0;
   $('tune').querySelector('[data-of=colours] h3').insertAdjacentHTML('afterend', '<div class="looks" id="looks"></div><h4>Home colours</h4><div class="pals" id="pals"></div>');
-  $('tune').querySelector('[data-of=layout] h3').insertAdjacentHTML('afterend', '<p class="note">100 is the usual amount. Changing islands or buildings takes you back to the start.</p>');
+  $('tune').querySelector('[data-of=devs] h3').insertAdjacentHTML('afterend', '<p class="note">For looking round. Your real coins, goals and prizes are kept as they are, and come back when you turn this off.</p>');
+  $('tune').querySelector('[data-of=layout] h3').insertAdjacentHTML('afterend', '<div class="row first"><button id="fresh">New world</button><span class="note">Builds a different sandbox and starts you at its home.</span></div><p class="note">100 is the usual amount. Changing islands or buildings takes you back to the start.</p>');
   for (const id of ['running', 'jumping', 'dashing', 'stam', 'ramps', 'walls', 'combo']) $('tune').querySelector(`[data-of=${id}] h3`).insertAdjacentHTML('afterend', '<p class="note">The game is built around the usual values, and odd ones can make a level impossible. Times set with changed values are marked.</p>');
   function drawLooks() {
     const hexed = c => '#' + c.toString(16).padStart(6, '0');
@@ -76,10 +82,13 @@
     clearTimeout(sandT); const { islands, stages } = World.opt; if (!World.setup(plan())) return; const moved = islands !== World.opt.islands || stages !== World.opt.stages;
     if (run) { if (moved) S.at = null; return; } View.reload(); if (moved) { respawn(); S.at = null; save(); } zoneNow = ''; View.region(World.visit(player.p.x, player.p.y, player.p.z), true); View.fill(player);
   }
-  let pageNow = 'levels';
-  const page = n => { const from = pageNow; pageNow = n; if (from !== n) { if (from === 'maker' && Maker.open) Maker.close(); if (from === 'wear') unpark(); } if (n === 'wear') { drawWear(); park({ yaw: 0, pitch: 0.1, dist: 3.4, y: 1, side: 0.27, solid: true }); View.C.show.yaw = faceYaw() + 0.35; } if (n === 'replays') drawReplays(); if (n === 'levels' && from === n) { catNow = ''; drawLevels(); } body.classList.toggle('wearing', n === 'wear'); for (const e of document.querySelectorAll('[data-for]')) e.hidden = e.dataset.for !== n; for (const e of document.querySelectorAll('[data-page]')) e.dataset.page === n ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); $('pages').scrollTop = 0; };
+  // The menu has two layers: a short first one, and a few pages behind each of its groups
+  let pageNow = 'levels', group = ''; const GROUPS = { you: ['Your runner', [['wear', 'Wardrobe'], ['slot', 'Slot machine'], ['goals', 'Goals']]], make: ['Create', [['maker', 'Level designer'], ['replays', 'Replays']]], opts: ['Options', [['settings', 'Settings'], ['controls', 'Controls'], ['how', 'How to play']]] };
+  function drawRail() { const g = GROUPS[group], dot = S.news ? '<i class="dot" title="New"></i>' : ''; body.classList.toggle('sub', !!g); $('nav').innerHTML = g ? `<button data-back>&lsaquo; Back</button><h2>${g[0]}</h2>` + g[1].map(([k, n]) => `<button data-page="${k}"${k === pageNow ? ' aria-current="page"' : ''}>${n}${k === 'goals' ? dot : ''}</button>`).join('') : `<button data-page="levels"${pageNow === 'levels' ? ' aria-current="page"' : ''}>Levels</button>` + Object.keys(GROUPS).map(k => `<button data-group="${k}">${GROUPS[k][0]}${k === 'you' ? dot : ''}</button>`).join(''); }
+  const page = n => { const from = pageNow; pageNow = n; if (from !== n) { if (from === 'maker' && Maker.open) Maker.close(); if (from === 'wear' || from === 'slot') unpark(); } for (const g in GROUPS) if (GROUPS[g][1].some(q => q[0] === n)) group = g; if (n === 'levels') group = ''; if (n === 'slot') drawSlot(); if (n === 'goals') { drawGoals(); save(); } if (n === 'wear') { drawWear(S.wear); park({ yaw: 0, pitch: 0.1, dist: 3.4, y: 1, side: 0.27, solid: true }); View.C.show.yaw = faceYaw() + 0.35; } if (n === 'replays') drawReplays(); if (n === 'levels' && from === n) { catNow = ''; drawLevels(); } body.classList.toggle('wearing', n === 'wear'); for (const e of document.querySelectorAll('[data-for]')) e.hidden = e.dataset.for !== n; drawRail(); $('pages').scrollTop = 0; };
   const sheet = n => { for (const e of document.querySelectorAll('[data-of]')) e.hidden = e.dataset.of !== n; for (const e of document.querySelectorAll('[data-sheet]')) e.setAttribute('aria-current', e.dataset.sheet === n); };
-  $('rail').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) page(b.dataset.page); }); $('subs').onclick = e => { const b = e.target.closest('[data-sheet]'); if (b) sheet(b.dataset.sheet); }; sheet('camera');
+  $('rail').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.page) page(d.page); else if (d.group) { page(GROUPS[d.group][1][0][0]); $('nav').querySelector('[aria-current]').focus(); } else if (d.back !== undefined) home(); }); function home() { const g = group; page('levels'); $('nav').querySelector(`[data-group=${g}]`)?.focus(); }
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !playing && !e.defaultPrevented && !W && !body.classList.contains('done') && group && !listen) { e.preventDefault(); home(); } }); $('subs').onclick = e => { const b = e.target.closest('[data-sheet]'); if (b) sheet(b.dataset.sheet); }; sheet('camera');
   // ---------- saves: how much room they take, and a file to carry them in ----------
   { const box = document.createElement('div'), mine = () => Object.keys(localStorage).filter(k => k.startsWith('driftline')), kb = l => (l.reduce((n, k) => n + k.length + localStorage.getItem(k).length, 0) / 1024).toFixed(0) + ' KB'; $('tune').querySelector('[data-of=data] .row').replaceWith(box); let word = '';
     const show = () => { const l = mine(), g = l.filter(k => k.startsWith('driftline-ghost-')), r = l.filter(k => k.startsWith('driftline-replay-')); box.innerHTML = `<p>Everything the game keeps on this computer: <b>${kb(l)}</b>. ${r.length} replays take ${kb(r)} and ${g.length} ghosts take ${kb(g)}. Replays are only kept when you say so.</p><div class="row"><button data-d="ghosts"${g.length ? '' : ' disabled'}>Delete ghosts</button><button data-d="out">Back up to a file</button><button data-d="in">Restore from a file</button></div><p class="note" role="status">${word}</p><input type="file" accept=".json,application/json" hidden>`; };
@@ -138,8 +147,8 @@
     lock();
   }
   function stop() { playing = false; snap(false); if (zoomed) { zoomed = false; S.zoom = Math.round(S.zoom / 5) * 5; apply(); } body.classList.remove('playing'); clear(); Sound.loop(false, 0); if (!run) S.at = { ...player.safe }; save(); if (document.pointerLockElement) document.exitPointerLock(); backToPage(); }
-  const backToPage = () => { if (pageNow === 'wear') page('wear'); else if (pageNow === 'maker' && Maker.open) showOwn(Maker.get(Maker.id), null); else if (pageNow === 'replays') drawReplays(); };
-  drawLooks(); $('go').onclick = start; $('restart').onclick = () => { run ? again() : respawn(); start(); };
+  const backToPage = () => { if (pageNow === 'wear') page('wear'); else if (pageNow === 'maker' && Maker.open) showOwn(Maker.get(Maker.id), null); else if (pageNow === 'replays') drawReplays(); else if (pageNow === 'goals') drawGoals(); drawRail(); };
+  drawLooks(); drawRail(); $('go').onclick = start; $('toLevels').onclick = () => { const c = run && Levels.catOf(run.c.def); enter(''); catNow = c ? c[0] : ''; page('levels'); catNow = c ? c[0] : ''; drawLevels(); }; $('restart').onclick = () => { run ? again() : respawn(); start(); };
   $('fresh').onclick = () => { S.seed = 1 + Math.floor(Math.random() * 1e6); S.found = []; World.reseed(S.seed); View.reload(); respawn(); zoneNow = ''; save(); start(); };
   // Every key, mouse button and wheel notch arrives here as one code, e.g. KeyW, Mouse0, WheelUp
   const on = a => S.binds[a].some(c => c && keys.has(c)), bound = c => ACTIONS.find(([a]) => S.binds[a].includes(c))?.[0];
@@ -150,7 +159,7 @@
   }
   // Photo mode: everything stops, the bars go, and you look round and zoom as you like. Click keeps the picture
   let shot = false, grabShot = false; function snap(on) { shot = on; clear(); body.classList.toggle('photo', on); }
-  function develop() { grabShot = false; const big = document.createElement('canvas'), k = Math.max(1, Math.round(1920 / canvas.width)), g = big.getContext('2d'); big.width = canvas.width * k; big.height = canvas.height * k; g.imageSmoothingEnabled = false; g.drawImage(canvas, 0, 0, big.width, big.height); big.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'driftline ' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Picture saved to your downloads'); }); }
+  function develop() { grabShot = false; Feats.add('photos'); const big = document.createElement('canvas'), k = Math.max(1, Math.round(1920 / canvas.width)), g = big.getContext('2d'); big.width = canvas.width * k; big.height = canvas.height * k; g.imageSmoothingEnabled = false; g.drawImage(canvas, 0, 0, big.width, big.height); big.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'driftline ' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Picture saved to your downloads'); }); }
   function codeUp(c) { const a = bound(c); keys.delete(c); if (a in hold) hold[a] = on(a); }
   addEventListener('keydown', e => {
     if (!playing) return; if (e.code === 'Escape') return stop();
@@ -204,19 +213,27 @@
     const level = { slide: 0, wind: 0 };
     function bed(l, name, v, f, fall) { v = S.snd ? v : 0; const t = ac.currentTime, up = v > level[name]; level[name] = v; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(v, t, up ? 0.04 : fall); if (v) l.f.frequency.setTargetAtTime(f, t, 0.08); }
     function loop(sliding, s) { if (!ac) return; bed(slide, 'slide', sliding && s > 2 ? Math.min(0.26, 0.04 + s * 0.01) : 0, 500 + s * 26, 0.02); bed(wind, 'wind', Math.max(0, Math.min(0.24, (s - 24) * 0.003 + Math.max(0, s - 60) * 0.004)), 160 + s * 3 + Math.max(0, s - 60) * 14, 0.15); }
-    // ---------- music: written as it plays. Bass and chords while you move, more parts join with speed and combo ----------
-    let mus, soft, beatAt = 0, beatN = 0, lift = 0; const CHORDS = [[0, 3, 7, 10], [-4, 0, 3, 7], [-9, -2, 3, 7], [-2, 2, 5, 9]], RIFF = [0, 2, 1, 3, 2, 1, 3, 2], TUNE8 = [12, -1, 15, 14, -1, 10, 7, -1, 12, -1, 10, 7, 3, -1, 5, 7], note = n => 110 * 2 ** (n / 12);
-    function pluck(f, at, d, v, type) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(v, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g).connect(soft); o.start(at); o.stop(at + d + 0.02); }
-    function tick(at, v) { const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; q.type = 'highpass'; q.frequency.value = 7000; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05); s.connect(q).connect(g).connect(mus); s.start(at, Math.random()); s.stop(at + 0.06); }
-    function thump(at, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.12); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2); o.connect(g).connect(mus); o.start(at); o.stop(at + 0.21); }
+    // ---------- music: jungle at 168 beats a minute, written as it plays. A deep bass and a chopped-up breakbeat, with more of the break the faster you go ----------
+    let mus, soft, low, beatAt = 0, beatN = 0, lift = 0, fill = 0; const STEP = 60 / 168 / 4, note = n => 110 * 2 ** (n / 12), CHORDS = [[0, 3, 7, 10, 14], [-4, 3, 7, 12, 15], [-7, 0, 3, 8, 12], [-2, 2, 5, 9, 14]];
+    // One letter a sixteenth: K kick, S snare, s soft snare, h hat, H open hat
+    const BREAKS = ['K.K..hhs.sKKS.hs', 'K.K.S.hs.sK.S.hs', 'K.h.S.Ks.sK.hsS.', 'KhK.S.hS.sKKShSs', 'K.h.S.h.s.K.S.H.'].map((b, n) => n ? b : 'K.K.S.hs.sKKS.hs'), CUTS = ['KKs.S.ssKKs.SSss', 'K.S.K.S.KSKSsSSS', 'S..S..S.K.S.sSsS'];
+    const BASS = [[0, 0, 5], [6, 0, 3], [10, 0, 2], [13, 3, 3]], BASS2 = [[0, 0, 3], [3, 0, 2], [8, 7, 2], [11, 5, 4]], LEAD = [12, -1, -1, 15, -1, -1, 14, -1, 10, -1, -1, 7, -1, 10, -1, -1];
+    function pluck(f, at, d, v, type, to = soft, bend = 1) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f * bend, at); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f, at + 0.06); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(v, at + 0.01); g.gain.setValueAtTime(v, at + d * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g).connect(to); o.start(at); o.stop(at + d + 0.02); }
+    function grit(at, type, f, d, v) { const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; q.type = type; q.frequency.value = f; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0001, at + d); s.connect(q).connect(g).connect(mus); s.start(at, Math.random()); s.stop(at + d + 0.01); }
+    function hit(f, f2, at, d, v, type = 'sine') { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f2, at + d * 0.6); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g).connect(mus); o.start(at); o.stop(at + d + 0.01); }
+    const DRUM = { K: (at, v) => hit(170, 46, at, 0.17, 0.42 * v), S: (at, v, p) => { grit(at, 'bandpass', 2100 * p, 0.12, 0.42 * v); hit(230 * p, 150 * p, at, 0.09, 0.2 * v, 'triangle'); }, s: (at, v, p) => grit(at, 'bandpass', 2500 * p, 0.05, 0.13 * v), h: (at, v) => grit(at, 'highpass', 8000, 0.03, 0.1 * v), H: (at, v) => grit(at, 'highpass', 6500, 0.16, 0.09 * v) };
     function music(live, speed, combo, dt) {
-      if (!ac) return; if (!mus) { mus = ac.createGain(); mus.gain.value = 0; mus.connect(out); soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 700; soft.connect(mus); }
+      if (!ac) return; if (!mus) { mus = ac.createGain(); mus.gain.value = 0; mus.connect(out); soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 700; soft.connect(mus); low = ac.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 160; low.Q.value = 3; low.connect(mus); }
       const on = live && S.snd && S.music && S.volMus > 0, t = ac.currentTime; mus.gain.setTargetAtTime(on ? S.volMus / 100 : 0, t, on ? 0.4 : 0.15); if (!on) { beatAt = 0; return; }
-      lift += (Math.min(1, speed / 70 + combo * 0.05) - lift) * Math.min(1, dt * (speed / 70 > lift ? 1.5 : 0.35)); soft.frequency.setTargetAtTime(500 + lift * lift * 5200, t, 0.2); if (beatAt < t) beatAt = t + 0.05;
-      while (beatAt < t + 0.15) { const n = beatN++, s = n % 8, C = CHORDS[(n >> 4) % 4], at = beatAt; beatAt += 0.134;
-        if (n % 16 === 0) for (const c of C) pluck(note(c + 12), at, 2.2, 0.045, 'triangle'); if (s === 0 || s === 3 || s === 6) pluck(note(C[0]), at, 0.3, 0.16, 'triangle');
-        if (lift > 0.22) pluck(note(C[RIFF[s]] + 24), at, 0.2, 0.035 + lift * 0.03, 'square'); if (lift > 0.42) tick(at, s % 2 ? 0.035 : 0.015); if (lift > 0.55 || combo >= 4) { if (s % 4 === 0) thump(at, 0.3); }
-        if (combo >= 3) { const m = TUNE8[n % 16]; if (m >= 0) pluck(note(m + 24), at, 0.32, 0.05, 'sawtooth'); } }
+      lift += (Math.min(1, speed / 70 + combo * 0.05) - lift) * Math.min(1, dt * (speed / 70 > lift ? 1.5 : 0.3)); soft.frequency.setTargetAtTime(500 + lift * lift * 4600, t, 0.2); low.frequency.setTargetAtTime(130 + lift * 520, t, 0.15); if (beatAt < t) beatAt = t + 0.05;
+      while (beatAt < t + 0.15) {
+        const n = beatN++, s = n % 16, bar = Math.floor(n / 16), C = CHORDS[(bar >> 1) % 4], at = beatAt; beatAt += STEP; if (s === 0) fill = lift > 0.35 && bar % 4 === 3 ? 1 + Math.floor(Math.random() * CUTS.length) : 0;
+        if (n % 32 === 0) for (const c of C) pluck(note(c + 12), at, STEP * 34, 0.032, 'triangle');
+        for (const [w, k, d] of bar % 2 ? BASS2 : BASS) if (w === s) { const f = note(C[0] + k) / 2; pluck(f, at, STEP * d, 0.3, 'sine', mus, 1.25); if (lift > 0.3) { pluck(f * 1.006, at, STEP * d, 0.11, 'sawtooth', low); pluck(f * 0.994, at, STEP * d, 0.11, 'sawtooth', low); } }
+        // The break: a bare half-time beat at a walk, the whole thing at a run, cut to pieces on the last bar of four
+        const B = fill ? CUTS[fill - 1] : BREAKS[lift < 0.2 ? 4 : (bar * 3 + (bar >> 2)) % 4], q = B[s], v = 0.4 + Math.min(1, lift * 1.6) * 0.6; if (DRUM[q] && (lift > 0.2 || q !== 's')) DRUM[q](at, v, fill ? 1 + s * 0.03 : 1); if (lift > 0.45 && s % 2 === 0) grit(at, 'highpass', 9000, 0.025, s % 4 === 2 ? 0.07 : 0.035);
+        if (lift > 0.5 && (s === 3 || s === 11) && bar % 2) for (const c of C.slice(1, 4)) pluck(note(c + 12), at, 0.13, 0.035, 'sawtooth'); if (combo >= 3) { const m = LEAD[s]; if (m >= 0) pluck(note(m + (bar % 4 > 1 ? 3 : 0) + 24), at, 0.24, 0.045, 'square'); }
+      }
     }
     return { wake, tone, hiss, loop, level, levels, music };
   })();
@@ -264,7 +281,7 @@
   const was = new Map(), put = (k, v, f) => { if (was.get(k) !== v) { was.set(k, v); f(v); } }, text = (id, v) => put(id, v, x => { $(id).textContent = x; }), css = (id, p, v) => put(id + p, v, x => { $(id).style[p] = x; });
   // ---------- levels ----------
   const clockText = t => Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60).toFixed(2), hex = c => '#' + c.toString(16).padStart(6, '0');
-  const MEDALS = [['Prism', 1.12], ['Gold', 1.5], ['Silver', 2.2], ['Bronze', 3.5]], medal = (d, t) => MEDALS.find(m => t <= d.par * m[1]), level = id => Levels.list.find(d => d.id === id) || Maker.get(id), nextOf = d => { const o = Levels.order(), i = o.indexOf(d); return i < 0 ? null : o[i + 1] || null; }, titleOf = d => { const c = Levels.catOf(d); return c ? c[1] + ' ' + (c.levels().indexOf(d) + 1) : 'Your level'; };
+  const MEDALS = [['Prism', 1], ['Gold', 1.12], ['Silver', 1.4], ['Bronze', 2]], medal = (d, t) => MEDALS.find(m => t <= d.par * m[1]), level = id => Levels.list.find(d => d.id === id) || Maker.get(id), nextOf = d => { const o = Levels.order(), i = o.indexOf(d); return i < 0 ? null : o[i + 1] || null; }, titleOf = d => { const c = Levels.catOf(d); return c ? c[1] + ' ' + (c.levels().indexOf(d) + 1) : 'Your level'; };
   function face(yaw) { View.C.yaw = yaw; View.C.pitch = run && run.gates[run.at].look || 0.2; View.C.idle = 0; prev = { ...player.p }; }
   function again() { if (!run) return; bank(); Replay.reset(); text('runD', ''); rivalOf = Replay.loadGhost(run.c.def.id); if (rivalOf && (rivalOf.rev || 1) !== Levels.rev(run.c.def)) rivalOf = null; Feats.start(); run.reset(); run.mod = tuned(); face(run.put(player)); top = 0; body.classList.remove('done'); }
   function enter(id, given) { // '' = sandbox
@@ -280,7 +297,7 @@
   // Your best time, if it was set on the level as it is now
   const bestOf = d => { const b = S.best[d.id]; return b && (b.rev || 1) === Levels.rev(d) ? b : null; };
   function runEvent(e, n) {
-    if (playing) Replay.runEvent(e, n);
+    if (playing) { Replay.runEvent(e, n); if (!tuned()) Feats.event(e, n); }
     const d = run.c.def, best = bestOf(d);
     if (e === 'fall') { back(); say(run.c.def.open ? 'Back you go' : 'Back to the gate', '#ff9c8a'); Sound.tone(300, 120, 0.25, 0.15, 'square'); return; }
     if (e === 'light') { View.event('light', n, player); const k = SCALE[(n - 1) % 5] * (n > 5 ? 2 : 1); Sound.tone(k, k * 1.02, 0.09, 0.05, 'square'); return; }
@@ -289,7 +306,7 @@
     if (e === 'gate') { { const el = $('runG'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } const o = best && best.splits && best.splits.length === run.gates.length && best.splits[n], q = o ? run.t - o : 0; if (o) { text('runD', (q < 0 ? '-' : '+') + Math.abs(q).toFixed(2) + (q < 0 ? ' ahead' : ' behind')); put('runDc', q < 0 ? 'up' : 'down', c => { $('runD').className = c; }); } say(o ? (q < 0 ? '-' : '+') + Math.abs(q).toFixed(2) : 'Gate ' + n + ' of ' + (run.gates.length - 1), o ? (q < 0 ? '#7fe0a0' : '#ff9c8a') : '#fff'); [0, 1].forEach(k => Sound.tone(660 * (1 + k * 0.5), 660 * (1 + k * 0.5), 0.18, 0.14, 'triangle', k * 0.08)); return; }
     // Finished
     const t = run.t, m = d.par ? medal(d, t) : null, mod = !!run.mod, was = best && best.t, unfair = best && mod && !best.mod, record = !was || (best.mod && !mod) || (t < was && !unfair); if (record) { S.best[d.id] = { t, splits: run.splits.map(v => v || 0), rev: Levels.rev(d), ...(mod ? { mod: 1 } : {}) }; save(); }
-    playing = false; clear(); Sound.loop(false, 0); body.classList.remove('playing'); body.classList.add('done'); bank(); lastRun = Replay.take(1e9, about(d, t)); if (lastRun) { const g = Replay.loadGhost(d.id); if (S.ghost !== false && (record || !g || (g.rev || 1) !== Levels.rev(d) || t < g.t)) Replay.saveGhost(d.id, lastRun, { t, rev: Levels.rev(d) }); } if (!mod) Feats.finish({ d, run, gain: was && record && !best.mod ? was - t : 0, time: q => !!bestOf(q), medal: q => (medal(q, bestOf(q).t) || [''])[0] }); rSave.textContent = 'Save replay'; rSave.disabled = false; if (document.pointerLockElement) document.exitPointerLock(); [1, 1.25, 1.5, 2, 2.5].forEach((k, q) => Sound.tone(523 * k, 523 * k, 0.5, 0.16, 'triangle', q * 0.09));
+    playing = false; clear(); Sound.loop(false, 0); body.classList.remove('playing'); body.classList.add('done'); bank(); lastRun = Replay.take(1e9, about(d, t)); if (lastRun) { const g = Replay.loadGhost(d.id); if (S.ghost !== false && (record || !g || (g.rev || 1) !== Levels.rev(d) || t < g.t)) Replay.saveGhost(d.id, lastRun, { t, rev: Levels.rev(d) }); } if (!mod) Feats.finish({ d, run, gain: was && record && !best.mod ? was - t : 0, time: q => !!bestOf(q), medal: q => (medal(q, bestOf(q).t) || [''])[0] }); { const n = !mod && d.par ? Shop.reward(S, d, m ? 4 - MEDALS.indexOf(m) : 0) : 0; $('rCoins').hidden = !n; $('rCoins').textContent = '+' + Shop.coins(n) + ' coins'; save(); } rSave.textContent = 'Save replay'; rSave.disabled = false; if (document.pointerLockElement) document.exitPointerLock(); [1, 1.25, 1.5, 2, 2.5].forEach((k, q) => Sound.tone(523 * k, 523 * k, 0.5, 0.16, 'triangle', q * 0.09));
     $('rName').textContent = titleOf(d) + ': ' + d.name; $('rTime').textContent = clockText(t); $('rMedal').textContent = m ? m[0] : 'Finished'; $('rMedal').className = 'medal ' + (m ? m[0] : ''); const k = m ? MEDALS.indexOf(m) - 1 : 3;
     $('rNote').textContent = (record ? was ? t < was ? 'New best, ' + (was - t).toFixed(2) + ' s faster. ' : 'New best with the usual movement settings. ' : 'First finish. ' : unfair && t < was ? 'Not kept as a best, because movement settings are changed. Your best is ' : 'Your best is ' + clockText(was) + '. ') + (!d.par ? '' : k >= 0 ? MEDALS[k][0] + ' is ' + clockText(d.par * MEDALS[k][1]) + '.' : 'Nothing left to beat but yourself.');
     $('rStats').textContent = 'Top speed ' + Math.round(top) + '   Falls ' + run.falls + (d.open ? '' : '   Missed gates ' + run.misses) + '\nBest combo ' + bestCombo + ''; { const c = comboClip && comboClip.lv === d.id && comboClip.combo === bestCombo && !comboClip.saved; $('rCombo').hidden = !c; $('rCombo').disabled = false; $('rCombo').textContent = 'Save best combo clip'; } $('rNext').hidden = !nextOf(d); drawLevels(); $($('rNext').hidden ? 'rAgain' : 'rNext').focus();
@@ -303,14 +320,14 @@
     const catTile = c => { const l = c.levels(), done = l.filter(d => S.best[d.id]).length, q = l.find(d => d.kit) || l[0]; return tile(`data-cat="${c[0]}"`, l.some(d => d.id === here), Previews.get(q.id, q.pal), c[1], done ? done + ' of ' + l.length + ' finished' : l.length + ' levels'); };
     $('cats').innerHTML = C ? `<button data-cat="">All categories</button>` + Levels.CATS.map(c => `<button data-cat="${c[0]}" aria-pressed="${c === C}">${c[1]}</button>`).join('') : ''; $('cats').hidden = !C; $('levelsH').textContent = C ? C[1] : 'Levels'; $('levelsP').textContent = C ? C[2] + '. Listed from easy to hard.' : 'Each category practises one kind of movement, from easy to hard. The sandbox has no clock and no end.';
     $('levels').innerHTML = C ? C.levels().map(levelTile).join('') : tile('data-level=""', !here, Previews.get('', 'Miami'), 'Sandbox', 'No clock') + (S.best.first ? '' : tile('data-level="first"', here === 'first', Previews.get('first', 'Citrus'), 'First Steps', 'New here? Start with this')) + Levels.CATS.map(catTile).join('') + tile('data-go="maker"', !!(D && D.mine), Maker.all()[0] ? Previews.own(Maker.all()[0]) : Previews.get('playhouse', 'Play'), 'Your levels', Maker.all().length ? Maker.all().length + ' made by you' : 'Build one');
-    $('go').textContent = D ? 'Play ' + D.name : 'Play sandbox'; $('restart').textContent = D ? 'Restart level' : 'Back to start'; $('fresh').hidden = !!D;
+    $('go').textContent = D ? 'Play ' + D.name : 'Play sandbox'; $('restart').textContent = D ? 'Restart level' : 'Back to start'; $('restart').hidden = !D && !S.at; $('toLevels').hidden = !D;
   }
   $('levels').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.go) return page(d.go); if (d.cat !== undefined) { catNow = d.cat; drawLevels(); $('pages').scrollTop = 0; $('cats').querySelector('[aria-pressed=true]')?.focus(); return; } enter(d.level); start(); };
   $('cats').onclick = e => { const b = e.target.closest('button'); if (!b) return; catNow = b.dataset.cat; drawLevels(); (catNow ? $('cats').querySelector('[aria-pressed=true]') : $('levels').firstChild)?.focus(); };
   // ---------- replays ----------
   let W = null, backTo = null; // W = the replay being watched, backTo = what to go back to
   const about = (d, t) => ({ lv: d ? d.id : '', title: d ? d.name : 'Sandbox', t: t || 0, falls: run ? run.falls : 0, ...(run && run.mod ? { mod: 1 } : {}), ...(d && !d.mine ? { rev: Levels.rev(d) } : {}), ...(d && d.mine ? { own: Maker.fix({ id: d.id, name: d.name, look: d.look, dress: d.dress, ground: d.ground === 0 ? 0 : 1, seed: d.seed, list: d.list }) } : {}), ...(d ? {} : { world: { seed: S.seed, opt: plan() } }) });
-  function keep(t) { const why = Replay.save(t, t.title + (t.t ? ' in ' + clockText(t.t) : ' clip')); drawReplays(why); return why; }
+  function keep(t) { const why = Replay.save(t, t.title + (t.t ? ' in ' + clockText(t.t) : ' clip')); drawReplays(why); if (!why) Feats.add('replays'); return why; }
   function clip() { const t = Replay.take(45, about(run ? run.c.def : null)); if (!t) return; const why = keep(t); say(why ? 'No room for more replays' : 'Clip saved', why ? '#ff9c8a' : '#7fe0a0'); callT = 1.2; }
   function drawReplays(why = '') {
     const L = Replay.list, recent = !W && Replay.secs > 3 ? Math.round(Math.min(45, Replay.secs)) : 0; $('replayTop').innerHTML = (recent ? `<p>Your last ${recent} seconds in ${esc(run ? run.c.def.name : 'the sandbox')}</p><button data-act="now">Watch</button><button data-act="keep">Save</button>` : `<p>Finish a level, or press ${esc(names('clip'))} while you play to save the last 45 seconds.</p>`) + (comboClip ? `<p>Your best combo this session: ${comboClip.combo} in ${esc(comboClip.title)}. Save it?</p><button data-act="combo">Watch</button><button data-act="keepcombo"${comboClip.saved ? ' disabled' : ''}>${comboClip.saved ? 'Saved' : 'Save'}</button>` : ''); $('replayNote').textContent = why;
@@ -345,8 +362,10 @@
   }
   // ---------- wardrobe and level designer ----------
   let toastT = 0; const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 5000); };
-  Feats.load(S.feats, f => { save(); toast(f.name + ': ' + Feats.prize(f) + ' unlocked'); [1, 1.25, 1.5, 2].forEach((k, i) => Sound.tone(587 * k, 587 * k, 0.3, 0.14, 'triangle', 0.15 + i * 0.09)); });
+  Feats.load(S.feats, S, f => { save(); if (!f.rare) return; toast(f.name + ', a rare one. ' + Feats.prize(f) + ' is yours'); [1, 1.5].forEach((k, i) => Sound.tone(784 * k, 784 * k, 0.35, 0.08, 'triangle', 0.15 + i * 0.12)); }); // the rest wait quietly on the goals page
+  { const o = { time: q => !!bestOf(q), medal: q => { const b = bestOf(q); return b ? (medal(q, b.t) || [''])[0] : ''; } }; if (Object.keys(S.best).length) Feats.tally(o); }
   S.wear = Wear.clean(S.wear); View.wear(S.wear); const drawWear = Wear.page($('wardrobe'), S.wear, w => { S.wear = w; View.wear(w); save(); });
+  const shopApi = { S, save, sound: Sound, calm: () => S.still, wear: i => { S.wear = { ...S.wear, [i.kind]: Wear.byName(i.kind) ? i.what : +i.what }; View.wear(S.wear); save(); } }, drawSlot = Shop.slot($('slot'), shopApi), drawGoals = Shop.goals($('goals'), shopApi);
   let before = null, turned = { yaw: 0.75, pitch: 0.5 }, spotYaw = 0;
   function lookAt(s) { player.reset({ x: s.x + s.F[0] * 2, y: s.y + 0.02, z: s.z + s.F[1] * 2 }); player.v = { x: 0, y: 0, z: 0 }; prev = { ...player.p }; spotYaw = s.yaw; const L = Math.max(20, Math.min(160, s.len)); frozen = true; park({ yaw: s.yaw + turned.yaw, pitch: turned.pitch, dist: L * 0.85 + 22, x: s.F[0] * L * 0.42, y: 2, z: s.F[1] * L * 0.42, side: 0.25, fov: 55 }); View.C.idle = 0; }
   function showOwn(def, spot) { if (!def) return; if (before === null) { before = S.mode; if (!run) S.at = { ...player.safe }; } enter(def.id, def); if (spot) { lookAt(spot()); View.fill(player, 120); } else Maker.look(); }
@@ -354,7 +373,7 @@
     home: () => { unpark(); const b = before; before = null; if (b !== null) enter(level(b) ? b : ''); else if (run) again(); },
     play: (def, from) => { unpark(); enter(def.id, def); if (from) { player.reset({ x: from.x + from.F[0] * 3, y: from.y + 0.1, z: from.z + from.F[1] * 3 }); player.dir = { x: from.F[0], z: from.F[1] }; let g = 0; run.gates.forEach((q, n) => { if (n && n < run.gates.length - 1 && run.c.route && q.route <= nearest(run.c.route, from)) g = n; }); run.at = g; run.splits = run.gates.map(() => 0); face(from.yaw); prev = { ...player.p }; View.fill(player, 200); } start(); } });
   const nearest = (R, s) => { let b = 1e9, i = 0; R.forEach((q, n) => { const d = Math.hypot(q[0] - s.x, q[1] - s.y, q[2] - s.z); if (d < b) { b = d; i = n; } }); return i; };
-  $('rAgain').onclick = () => { again(); start(); }; $('rNext').onclick = () => { enter(nextOf(run.c.def).id); start(); }; $('rMenu').onclick = () => { again(); if (pageNow === 'levels') drawLevels(); else backToPage(); };
+  $('rAgain').onclick = () => { again(); start(); }; $('rNext').onclick = () => { enter(nextOf(run.c.def).id); start(); }; $('rMenu').onclick = () => { if (run.c.def.mine) { again(); backToPage(); } else $('toLevels').onclick(); };
   addEventListener('keydown', e => { if (!body.classList.contains('done') || e.repeat) return; if (e.code === 'Escape') again(); else if (S.binds.again.includes(e.code) || S.binds.ledge.includes(e.code)) { again(); start(); } });
   // Points at the next gate, from the edge of the screen if it's out of view
   const aimAt = new THREE.Vector3(); let gateKey = '';
@@ -368,7 +387,8 @@
   function back() { if (run && !run.c.def.open) return face(run.put(player)); player.reset(player.safe); } // R: the last solid spot you stood on
   let zoneNow = '', zoneT = 0; const WHITE = new THREE.Color(0xffffff);
   function explore(dt) {
-    zoneT -= dt; if (zoneT > 0) return; zoneT = 0.25; const z = World.visit(player.p.x, player.p.y, player.p.z); if (z.id === zoneNow || player.rag) return; zoneNow = z.id; View.region(z); const fresh = !S.found.includes(z.id);
+    zoneT -= dt; if (zoneT > 0) return; zoneT = 0.25; const z = World.visit(player.p.x, player.p.y, player.p.z);
+    { const n = tuned() ? -1 : World.secretNear(player.p.x, player.p.y, player.p.z); if (n >= 0) Feats.give('place' + (n + 1)); } if (z.id === zoneNow || player.rag) return; zoneNow = z.id; View.region(z); const fresh = !S.found.includes(z.id);
     if (fresh) { S.found.push(z.id); if (S.found.length > 4000) S.found.shift(); save(); } const el = $('zone'); el.textContent = z.title; el.dataset.new = fresh ? 'New zone' : 'Been here'; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   }
 
@@ -414,5 +434,5 @@
   requestAnimationFrame(loop);
   // Opened by Driftline.exe: a game in its own window needs its own way out
   if (/[?&]app\b/.test(location.search)) { $('quit').hidden = false; $('quit').onclick = () => { save(); window.close(); }; }
-  window.game = { page, Feats, watch, unwatch, clip, snap, get shot() { return shot; }, get W() { return W; }, S, enter, get run() { return run; }, player, Sound, tick, View, keys, hold, press, start, stop }; // handy in the console
+  window.game = { page, Feats, Shop, tally: Feats.tally, watch, unwatch, clip, snap, get shot() { return shot; }, get W() { return W; }, S, enter, get run() { return run; }, player, Sound, tick, View, keys, hold, press, start, stop }; // handy in the console
 }
