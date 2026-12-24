@@ -16,6 +16,7 @@ Looks       A monument at every kit level's finish. 32 colour sets. Easy corners
             sign. Fewer hoops in the sandbox. Screen effects at half strength.
             Full bars fade. Hats and scarves hop when you land.
 Comfort     Less motion, colour-blind friendly signals, frame rate display.
+            Shadows get simpler by themselves when the game runs slowly.
 Extras      Music that follows speed and combo. Photo mode (P).
 Computer    Plays without internet. Back up and restore saves. See and free the
             storage it uses. Half the draws in Jet Lag. Old test pages gone.
@@ -30,10 +31,13 @@ NEEDS A PERSON
 5.  Try it on a slower computer.
 
 STILL ROUGH
-1.  The Playhouse is still the heaviest level. Only its hoops were trimmed.
+1.  The Playhouse has the most pieces of any level. Only its hoops were trimmed. On
+    the computer it was made on it draws a frame in about 1 ms, so it can wait.
 2.  At top speed a few sections still go by without a touch, most in Sugar Rush,
     Red Canyon, the chess level, the piano level and the luge.
-3.  The Works: two of its side routes still cost the test runner a fall or two.
+3.  The Works: its third side route still costs the test runner a fall or two.
+    The main way and the other side route are clean.
+4.  Slow computers get coarser shadows, then none. That has not been tried on one.
 
 NEEDS A SERVER
 1.  Online leaderboards and sharing.
