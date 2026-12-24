@@ -1,10 +1,10 @@
 # Driftline
 
-A third-person parkour game that runs in the browser: 61 timed levels in ten categories, an endless sandbox, a level designer, replays and a wardrobe. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 62 levels in ten categories (start with First Steps), an endless sandbox, a level designer, replays, goals and a wardrobe. Built with Three.js, no build step.
 
 ## Play it locally
 
-On Windows, download the project (Code, then Download ZIP), unzip it, and double-click `Driftline.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognise the app, because it isn't signed.
+On Windows, download `driftline.zip` from the latest release, unzip it, and double-click `Driftline.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognise the app, because it isn't signed.
 
 The launcher's source is `launcher/Driftline.cs`, and `launcher/build.ps1` builds it. To play in a browser instead, use `serve.ps1`:
 
@@ -12,7 +12,9 @@ The launcher's source is `launcher/Driftline.cs`, and `launcher/build.ps1` build
 powershell -ExecutionPolicy Bypass -File serve.ps1
 ```
 
-Any other static file server works too. The game loads Three.js and its fonts from the web, so you need to be online.
+Any other static file server works too. Everything it needs is in the folder, so it plays without internet.
+
+Nothing is saved behind your back: replays and clips are only kept when you say so. A small ghost of your best run is kept for each level, and Settings, Saves shows how much room everything takes, deletes ghosts and makes a backup.
 
 ## Where things are
 
@@ -24,8 +26,11 @@ Any other static file server works too. The game loads Three.js and its fonts fr
 | `run.js` | Level timer, gates, the line of lights |
 | `levels.js`, `lv_a.js`, `lv_b.js`, `lv_c.js` | Level building tools, the menu categories and the eleven hand-built levels |
 | `kit.js` | Blocks, styles and scenery that levels are made from |
-| `lv_d.js` | Fifty levels made from those blocks, one line of text each |
+| `lv_d.js` | First Steps and fifty levels made from those blocks, one line of text each |
 | `maker.js` | Level designer |
+| `feats.js` | Goals, and what each one unlocks |
+| `prove.js`, `bot.js` | The designer's "Can it be finished?" check |
+| `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the two typefaces (SIL Open Font License) |
 | `replay.js` | Recording, packing and playing back runs |
 | `wear.js` | Hats, scarves, colours and the wardrobe page |
 | `view.js` | Rendering, runner, effects, camera |
@@ -33,7 +38,7 @@ Any other static file server works too. The game loads Three.js and its fonts fr
 | `previews.js` | Level pictures in the menu |
 | `palettes.js` | Colours |
 | `world.js`, `mega.js`, `st_*.js` | The endless sandbox |
-| `bot.js`, `test.js`, `pool.js`, `lab*.js`, `audit.js`, `perf.js`, `tour*.js` | Development and testing only |
+| `test.js`, `pool.js`, `perf.js` | Development and testing only |
 | `IDEAS.txt` | What could be added, changed or cut next |
 
 ## Making a level

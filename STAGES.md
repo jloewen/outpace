@@ -54,9 +54,3 @@ Materials (always by name, so regions can recolour): top body leaf accent alt tr
 - Blocks only: no spikes or pointed shapes. Prefer coordinates on whole or half metres.
 - Budget: at most about 60 solid blocks and 60 deco on average (hard cap 170 each), build time under 0.5 ms.
 - Never overlap two coplanar faces of different materials (they flicker). Offset by 0.1 or butt them together.
-
-## The lab
-`http://localhost:8123/lab.html?f=st_yours.js` (the server is already running; reload to pick up edits). In the page console / javascript tool:
-- `JSON.stringify(Lab.check())` checks every stage in your file over 40 seeds; `Lab.check('Name', 80)` one of them. Look at: lint must be {} ; unique should be 40/40; easy/all = share of surfaces reachable (all should be >= 0.85 for things meant to be stood on); goals (tower, route) `any` must be 1; ride (slide) ok 1, crash 0.
-- `Lab.show('Name', 9)` nine seeds of one stage; `Lab.sheet([], seed)` all of yours at one seed; `Lab.region('Name', 2)` a region in the real world. Then take a screenshot.
-The reach numbers are a rough model. Judge the photos too.

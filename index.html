@@ -5,7 +5,7 @@
 <title>Driftline</title>
 <meta name="claude:search" content="Driftline is a third-person 3D parkour playground that runs in the browser. You run, slide down slopes, wall run, wall jump and time dash jumps for a speed boost through an endless pixel-art voxel world of floating islands, towers, slides and launch ramps, climbing and falling as far as you like in either direction. A smooth stick-figure runner with a scarf and snappy hand-keyed poses grabs ledges and ragdolls into walls. Also described as a movement prototype, platformer or parkour simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAC9SURBVFhH3dQxDsIwDEDRHgQJqfdAcAPG7r0AO0fhVIipx2Dp7KqDUfWFcRoBTor0luDEXww01/MgkRoe/Ft2wK49vcU5T30BXGjhPct2AvSz/QDFgLWLVXyAPI6yxAEll+4jzqeKD+ABcYH3k3PeU26A9ZAXsFZ8gNzukoMhinOe+gK8Rd73VFGA/unwHF4BifPxAft+lCUOZKs2gHjh2+IDDk+RGRdb+EAqa085AcTBXyk3gHgxF98ND5gAkrMBDmMehCoAAAAASUVORK5CYII="><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=VT323&display=swap">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAC9SURBVFhH3dQxDsIwDEDRHgQJqfdAcAPG7r0AO0fhVIipx2Dp7KqDUfWFcRoBTor0luDEXww01/MgkRoe/Ft2wK49vcU5T30BXGjhPct2AvSz/QDFgLWLVXyAPI6yxAEll+4jzqeKD+ABcYH3k3PeU26A9ZAXsFZ8gNzukoMhinOe+gK8Rd73VFGA/unwHF4BifPxAft+lCUOZKs2gHjh2+IDDk+RGRdb+EAqa085AcTBXyk3gHgxF98ND5gAkrMBDmMehCoAAAAASUVORK5CYII="><script src="fonts.js"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#dcf1f6;color:#24335a;font:21px/1.2 VT323,ui-monospace,sans-serif}
@@ -153,7 +153,7 @@ input[type=text],select,textarea{font:21px/1.2 VT323,ui-monospace,monospace;back
 </div>
 <div id="watch"><div class="row"><span id="wName"></span><span id="wTime"></span></div><input type="range" id="wBar" min="0" max="1" step="0.01" aria-label="Position in the replay"><div class="row"><button id="wPlay">Pause</button><button id="wRate">Speed 1x</button><button id="wCam">Camera: as played</button><span>Drag to look around</span><button id="wExit">Close replay</button></div></div>
 <div id="result"><div class="card"><div id="rName"></div><div id="rTime"></div><div id="rMedal"></div><p id="rNote"></p><p id="rStats"></p><div class="row"><button id="rNext">Next level</button><button id="rAgain">Try again</button><button id="rMenu">Menu</button></div><div class="row"><button id="rWatch">Watch replay</button><button id="rSave">Save replay</button><button id="rCombo" hidden>Save best combo clip</button></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script src="three.min.js"></script>
 <script src="palettes.js"></script><script src="mega.js"></script><script src="world.js"></script>
 <script src="st_core.js"></script>
 <script src="st_climb.js"></script>

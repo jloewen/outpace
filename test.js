@@ -1,7 +1,7 @@
 // Development only: runs the bot over levels in the background. await Test.go([[levelIndex, seed], ...]); then read Test.out
 window.Test = {
   out: [], busy: false,
-  async boot() { window.requestAnimationFrame = () => 0; for (const f of ['bot.js', 'lab2.js']) await new Promise(r => { const s = document.createElement('script'); s.src = f; s.onload = r; document.head.append(s); }); },
+  async boot() { window.requestAnimationFrame = () => 0; for (const f of ['bot.js']) await new Promise(r => { const s = document.createElement('script'); s.src = f; s.onload = r; document.head.append(s); }); },
   go(list, limit = 150) {
     Test.out = []; Test.busy = true; (async () => {
       for (const [i, seed] of list) {

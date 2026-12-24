@@ -1,197 +1,40 @@
-DRIFTLINE: WHAT TO ADD, CHANGE OR CUT NEXT
-Written 23 December 2026, for the build with 61 levels.
-
-Each entry says what, then why. [big] [medium] [small] is a rough size of the job.
-Nothing in this file has been done yet.
+DRIFTLINE: WHAT IS DONE AND WHAT IS LEFT
+Updated 24 December 2026, for the build with 62 levels.
 
 
-IF YOU ONLY DO FIVE THINGS
-1.  Play the 50 new levels and mark each one keep, change or cut. A test runner
-    proved they can be finished. Only a person can say whether they are fun.
-2.  Race your own ghost. The replay recorder already stores what it needs.
-3.  Make the menu really pause the game.
-4.  Give each category an easy-to-hard order and show it on the tile.
-5.  Turn the screen effects down a step by default.
+DONE FROM THE FIRST LIST
+Playing     Ghost of your best run. Checkpoint times. Best combo offered as a clip.
+            First Steps, a level that teaches one move at a time. 28 goals that
+            unlock hats and scarves. Difficulty marks, easy to hard. Ferries and
+            lifts you never have to wait for. The menu pauses the game. A crash
+            always plays out the same. Records know which layout they were set on.
+Levels      Beanstalk, Clockwork, Cake, Canyon and High Score smoothed. Sections that
+            were flown over at top speed made longer in 22 levels.
+Designer    Undo, redo, and a check that a level can be finished.
+Looks       A monument at every kit level's finish. 32 colour sets. Easy corners have one
+            sign. Fewer hoops in the sandbox. Screen effects at half strength.
+            Full bars fade. Hats and scarves hop when you land.
+Comfort     Less motion, colour-blind friendly signals, frame rate display.
+Extras      Music that follows speed and combo. Photo mode (P).
+Computer    Plays without internet. Back up and restore saves. See and free the
+            storage it uses. Half the draws in Jet Lag. Old test pages gone.
 
 
-======================================================================
-GAMEPLAY
-======================================================================
+NEEDS A PERSON
+1.  Play the 50 newer levels and mark each keep, change or cut. A test runner proves
+    they can be finished. Only a person can say whether they are fun.
+2.  Medal times. They are set from the test runner, about 15% over its best run.
+3.  The difficulty marks of the 11 hand-built levels are a judgement, not measured.
+4.  Listen to the music for a while. It was tested for errors, not by ear.
+5.  Try it on a slower computer.
 
-ADD
-- Ghost of your best run. [medium]
-  You race a see-through copy of yourself. It is the strongest reason to replay a
-  level, and shows exactly where time was lost.
+STILL ROUGH
+1.  The test runner still falls now and then in Meteor Shower, Skipping Stones, the piano
+    and train levels, Rooftop Rush and The Works.
+2.  The Playhouse is still the heaviest level. Only its hoops were trimmed.
 
-- Difficulty marks and a suggested order. [small]
-  With 61 levels, new players cannot tell which to try first. Mark each tile easy,
-  medium or hard. The test times and stumble counts give a starting guess.
+NEEDS A SERVER
+1.  Online leaderboards and sharing.
 
-- A short first level that teaches one move at a time. [medium]
-  The game has slides, wall jumps, dash jumps, timed boosts, air crouch, ledge
-  grabs and hoops. Right now a new player learns them from a page of text.
-
-- Achievements that unlock hats, scarves and colours. [medium]
-  You asked for this later. Tie them to skill and exploring (finish every wall
-  level, land a 20 combo), not to hours played. Keep a good set free from the start.
-
-- Automatic best-combo clip. [small]
-  The clip key works only if you remember it. The game could keep your best combo
-  of the session and offer to save it.
-
-- "Can this be finished?" button in the level designer. [medium]
-  Run the same test runner on a player's level and mark the block where it gets
-  stuck. This stops people sharing levels that cannot be completed.
-
-- Undo in the level designer. [small]
-  Deleting a block by mistake currently means building it again.
-
-- Moving platforms, a few at most. [big]
-  The world is completely still. Slow lifts or swinging beams would add timing.
-  Risk: waiting for a platform kills flow, so they should always be optional.
-
-- Online leaderboards. [big]
-  Needs a server, accounts and protection against fake times. Do ghosts first.
-
-- Checkpoint times. [small]
-  Show ahead or behind your best at each gate. Quick feedback mid-run.
-
-CHANGE
-- The menu should pause the world. [small]
-  Physics keeps running behind the menu, so you can fall while reading settings.
-
-- Content is flown over at top speed. [medium]
-  A very fast player crosses some blocks without touching them. Longer blocks
-  with more space suit that speed better than slowing the player down.
-
-- Medal times need human tuning. [small]
-  New levels use the test runner's times plus about 20 percent. It never enjoys a
-  scenic route or hesitates, so some medals will feel too strict or too easy.
-
-- Levels to look at first. [small each]
-  Beanstalk, Meteor Shower, Clocktower, Cake, Canyon and Snake cost the test
-  runner the most stumbles. All can be finished, but they may be too fussy.
-
-- Crash tumble. [small]
-  How a tumble ends is partly luck. In a timed run, make it shorter and the same
-  every time, so a mistake costs a fair amount.
-
-- Separate records after a level changes. [small]
-  If a level's layout changes, old times and replays no longer match it. Store a
-  layout number with each record and mark old replays.
-
-CUT OR MERGE
-- The weakest of the 50 levels. [small]
-  All 50 are made from the same 74 blocks, so some will feel related. Thirty-five
-  you love beat fifty with fifteen you skip.
-
-- Some movement sliders. [small]
-  Most players will never touch them, and odd values can make levels impossible.
-  Move them under "Advanced" and show when a record was set with changed values.
-
-- One of the overlapping boosts. [medium]
-  Speed pads, launch pads, hoops, wind, timed dashes and slide landings all give
-  speed. If a playtester cannot name what sped them up, there are too many.
-
-
-======================================================================
-LOOKS
-======================================================================
-
-ADD
-- One landmark for each new level. [medium]
-  The original eleven have hand-built centrepieces. The new ones rely on repeated
-  scenery. One huge object at the finish would make each easier to remember.
-
-- Music, or layered sound that follows speed. [medium]
-  Only sound effects exist. A quiet beat that builds with your combo would do more
-  for flow than any new visual.
-
-- Colour-blind safe and reduced-motion options. [small]
-  Blue and orange carry meaning on hoops and signs. Shake, zoom and streaks can
-  make some people feel sick.
-
-- Photo mode. [small]
-  The replay camera already does most of it: add hide-the-bars and save-picture.
-
-- Hat and scarf reactions. [small]
-  Hats are fixed to the head. A small bob on landing would suit the choppy style.
-
-CHANGE
-- More colour sets. [small]
-  61 levels share 24 sets, so some neighbours look alike.
-
-- Hand-tuned thumbnails for favourite levels. [small each]
-  They are rough sketches, as you asked. Your best levels deserve better ones.
-
-- Fewer arrows on easy corners. [small]
-  Big signs, floor arrows and edge lights often say the same thing three times.
-  Keep all three on sharp turns, and one on gentle ones.
-
-TOO MUCH, IN MY VIEW
-- Screen effects at high speed. [small]
-  Vignette, streaks, wider view, aura, cone and shock wave can all show together.
-  I would keep the wider view and the shock wave, and halve the others.
-
-- Information on screen. [small]
-  Speed, charges, stamina, combo, clock, gate count and progress bar at once.
-  Fade out whatever is full or unchanged.
-
-- Hoops in the sandbox. [small]
-  Many are visible from any point. Fewer would make each one a target.
-
-
-======================================================================
-PERFORMANCE AND TECHNICAL
-======================================================================
-
-MEASURED IN THIS BUILD
-- About 1 to 2 ms a frame in every new level, on this computer. A 155 Hz screen
-  allows 6.5 ms. That was measured with no window and a small picture, so your
-  screen will be a little slower. The worst single frame was 9.5 ms, in Jet Lag.
-- Building a level takes 29 ms or less. The Playhouse is the slowest.
-
-ADD
-- Play without internet. [small, needs your yes]
-  The 3D library and two fonts still come from the web. Storing them would add
-  about 0.7 MB and make the .exe fully independent.
-
-- Back up and restore saves. [small]
-  Times, outfits, replays and designed levels live in one browser on one computer.
-  The .exe and the browser version do not share them. Add one export button.
-
-- A frame-rate display and automatic quality. [small]
-  Useful on weaker computers. Everything so far was tested on a fast one.
-
-CHANGE
-- Jet Lag draws the most separate pieces. [small]
-  267 draw calls against about 100 in most levels. The cause is probably its
-  wind effects. Merging them should shrink the spike above.
-
-- The Playhouse is about twice as heavy as any other level. [medium]
-  It still runs well. It is the first place to trim if a slower computer struggles.
-
-- Replays allow 40 saves. [small]
-  Browser storage is limited. Show how much is used before a save can fail.
-
-- Test on other hardware. [medium]
-  A laptop with built-in graphics, a 60 Hz screen, a controller and Firefox have
-  not been tried.
-
-REMOVE
-- A dead camera line in view.js, near line 514. [small]
-  Automatic up-and-down tilt was switched off by accident long ago. You dislike
-  automatic camera movement, so delete it rather than repair it.
-
-- Old test pages: lab.html, lab*.js, tour*.js, audit.js. [small]
-  The new test runner covers most of what they did. Players never load them, but
-  they clutter the project. Check for anything still useful first.
-
-
-======================================================================
 THINGS I WOULD NOT DO
-======================================================================
-- Limit speed. Going fast is the reward. Fix the level, not the player.
-- Turn the camera automatically.
-- Add enemies or weapons. They would interrupt the movement the game is about.
-- Add many more levels before sorting the 61 that exist.
+A speed limit, a camera that turns itself, enemies, or a pile of extra levels.

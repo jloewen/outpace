@@ -245,6 +245,8 @@ const World = (() => {
     const home = (x, y, zz) => { const i = idx(x), j = idx(zz), k = lev(y), q = key(i, j, k); let c = map.get(q); if (!c) map.set(q, c = { i, j, k, q, z, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); return c; };
     for (const kind of ["boxes", "deco"]) for (const b of all[kind]) { const c = home(b.x, b.y, b.z); c[kind].push(b); [b.x, b.y, b.z].forEach((v, a) => { const e = Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2] + 0.1; c.lo[a] = Math.min(c.lo[a], v - e); c.hi[a] = Math.max(c.hi[a], v + e); }); }
     for (const v of all.vols) { if (v.type === "hoop") home(v.x, v.y, v.z).vols.push(v); else home((v.lo[0] + v.hi[0]) / 2, (v.lo[1] + v.hi[1]) / 2, (v.lo[2] + v.hi[2]) / 2).vols.push(v); }
+    // Scenery that shares its cell with nothing solid is gathered into bigger lots: the same picture in far fewer draws
+    { const lots = new Map(); for (const [q, c] of map) { if (c.boxes.length || c.vols.length) continue; const id = [c.i, c.j, c.k].map(v => Math.floor(v / 3)).join(), l = lots.get(id); if (!l) { lots.set(id, c); continue; } for (const b of c.deco) l.deco.push(b); for (let a = 0; a < 3; a++) { l.lo[a] = Math.min(l.lo[a], c.lo[a]); l.hi[a] = Math.max(l.hi[a], c.hi[a]); } map.delete(q); } }
     for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; return course;
   }
   // Platforms that glide to and fro, in step with the run's clock, so every run and every replay meets them in the same place
@@ -253,7 +255,7 @@ const World = (() => {
   // The rings you see round a hoop
   function rings(K, v) {
     const [dx, dy, dz] = v.d, U = Math.abs(dy) > 0.9 ? [1, 0, 0] : [dz / Math.hypot(dx, dz), 0, -dx / Math.hypot(dx, dz)], W = [dy * U[2] - dz * U[1], dz * U[0] - dx * U[2], dx * U[1] - dy * U[0]], Z = Math.hypot(...W);
-    for (let n = 0; n < v.tier; n++) { const R = v.rad + 0.5 + n * 0.55, off = (n - (v.tier - 1) / 2) * 1.7, N = Math.round(R * 3.7), w = 0.53; for (let m = 0; m < N; m++) { const q = m / N * Math.PI * 2, cu = Math.cos(q) * R, sw = Math.sin(q) * R / Z, x = v.x + U[0] * cu + W[0] * sw + dx * off, y = v.y + U[1] * cu + W[1] * sw + dy * off, z = v.z + U[2] * cu + W[2] * sw + dz * off; K.block(x - w, y - w, z - w, x + w, y + w, z + w, "hoop" + v.tier, { deco: true }).r = 2.7; } } // r = worth seeing from afar
+    for (let n = 0; n < v.tier; n++) { const R = v.rad + 0.5 + n * 0.55, off = (n - (v.tier - 1) / 2) * 1.7, N = Math.round(R * 2.9), w = 0.6; for (let m = 0; m < N; m++) { const q = m / N * Math.PI * 2, cu = Math.cos(q) * R, sw = Math.sin(q) * R / Z, x = v.x + U[0] * cu + W[0] * sw + dx * off, y = v.y + U[1] * cu + W[1] * sw + dy * off, z = v.z + U[2] * cu + W[2] * sw + dz * off; K.block(x - w, y - w, z - w, x + w, y + w, z + w, "hoop" + v.tier, { deco: true }).r = 2.7; } } // r = worth seeing from afar
   }
   function cell(i, j, k, whole) { // whole = with its decoration, for drawing
     if (course) return course.map.get(key(i, j, k)) || NOTHING; const q = key(i, j, k); let c = cells.get(q); if (c && !(whole && c.bare)) return c;
