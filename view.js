@@ -324,7 +324,7 @@ const View = (() => {
   function animate(pl, dt) {
     const s = pl.speed; stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt;
     flip = pl.ground || pl.hang || pl.man || pl.rag || pl.crash ? 0 : Math.max(0, flip - dt / 0.5);
-    held += dt; if (!pl.rag) root.position.copy(pos); scarf.mesh.position.copy(pos);
+    held += dt; if (!pl.rag) { root.position.copy(pos); scarf.mesh.position.copy(pos); }
     if (held < 1 / C.fps) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / C.fps); beat++;
     if (pl.state !== lastSt) { lastSt = pl.state; stateB = 0; } else stateB++;
     const wide = pl.crash || pl.rag ? 1.5 : 1, shut = !pl.rag && beat % 41 < 2 ? 0.12 : 1; for (const e of eyes) e.scale.set(wide, (wide > 1 ? 1.4 : 1) * shut, 1);
@@ -360,12 +360,12 @@ const View = (() => {
     const N = 7, tails = [0.07, -0.07].map(x => ({ x, p: Array.from({ length: N }, () => V3(0, 0, 0)) })), d = V3();
     const m = new THREE.InstancedMesh(cut(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xff6f57 }), N * 2); m.frustumCulled = false; scene.add(m);
     function update(dt, pl) {
-      const s = Math.min(1, pl.speed / 14);
+      const s = pl.rag ? 0 : Math.min(1, pl.speed / 14); m.position.copy(pos); const floor = pl.rag ? Math.min(...pl.rag.q.map(p => p.y)) : pl.ground ? pos.y + 0.06 : -1e9; // moves in step with the body, and lies on the ground with it
       tails.forEach((t, n) => {
         const L = n ? 0.085 : 0.115; neck.localToWorld(t.p[0].set(t.x, 0.02, -0.13));
         for (let i = 1; i < N; i++) {
           const p = t.p[i], q = t.p[i - 1]; p.y -= (1 - s * 0.8) * 3 * dt; p.y += Math.sin(beat * 1.9 - i * 1.1 + n * 2) * 0.05 * (0.25 + s); p.x += Math.cos(beat * 1.4 - i + n) * 0.025 * s;
-          d.subVectors(p, q); const l = d.length() || 1; p.copy(q).addScaledVector(d, L / l); if (pl.ground && p.y < pos.y + 0.06) p.y = pos.y + 0.06;
+          d.subVectors(p, q); const l = d.length() || 1; p.copy(q).addScaledVector(d, L / l); if (p.y < floor) p.y = floor;
         }
         t.p.forEach((p, i) => { const w = 0.105 - i * 0.006; m.setMatrixAt(n * N + i, M.makeScale(w, w, w).setPosition(p.x - pos.x, p.y - pos.y, p.z - pos.z)); });
       }); m.instanceMatrix.needsUpdate = true;
