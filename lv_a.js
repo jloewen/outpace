@@ -3,7 +3,7 @@
   const P = World.PAT, add = Levels.add;
 
   // ---------- 1. Harbour Run: rooftops, an aqueduct and sails over a bright sea ----------
-  add({ id: 'harbour', par: 33, name: 'Harbour Run', pal: 'Riviera', pats: ['tile', 'plain', 'blotch', 'stripe', 'voxel'], seed: 11, sea: -44, clear: 1,
+  add({ id: 'harbour', par: 30, name: 'Harbour Run', pal: 'Riviera', pats: ['tile', 'plain', 'blotch', 'stripe', 'voxel'], seed: 11, sea: -44, clear: 1,
     build(S) {
       const house = (a0, b0, a1, b1, h, o = {}) => { const wall = o.m || S.pick(['alt', 'white', 'alt', 'stone', 'accent']); S.box(a0, b0, S.low - 1, a1, b1, h - 1, wall); S.box(a0 - 0.6, b0 - 0.6, h - 1, a1 + 0.6, b1 + 0.6, h, o.roof || 'body'); for (let y = h - 5; y > Math.max(S.low, h - 26); y -= 6) for (let a = a0 + 2.5; a < a1 - 2; a += 5) for (const b of [b0 - 0.15, b1 - 0.1]) S.deco(a, b, y, a + 1.8, b + 0.25, y + 2.6, S.chance(0.8) ? 'dark' : 'glow'); };
       const town = L => { S.sprinkle(9, 0, L, 34, 120, 14, s => { const w = s.int(8, 14), d = s.int(8, 14), h = s.int(-14, 24); house(-w, -d, w, d, h); if (s.chance(0.5)) { s.box(-3, -3, h, 3, 3, h + 6, 'white'); s.box(-4, -4, h + 6, 4, 4, h + 8, 'body'); s.box(-2, -2, h + 8, 2, 2, h + 10, 'accent'); } }); S.sprinkle(3, 0, L, 40, 130, 10, s => { s.box(-9, -3, s.low, 9, 3, s.low + 3, 'wood'); s.box(-0.6, -0.6, s.low + 3, 0.6, 0.6, s.low + 24, 'dark', { thin: true }); s.box(-7, -0.3, s.low + 6, 6, 0.3, s.low + 21, 'white'); }); };
@@ -19,7 +19,7 @@
     } });
 
   // ---------- 3. Terminal Drop: a kilometre down, in and out of six wells ----------
-  add({ id: 'drop', par: 66, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
+  add({ id: 'drop', par: 60, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
     build(S) {
       const R = 24, W = R + 5, frame = (a0, b0, a1, b1, h) => { for (const [x0, y0, x1, y1] of [[a0 - 1, b0 - 1, a1 + 1, b0], [a0 - 1, b1, a1 + 1, b1 + 1], [a0 - 1, b0, a0, b1], [a1, b0, a1 + 1, b1]]) S.deco(x0, y0, h - 0.5, x1, y1, h + 0.5, 'glow'); };
       const ahead = (a, fn) => { const F = { ...S.f }, p = S.at(a, 0, 0); S.f.x = p[0]; S.f.z = p[2]; fn(); Object.assign(S.f, F); };
@@ -86,7 +86,7 @@
       gate(0.3); chasm(56); terrace(3); gate(0.45); S.go(24, 0, 0); well('hole beams quad hole', { end: 1 });
     } });
   // ---------- 4. Halo Highway: hoop to hoop over a neon grid ----------
-  add({ id: 'halo', sky: true, par: 47, name: 'Halo Highway', pal: 'Synthwave', pats: ['checker', 'fade', 'dots', 'glow', 'panel'], seed: 44, sea: -150, clear: 1.1, lamp: 'neon', fall: 60,
+  add({ id: 'halo', sky: true, par: 46, name: 'Halo Highway', pal: 'Synthwave', pats: ['checker', 'fade', 'dots', 'glow', 'panel'], seed: 44, sea: -150, clear: 1.1, lamp: 'neon', fall: 60,
     build(S) {
       const city = L => S.sprinkle(8, 0, L, 60, 190, 20, s => { const w = s.int(8, 18), n = s.int(2, 4), h = s.int(-60, 30); for (let q = 0; q < n; q++) { const k = w * (1 - q / (n + 1)), y0 = q ? h + (q - 1) * 14 : s.low; s.box(-k, -k, y0, k, k, h + q * 14, q & 1 ? 'alt' : 'body'); s.box(-k - 0.6, -k - 0.6, h + q * 14 - 1.4, k + 0.6, k + 0.6, h + q * 14, q & 1 ? 'accent' : 'leaf'); } });
       // Landing strip. The next string starts just past its end
@@ -108,14 +108,14 @@
     } });
 
   // ---------- 5. Long Haul: flat out across the mesas ----------
-  add({ id: 'haul', par: 46, name: 'Long Haul', pal: 'Sunbaked', pats: ['blotch', 'strata', 'camo', 'stripe', 'strata'], seed: 55, sea: -58, clear: 1.1, lamp: 'gold',
+  add({ id: 'haul', par: 31, name: 'Long Haul', pal: 'Sunbaked', pats: ['blotch', 'strata', 'camo', 'stripe', 'strata'], seed: 55, sea: -58, clear: 1.1, lamp: 'gold',
     build(S) {
       const mesa = (a0, a1, w, b = 0, h = 0) => { S.box(a0, b - w, h - 3, a1, b + w, h, 'top'); S.box(a0 + 1.5, b - w + 1.5, h - 16, a1 - 1.5, b + w - 1.5, h - 3, 'body'); S.box(a0 + 4, b - w + 3, S.low - 1, a1 - 4, b + w - 3, h - 16, 'stone'); };
       const range = L => { S.sprinkle(7, 0, L, 50, 180, 30, s => { const w = s.int(14, 28), d = s.int(14, 28), h = s.int(-20, 46); s.box(-w, -d, s.low, w, d, h - 12, 'body'); s.box(-w + 3, -d + 3, h - 12, w - 3, d - 3, h, 'stone'); s.box(-w + 1, -d + 1, h, w - 1, d - 1, h + 3, 'alt'); }); S.sprinkle(5, 0, L, 30, 60, 5, s => { const h = s.int(-20, 10); s.box(-3, -3, s.low, 3, 3, h, 'leaf'); s.box(-3, 3, h - 12, 3, 9, h - 7, 'leaf'); s.box(-3, 6, h - 7, 3, 9, h - 1, 'leaf'); }); };
       const run = (n, len, gap, o = {}) => { let a = 0, b = 0; for (let q = 0; q < n; q++) { const L = len + S.int(-5, 6), g = q ? gap + S.int(-2, 3) : 0; a += g; b = S.clamp(b + S.num(-5, 5), -8, 8); mesa(a, a + L, 8, b); S.way(a + 4, b, 0); const kind = (q + (o.k || 0)) % 4; if (kind === 0) for (const e of [0.4, 0.7]) S.box(a + L * e, b - 8, 0, a + L * e + 2, b + 8, 1.3, 'stone'); if (kind === 1) { S.box(a + L * 0.45, b - 8, 0, a + L * 0.45 + 4, b - 1, 7, 'accent'); S.box(a + L * 0.75, b + 1, 0, a + L * 0.75 + 4, b + 8, 7, 'accent'); S.mark(a + L * 0.45 + 2, b + 3.5, 0, 4.6); S.way(a + L * 0.75 + 2, b - 4, 0); } if (kind === 2) S.boost(a + L * 0.5, b - 3, a + L * 0.5 + 12, b + 3, 0, 36); if (kind === 3) { S.box(a + L * 0.5, b - 8, 3, a + L * 0.5 + 3, b + 8, 8, 'stone'); S.box(a + L * 0.5, b - 8, 0, a + L * 0.5 + 3, b - 6.5, 3, 'stone'); S.box(a + L * 0.5, b + 6.5, 0, a + L * 0.5 + 3, b + 8, 3, 'stone'); } S.way(a + L - 1, b, 0); a += L; } range(a); S.go(a, b, 0); };
       // Gaps too wide to jump, with a red cliff alongside to run or kick off
       const cliffs = (n, gap = 40) => { let a = 0; for (let q = 0; q < n; q++) { const s = q & 1 ? 1 : -1; mesa(a, a + 26, 8); if (q === 1) S.mark(a + 8, 0, 0, 7, { high: 16 }); S.way(a + 24, s * 4, 0); S.wall(a + 30, s * 7.5 - 1, -8, a + 22 + gap, s * 7.5 + 1, 14); S.box(a + 29, s * 10.5 - 2, S.low - 1, a + 23 + gap, s * 10.5 + 2, 18, 'body'); S.way(a + 26 + gap / 2, s * 5, 3); a += 26 + gap; } mesa(a, a + 20, 8); S.way(a + 5, 0, 0); range(a); S.go(a + 20, 0, 0); };
-      const zigzag = n => { let a = 6; mesa(0, 14, 8); S.way(12, 0, 0); for (let q = 0; q < n; q++) { const s = q & 1 ? 1 : -1; S.wall(a + 14, s * 6 - 0.8, -7, a + 32, s * 6 + 0.8, 12); S.box(a + 15, s * 8.8 - 2, S.low - 1, a + 31, s * 8.8 + 2, 9, 'body'); S.way(a + 24, s * 4, 3); a += 20; } mesa(a + 20, a + 44, 8); S.mark(a + 30, 0, 0, 7, { high: 16 }); range(a); S.go(a + 44, 0, 0); };
+      const zigzag = n => { let a = 6; mesa(0, 14, 8); S.way(12, 0, 0); for (let q = 0; q < n; q++) { const s = q & 1 ? 1 : -1; S.wall(a + 14, s * 6 - 0.8, -7, a + 32, s * 6 + 0.8, 12); S.box(a + 15, s * 8.8 - 2, S.low - 1, a + 31, s * 8.8 + 2, 9, 'body'); S.way(a + 24, s * 4, 3); if (q % 2 && q < n - 1) mesa(a + 29, a + 39, 4.5, 0, -4); a += 20; } mesa(a + 20, a + 44, 8); S.mark(a + 30, 0, 0, 7, { high: 16 }); range(a); S.go(a + 44, 0, 0); };
       const ruins = L => { let m = 0; mesa(0, L, 11); for (let a = 16; a < L - 10; a += 13) { const b = S.pick([-6, -2, 2, 6]) + S.num(-1, 1); S.box(a, b - 1.6, 0, a + 3.2, b + 1.6, S.int(5, 13), 'white'); S.box(a - 0.6, b - 2.2, 0, a + 3.8, b + 2.2, 1, 'alt'); if (a > L * 0.45 && !m++) S.mark(a + 1.6, b > 0 ? b - 5.6 : b + 5.6, 0, 3.4); else S.way(a + 1.5, b > 0 ? b - 5 : b + 5, 0); } for (let a = 10; a < L - 6; a += 26) { S.box(a, -11, 0, a + 3, -8, 14, 'white'); S.box(a, 8, 0, a + 3, 11, 14, 'white'); S.box(a - 0.5, -11.5, 14, a + 3.5, 11.5, 17, 'alt'); } range(L); S.go(L, 0, 0); };
       const hop = () => { mesa(0, 20, 8); S.kick(18, 0, 0, 10, 0.62, [66, 0, 6]); mesa(58, 82, 9, 0, 6); S.way(62, 0, 6); S.slide(82, 6, 118, 0, { w: 10, lip: 0.1, run: 0.4 }); mesa(118, 134, 8); range(120); S.go(134, 0, 0); };
       S.gate('start'); run(3, 34, 15); hop(); cliffs(2, 36); S.gate(); run(4, 32, 18, { k: 1 }); ruins(80); S.gate(); S.curve(1, 70, { edge: 'stone', under: 'body' }); mesa(0, 14, 9); S.go(14, 0, 0); zigzag(4); run(3, 36, 20, { k: 2 }); hop(); S.gate(); cliffs(4, 42); run(3, 30, 21); S.gate(); S.curve(-1, 46, { tier: 2, edge: 'stone' }); mesa(0, 14, 9); S.go(14, 0, 0); ruins(100); zigzag(6); S.gate(); run(5, 34, 22, { k: 3 }); hop(); cliffs(3, 46); S.gate(); run(4, 30, 23, { k: 1 }); zigzag(5); run(2, 40, 22, { k: 2 });

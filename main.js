@@ -149,7 +149,7 @@
   function stop() { playing = false; snap(false); if (zoomed) { zoomed = false; S.zoom = Math.round(S.zoom / 5) * 5; apply(); } body.classList.remove('playing'); clear(); Sound.loop(false, 0); if (!run) S.at = { ...player.safe }; save(); if (document.pointerLockElement) document.exitPointerLock(); backToPage(); }
   const backToPage = () => { if (pageNow === 'wear') page('wear'); else if (pageNow === 'maker' && Maker.open) showOwn(Maker.get(Maker.id), null); else if (pageNow === 'replays') drawReplays(); else if (pageNow === 'goals') drawGoals(); drawRail(); };
   drawLooks(); drawRail(); $('go').onclick = start; $('toLevels').onclick = () => { const c = run && Levels.catOf(run.c.def); enter(''); catNow = c ? c[0] : ''; page('levels'); catNow = c ? c[0] : ''; drawLevels(); }; $('restart').onclick = () => { run ? again() : respawn(); start(); };
-  $('fresh').onclick = () => { S.seed = 1 + Math.floor(Math.random() * 1e6); S.found = []; World.reseed(S.seed); View.reload(); respawn(); zoneNow = ''; save(); start(); };
+  $('fresh').onclick = () => { S.seed = 1 + Math.floor(Math.random() * 1e6); S.found = []; World.reseed(S.seed); View.reload(); respawn(); zoneNow = cellNow = ''; save(); start(); };
   // Every key, mouse button and wheel notch arrives here as one code, e.g. KeyW, Mouse0, WheelUp
   const on = a => S.binds[a].some(c => c && keys.has(c)), bound = c => ACTIONS.find(([a]) => S.binds[a].includes(c))?.[0];
   function codeDown(c) {
@@ -281,12 +281,12 @@
   const was = new Map(), put = (k, v, f) => { if (was.get(k) !== v) { was.set(k, v); f(v); } }, text = (id, v) => put(id, v, x => { $(id).textContent = x; }), css = (id, p, v) => put(id + p, v, x => { $(id).style[p] = x; });
   // ---------- levels ----------
   const clockText = t => Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60).toFixed(2), hex = c => '#' + c.toString(16).padStart(6, '0');
-  const MEDALS = [['Prism', 1], ['Gold', 1.12], ['Silver', 1.4], ['Bronze', 2]], medal = (d, t) => MEDALS.find(m => t <= d.par * m[1]), level = id => Levels.list.find(d => d.id === id) || Maker.get(id), nextOf = d => { const o = Levels.order(), i = o.indexOf(d); return i < 0 ? null : o[i + 1] || null; }, titleOf = d => { const c = Levels.catOf(d); return c ? c[1] + ' ' + (c.levels().indexOf(d) + 1) : 'Your level'; };
+  const MEDALS = [['Prism', 1], ['Gold', 1.25], ['Silver', 1.6], ['Bronze', 2.2]], medal = (d, t) => MEDALS.find(m => t <= d.par * m[1]), level = id => Levels.list.find(d => d.id === id) || Maker.get(id), nextOf = d => { const o = Levels.order(), i = o.indexOf(d); return i < 0 ? null : o[i + 1] || null; }, titleOf = d => { const c = Levels.catOf(d); return c ? c[1] + ' ' + (c.levels().indexOf(d) + 1) : 'Your level'; };
   function face(yaw) { View.C.yaw = yaw; View.C.pitch = run && run.gates[run.at].look || 0.2; View.C.idle = 0; prev = { ...player.p }; }
   function again() { if (!run) return; bank(); Replay.reset(); text('runD', ''); rivalOf = Replay.loadGhost(run.c.def.id); if (rivalOf && (rivalOf.rev || 1) !== Levels.rev(run.c.def)) rivalOf = null; Feats.start(); run.reset(); run.mod = tuned(); face(run.put(player)); top = 0; body.classList.remove('done'); }
   function enter(id, given) { // '' = sandbox
     const d = given || level(id); bank(); Replay.reset(); rivalOf = null; if (!d) id = ''; if (!run && !World.course) S.at = { ...player.safe }; S.mode = d ? id : ''; body.classList.remove('done'); body.classList.toggle('level', !!d); body.classList.toggle('open', !!(d && d.open));
-    World.load(d || null); View.reload();
+    World.load(d || null); View.reload(); View.beacon(null); cellNow = '';
     if (d) { run = new Run(World.course); run.on = runEvent; View.region(World.course.zone, true); again(); tip(); const el = $('zone'); el.textContent = d.name; el.dataset.new = titleOf(d); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
     else { run = null; tip(); player.spawn = { x: 0, y: 0, z: 14 }; player.reset(S.at || player.spawn); player.safe = { ...(S.at || player.spawn) }; zoneNow = ''; zoneT = 0; View.region(World.visit(player.p.x, player.p.y, player.p.z), true); face(0); top = 0; }
     if (d) { const c = Levels.catOf(d); if (c) catNow = c[0]; } View.fill(player); save(); drawLevels(); drawBinds();
@@ -385,10 +385,10 @@
   // First Steps talks you through it, with whatever keys you have set
   function tip() { const d = run && run.c.def; if (!d || !d.tips) return text('tip', ''); let k = 0; while (k + 1 < d.tipAt.length && d.tipAt[k + 1] <= run.at) k++; const words = d.tips[k].replace(/\{(\w+)\}/g, (_, a) => '<b>' + esc(a === 'move' ? ['fwd', 'left', 'back', 'right'].map(q => label(S.binds[q].find(Boolean))).join(' ').replace(/^(\w) (\w) (\w) (\w)$/, '$1$2$3$4') : names(a)) + '</b>'); put('tip', words, v => { $('tip').innerHTML = v; }); }
   function back() { if (run && !run.c.def.open) return face(run.put(player)); player.reset(player.safe); } // R: the last solid spot you stood on
-  let zoneNow = '', zoneT = 0; const WHITE = new THREE.Color(0xffffff);
+  let zoneNow = '', zoneT = 0, cellNow = ''; const WHITE = new THREE.Color(0xffffff);
   function explore(dt) {
     zoneT -= dt; if (zoneT > 0) return; zoneT = 0.25; const z = World.visit(player.p.x, player.p.y, player.p.z);
-    { const n = tuned() ? -1 : World.secretNear(player.p.x, player.p.y, player.p.z); if (n >= 0) Feats.give('place' + (n + 1)); } if (z.id === zoneNow || player.rag) return; zoneNow = z.id; View.region(z); const fresh = !S.found.includes(z.id);
+    { const c = World.key(World.idx(player.p.x), World.idx(player.p.z), World.lev(player.p.y)); if (c !== cellNow) { cellNow = c; View.beacon(World.beacon(player.p.x, player.p.y, player.p.z)); } const n = tuned() ? -1 : World.secretNear(player.p.x, player.p.y, player.p.z); if (n >= 0) Feats.give('place' + (n + 1)); } if (z.id === zoneNow || player.rag) return; zoneNow = z.id; View.region(z); const fresh = !S.found.includes(z.id);
     if (fresh) { S.found.push(z.id); if (S.found.length > 4000) S.found.shift(); save(); } const el = $('zone'); el.textContent = z.title; el.dataset.new = fresh ? 'New zone' : 'Been here'; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   }
 

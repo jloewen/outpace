@@ -18,7 +18,7 @@
   // Lanes a test runner can be told to follow (Levels.way): five straight, two that wander, the floor, and the balloons
   const WALKS = [[2], [0], [1], [3], [4], [2, 1, 1, 0, 0, 1, 2, 3, 3, 2, 2], [2, 3, 4, 4, 3, 2, 1, 0, 1, 2, 2]];
 
-  Levels.add({ id: 'playhouse', par: 40, name: 'The Playhouse', pal: 'Playhouse', pats: ['voxel', 'tile', 'dots', 'plain', 'checker'], seed: 111, clear: 1.15, free: true, open: true,
+  Levels.add({ id: 'playhouse', par: 33, name: 'The Playhouse', pal: 'Playhouse', pats: ['voxel', 'tile', 'dots', 'plain', 'checker'], seed: 111, clear: 1.15, free: true, open: true,
     build(S) {
       const { f, route } = S, home = { ...f }, stand = (a, b) => { Object.assign(f, home); const p = S.at(a, b, 0); f.x = p[0]; f.y = p[1]; f.z = p[2]; }, laneB = l => (l - 2) * GAP, aside = fn => { const n = route.length; fn(); route.length = n; }, hue = q => HUES[((q % 5) + 5) % 5];
       const glyph = (ch, a, b, h, u) => FONT[ch].split(' ').forEach((row, y) => { for (const m of row.matchAll(/1+/g)) S.deco(a - 0.3, b + (m.index - 2.5) * u, h + (1.5 - y) * u, a, b + (m.index + m[0].length - 2.5) * u, h + (2.5 - y) * u, WHITE); });

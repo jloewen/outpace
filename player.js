@@ -58,7 +58,7 @@ class Player {
   constructor() { this.on = () => {}; this.spawn = { x: 0, y: 0, z: 14 }; this.safe = { ...this.spawn }; this.reset(); }
   reset(p = this.spawn) {
     this.p = { x: p.x, y: p.y, z: p.z }; this.v = { x: 0, y: 0, z: 0 }; this.n = { x: 0, y: 1, z: 0 }; this.ground = true; this.state = 'run';
-    this.stam = TUNE.stamina; this.grip = 1; this.mercy = false; this.mercy = false;
+    this.stam = TUNE.stamina; this.grip = 1; this.mercy = false;
     this.coy = this.buf = this.tap = 0; this.airT = 0; this.jumped = false; this.rising = false; this.inp = {};
     this.dashT = -1; this.dashAir = false; this.dashSpd = 0; this.dir = { x: 0, z: -1 }; this.dashCd = 0;
     this.slide = false; this.slideCd = 0; this.slideMin = 0;

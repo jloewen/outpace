@@ -1,43 +1,46 @@
 DRIFTLINE: WHAT IS DONE AND WHAT IS LEFT
-Updated 24 December 2026, for the build with 62 levels.
+Updated 24 December 2026, for version 3.0.
 
 
-DONE FROM THE FIRST LIST
-Playing     Ghost of your best run. Checkpoint times. Best combo offered as a clip.
-            First Steps, a level that teaches one move at a time. 28 goals that
-            unlock hats and scarves. Difficulty marks, easy to hard. Ferries and
-            lifts you never have to wait for. The menu pauses the game. A crash
-            always plays out the same. Records know which layout they were set on.
-Levels      Beanstalk, Clockwork, Cake, Canyon and High Score smoothed. Sections that
-            were flown over at top speed made longer in 22 levels. Meteor Shower, Stepping
-            Stones, Night Train, the piano, Domino, Storm Drain and Rooftop Rush smoothed.
-Designer    Undo, redo, and a check that a level can be finished.
-Looks       A monument at every kit level's finish. 32 colour sets. Easy corners have one
-            sign. Fewer hoops in the sandbox. Screen effects at half strength.
-            Full bars fade. Hats and scarves hop when you land.
-Comfort     Less motion, colour-blind friendly signals, frame rate display.
-            Shadows get simpler by themselves when the game runs slowly.
-Extras      Music that follows speed and combo. Photo mode (P).
-Computer    Plays without internet. Back up and restore saves. See and free the
-            storage it uses. Half the draws in Jet Lag. Old test pages gone.
+DONE FROM "PERSON IDEAS" (your list and the clarifications are kept at the end)
+Moving      One stamina bar for air jumps and dashes. In a level it never refills by
+            itself. A checkpoint gives half a dash, combos and wall moves give more.
+            Ramps and landings never slow you down. Bounce pads throw higher and are
+            further apart. Rising wind keeps your speed.
+Levels      Climbing and Wind are one category of 12 rebuilt, gradual climbs. Sugar Rush,
+            Bobsleigh and Pinball are steeper, make you slide, and have low, far-apart
+            checkpoints. Meltdown has a checkpoint inside the furnace, so it can't be
+            skipped. New medal times for every level.
+Looks       The rainbow effect starts at 146 m/s (it was 118). Skins stay visible.
+Wardrobe    221 things to wear (there were 90), colours at the top. Half come from goals,
+            half from the slot machine. Three of them are 0.15% a pull between them.
+Goals       93 goals with a tracker. 9 are secret. Only rare ones pop up.
+Coins       Earned by beating levels, more for harder levels and better medals.
+Sandbox     Six secret places with a beam of light. One is close to impossible.
+Menu        Submenus, a way back to the level list, and it grows with the screen.
+Settings    Dev mode (everything unlocked, unlimited coins) and a menu size slider.
+Music       Jungle at 168 beats a minute. More of the break the faster you go.
 
 
 NEEDS A PERSON
-1.  Play the 50 newer levels and mark each keep, change or cut. A test runner proves
-    they can be finished. Only a person can say whether they are fun.
-2.  Medal times. They are set from the test runner, about 15% over its best run.
-3.  The difficulty marks of the 11 hand-built levels lean on a few test runs each.
+1.  Play the 12 climbs and the new sliding levels. A test runner proves they can be
+    finished. Only a person can say whether they are fun.
+2.  Medal times. Prism is about the test runner's best run. Gold is 1.25 times that,
+    silver 1.6, bronze 2.2. If gold is too easy or too hard, it is one line in main.js
+    (MEDALS), and one number a level (PAR in lv_d.js).
+3.  The stamina bar: 3 dashes long. Settings, Stamina has every number to try.
 4.  Listen to the music for a while. It was tested for errors, not by ear.
-5.  Try it on a slower computer.
+5.  The secret places. The 5 hours is worked out from how rare they are and how far
+    the beam can be seen. Nobody has gone looking yet.
+6.  Slot machine odds and coin rewards. They are guesses until someone plays a lot.
+7.  Try it on a slower computer.
 
 STILL ROUGH
-1.  The Playhouse has the most pieces of any level. Only its hoops were trimmed. On
-    the computer it was made on it draws a frame in about 1 ms, so it can wait.
-2.  At top speed a few sections still go by without a touch, most in Sugar Rush,
-    Red Canyon, the chess level, the piano level and the luge.
-3.  The Works: its third side route still costs the test runner a fall or two.
-    The main way and the other side route are clean.
-4.  Slow computers get coarser shadows, then none. That has not been tried on one.
+1.  The Works still costs the test runner about one fall, whichever way it goes.
+2.  The Playhouse has the most pieces of any level. It draws a frame in about 1.5 ms
+    on the computer it was made on, so it can wait.
+3.  At top speed a few sections still go by without a touch. Twelve Falls can be
+    flown nearly straight down, and its medal times allow for that.
 
 NEEDS A SERVER
 1.  Online leaderboards and sharing.

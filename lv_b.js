@@ -3,7 +3,7 @@
   const P = World.PAT, add = Levels.add;
 
   // ---------- 6. Whiteout: one long mountain descent ----------
-  add({ id: 'whiteout', par: 64, name: 'Whiteout', pal: 'Glacier', pats: ['voxel', 'strata', 'voxel', 'stripe', 'blotch'], seed: 66, clear: 1.1, fall: 50,
+  add({ id: 'whiteout', par: 56, name: 'Whiteout', pal: 'Glacier', pats: ['voxel', 'strata', 'voxel', 'stripe', 'blotch'], seed: 66, clear: 1.1, fall: 50,
     build(S) {
       const snow = (a0, b0, a1, b1, h, deep = 70) => { S.box(a0, b0, h - 3, a1, b1, h, 'top'); S.box(a0 + 1, b0 + 1, h - deep, a1 - 1, b1 - 1, h - 3, 'body'); };
       const peaks = (L, D) => { S.sprinkle(8, 0, L, 44, 170, 26, s => { const w = s.int(16, 30), h = s.int(-10, 60) - D / 2, n = 4; for (let q = 0; q < n; q++) { const k = w * (1 - q * 0.22), y = h + q * 13; s.box(-k, -k * 0.9, q ? y - 13 : h - 110, k, k * 0.9, y, q > 1 ? 'top' : q ? 'alt' : 'body'); } }); S.sprinkle(9, 0, L, 18, 44, 5, s => { const h = -s.num(0.2, 0.9) * D - 4; s.box(-4, -4, h - 40, 4, 4, h, 'top'); s.box(-0.7, -0.7, h, 0.7, 0.7, h + 5, 'wood', { thin: true }); s.box(-3, -3, h + 3, 3, 3, h + 6, 'accent', { thin: true }); s.box(-2, -2, h + 6, 2, 2, h + 9, 'accent', { thin: true }); s.box(-1, -1, h + 9, 1, 1, h + 11, 'white', { thin: true }); }); };
@@ -19,7 +19,7 @@
     } });
 
   // ---------- 7. Redline Canyon: no floor, only walls ----------
-  add({ id: 'redline', par: 56, name: 'Redline Canyon', pal: 'Martian', pats: ['strata', 'strata', 'blotch', 'stripe', 'strata'], seed: 77, clear: 1, fall: 34, lamp: 'dawn',
+  add({ id: 'redline', par: 36, name: 'Redline Canyon', pal: 'Martian', pats: ['strata', 'strata', 'blotch', 'stripe', 'strata'], seed: 77, clear: 1, fall: 34, lamp: 'dawn',
     build(S) {
       const sides = (a0, L, w = 24) => { for (const s of [-1, 1]) { let a = a0; while (a < L) { const l = Math.min(L - a, S.int(18, 34)), d = w + S.int(0, 9), t = S.int(26, 58); const lo = s > 0 ? d : -d - 26, hi = s > 0 ? d + 26 : -d; S.box(a, lo, -90, a + l, hi, 0 + S.int(-14, 4), 'body'); S.box(a, s > 0 ? lo + 4 : lo, 4 - 18, a + l, s > 0 ? hi : hi - 4, t, S.pick(['stone', 'alt', 'body'])); S.box(a, s > 0 ? lo + 2 : lo, t, a + l, s > 0 ? hi : hi - 2, t + 3, 'top'); a += l; } } };
       const ledge = (a0, a1, w = 6, h = 0, b = 0) => { S.box(a0, b - w, h - 3, a1, b + w, h, 'top'); S.box(a0 + 1, b - w + 1, h - 60, a1 - 1, b + w - 1, h - 3, 'body'); };
@@ -38,7 +38,7 @@
     } });
 
   // ---------- 8. Bounce House: pads, pipes and big square blocks ----------
-  add({ id: 'bounce', par: 48, name: 'Bounce House', pal: 'Cartridge', pats: ['tile', 'brick', 'checker', 'plain', 'dots'], seed: 88, sea: -50, clear: 1.1, fall: 46,
+  add({ id: 'bounce', par: 32, name: 'Bounce House', pal: 'Cartridge', pats: ['tile', 'brick', 'checker', 'plain', 'dots'], seed: 88, sea: -50, clear: 1.1, fall: 46,
     build(S) {
       const pipe = (a, b, w, h, m = 'accent') => { S.box(a - w, b - w, S.low - 1, a + w, b + w, h - 3, m); S.box(a - w - 0.8, b - w - 0.8, h - 3, a + w + 0.8, b + w + 0.8, h, m); };
       const block = (a, b, h, s = 4, m = 'glow') => { S.box(a - s / 2, b - s / 2, h, a + s / 2, b + s / 2, h + s, m); };
@@ -59,7 +59,7 @@
     } });
 
   // ---------- 10. Meltdown: everything at once, over lava ----------
-  add({ id: 'meltdown', par: 68, name: 'Meltdown', pal: 'Ember', pats: ['panel', 'brick', 'rib', 'glow', 'rib'], seed: 1010, sea: -256, clear: 1.1, fall: 40, lamp: 'dusk',
+  add({ id: 'meltdown', par: 54, name: 'Meltdown', pal: 'Ember', pats: ['panel', 'brick', 'rib', 'glow', 'rib'], seed: 1010, sea: -256, clear: 1.1, fall: 40, lamp: 'dusk',
     build(S) {
       const slab = (a0, a1, w = 7, h = 0, b = 0) => { S.box(a0, b - w, h - 2, a1, b + w, h, 'top'); S.box(a0 + 0.8, b - w + 0.8, h - 7, a1 - 0.8, b + w - 0.8, h - 2, 'dark'); for (const s of [-1, 1]) S.deco(a0, b + s * w - 0.15, h - 1.3, a1, b + s * w + 0.15, h - 0.6, 'glow'); };
       const works = L => { S.sprinkle(8, 0, L, 44, 170, 22, s => { const w = s.int(9, 20), h = s.int(-50, 40), m = s.pick(['body', 'alt', 'stone', 'body']); s.box(-w, -w, s.low, w, w, h, m); s.box(-w - 1, -w - 1, h - 6, w + 1, w + 1, h - 4, 'accent'); if (s.chance(0.6)) { s.box(-4, -4, h, 4, 4, h + s.int(14, 40), 'dark'); } for (const e of [-1, 1]) s.deco(e * w * 0.5 - 1, w - 0.1, h - 40, e * w * 0.5 + 1, w + 0.2, h - 9, 'glow'); }); S.sprinkle(3, 0, L, 34, 90, 8, s => { const h = s.int(-40, -10); s.box(-30, -2.5, h, 30, 2.5, h + 5, 'leaf'); for (const e of [-22, 0, 22]) s.box(e - 2, -2, s.low, e + 2, 2, h, 'dark'); }); };

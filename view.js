@@ -401,6 +401,10 @@ const View = (() => {
         was.copy(pos); if (many) m.instanceColor.needsUpdate = true; for (let i = 0; i < N; i++) { const d = L[i]; d.t += dt / life; const s = d.t < 1 ? size * (1 - d.t) : 0; d.v -= fall * dt; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; M.makeScale(s, s, s).setPosition(d.x, d.y, d.z); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true;
       } };
   })();
+  // The beam over a secret place. It ignores the haze, so it can be seen from a long way off
+  const beamM = new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.7, depthWrite: false }), beam = new THREE.Group(); for (const [w, o, y] of [[7, 0, 440], [7, 0, -430]]) { const m = new THREE.Mesh(cube, beamM); m.scale.set(w, 760, w); m.position.y = y; beam.add(m); } beam.visible = false; scene.add(beam);
+  { const g = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.22, depthWrite: false, depthTest: false })); g.scale.set(7, 1640, 7); g.renderOrder = 4; beam.add(g); } // and faintly through whatever stands in the way
+  function beacon(p) { beam.visible = !!p; if (p) beam.position.set(p[0], p[1], p[2]); }
   // Scarf tails: the one soft thing on the figure, so speed and direction read from behind
   const scarf = (() => {
     let N = 7, wide = 0.105, grow = -0.006, tails = []; const d = V3(), MOST = 60, k = new THREE.Color();
@@ -615,5 +619,5 @@ const View = (() => {
     renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); const url = renderer.domElement.toDataURL(); if (m) scene.remove(m); root.visible = true; for (const o of keep) o.visible = true; return url;
   }
   pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250, true); prime(); // enough to stand in before the first frame
-  return { wear, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  return { wear, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();
