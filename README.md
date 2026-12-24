@@ -38,6 +38,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |
+| `art.js` | The moving picture in the corner while you play |
 | `palettes.js` | Colours |
 | `world.js`, `mega.js`, `st_*.js` | The endless sandbox |
 | `test.js`, `pool.js`, `perf.js` | Development and testing only |

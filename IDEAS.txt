@@ -1,8 +1,14 @@
 DRIFTLINE: WHAT IS DONE AND WHAT IS LEFT
-Updated 24 December 2026, for version 3.3.
+Updated 24 December 2026, for version 3.4.
 
 
 DONE FROM "PERSON IDEAS" (your list and the clarifications are kept at the end)
+New in 3.4  A quieter screen: a moving picture of the area and the music instead of the list of keys,
+            a small stamina bar in pieces, see-through boxes, and readouts that take up less of
+            a big window. Settings, In-game display has it all. Five new tracks, dark to
+            summery: Undertow, Night Bus, Glass City, Open Water, Long Summer. They take
+            turns, or pick one under Settings, Sound. Each adds layers as you speed up, and each
+            has its own stretches without drums, without bass, or without either.
 New in 3.3  False mouse jumps that threw the camera round are dropped, and hoops turn it more gently.
             The Levels page is one kind of list all the way down: moving pictures, a map of each
             level with a dot running it, how close you are to each medal, top speed and falls.
@@ -53,7 +59,7 @@ NEEDS A PERSON
     hoops, and the next thing to try is raw mouse input.
 4.  The new, scarcer stamina. Settings, Stamina has every number to try. Redline Canyon,
     Skyline Spiral and Halo Highway are the ones it makes hardest.
-5.  Listen to the music, the menu sounds and the Casino for a while. They were tested
+5.  Listen to all five tracks, the menu sounds and the Casino for a while. They were tested
     for errors, not by ear. Sound has a slider for menu clicks.
 6.  The secret places. The 5 hours is worked out from how rare they are and how far
     the beam can be seen. Nobody has gone looking yet.
@@ -155,3 +161,12 @@ Asked for in version 3.3 (24 December 2026):
 - In dev mode, set the Casino's odds to anything from 0% to 100%.
 - Character slots to save looks in: 5 from the start, then slots 6 to 10 one at a time, each at a
   higher number of achievements.
+
+Asked for in version 3.4 (24 December 2026):
+- The screen in the sandbox feels cluttered. Stats top right fainter, controls top left replaced by a
+  graphic that follows speed, area or music, no word "stamina", a better looking and smaller bar, boxes
+  more subtle, everything smaller in a big window, and all of it adjustable where you would look for it.
+- Music darker, more distorted and dreamlike, like a 2000s game: crunchy bass with impact, quick
+  drums, slow dark ambience, more layers the faster you go.
+- Five different tracks in that style, from eerie and dark to light and summery, some more jungle and
+  some more atmospheric, with different drums, basslines and tempos.
