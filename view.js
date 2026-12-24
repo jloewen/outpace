@@ -208,10 +208,13 @@ const View = (() => {
         else { C.far *= 0.9; ceiling = C.far; if (slow < trySlow * 0.93) { tryFar = C.far; trySlow = slow; } }
       } else if (slow <= budget) { tryFar = 0; if (queue.length < 90) C.far += 60; }
       ceiling += 3; C.far = Math.max(320, Math.min(C.limit, ceiling, C.far));
+      // Already seeing as little as it should and still slow: coarser shadows, then none
+      if (C.far > 330 || slow <= budget * 1.1) poor = 0; else if (++poor > 5 && thrift < 2) { poor = 0; best = slow; if (++thrift === 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } else sun.castShadow = false; }
     }
     U.uPat.value = World.course ? 1 : C.pats; U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); post.uniforms.reach.value = U.uFar.value;
   }
 
+  let poor = 0, thrift = 0;
   // ---------- clouds: stacked slabs that wrap round you, and shrink away before you could mistake them for footing ----------
   const puffs = []; for (let i = 0; i < 70; i++) { const x = (i * 0.618) % 1, z = (i * 0.414 + 0.13) % 1, y = (i * 0.732) % 1, s = 1 + (i % 4) * 0.4; puffs.push([x, y, z, 0, 0, 0, 44 * s, 6 * s, 22 * s], [x, y, z, 10 * s, 6 * s, 4, 22 * s, 6 * s, 14 * s]); }
   const clouds = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), block({ color: 0xffffff }, false), puffs.length); clouds.frustumCulled = false; scene.add(clouds);

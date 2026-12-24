@@ -9,7 +9,8 @@ Playing     Ghost of your best run. Checkpoint times. Best combo offered as a cl
             lifts you never have to wait for. The menu pauses the game. A crash
             always plays out the same. Records know which layout they were set on.
 Levels      Beanstalk, Clockwork, Cake, Canyon and High Score smoothed. Sections that
-            were flown over at top speed made longer in 22 levels.
+            were flown over at top speed made longer in 22 levels. Meteor Shower, Stepping
+            Stones, Night Train, the piano, Domino, Storm Drain and Rooftop Rush smoothed.
 Designer    Undo, redo, and a check that a level can be finished.
 Looks       A monument at every kit level's finish. 32 colour sets. Easy corners have one
             sign. Fewer hoops in the sandbox. Screen effects at half strength.
@@ -24,14 +25,15 @@ NEEDS A PERSON
 1.  Play the 50 newer levels and mark each keep, change or cut. A test runner proves
     they can be finished. Only a person can say whether they are fun.
 2.  Medal times. They are set from the test runner, about 15% over its best run.
-3.  The difficulty marks of the 11 hand-built levels are a judgement, not measured.
+3.  The difficulty marks of the 11 hand-built levels lean on a few test runs each.
 4.  Listen to the music for a while. It was tested for errors, not by ear.
 5.  Try it on a slower computer.
 
 STILL ROUGH
-1.  The test runner still falls now and then in Meteor Shower, Skipping Stones, the piano
-    and train levels, Rooftop Rush and The Works.
-2.  The Playhouse is still the heaviest level. Only its hoops were trimmed.
+1.  The Playhouse is still the heaviest level. Only its hoops were trimmed.
+2.  At top speed a few sections still go by without a touch, most in Sugar Rush,
+    Red Canyon, the chess level, the piano level and the luge.
+3.  The Works: two of its side routes still cost the test runner a fall or two.
 
 NEEDS A SERVER
 1.  Online leaderboards and sharing.
