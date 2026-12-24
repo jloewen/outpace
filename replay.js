@@ -53,7 +53,7 @@ const Replay = (() => {
 
   // ---------- putting it back: set the runner to how it was at time t (seconds) ----------
   function show(t, time, p, C, run) {
-    const x = Math.max(0, Math.min(t.n - 1.001, time * HZ)), i = Math.floor(x), f = x - i, R = t.rows, a = i * N, b = Math.min(t.n - 1, i + 1) * N, g = c => R[a + c], mix = c => R[a + c] + (R[b + c] - R[a + c]) * f, h = 1 / HZ, jump = Math.hypot(R[b] - R[a], R[b + 1] - R[a + 1], R[b + 2] - R[a + 2]) > 8 + Math.hypot(R[a + 3], R[a + 4], R[a + 5]) * 0.12;
+    const H = t.hz || HZ, x = Math.max(0, Math.min(t.n - 1.001, time * H)), i = Math.floor(x), f = x - i, R = t.rows, a = i * N, b = Math.min(t.n - 1, i + 1) * N, g = c => R[a + c], mix = c => R[a + c] + (R[b + c] - R[a + c]) * f, h = 1 / H, jump = Math.hypot(R[b] - R[a], R[b + 1] - R[a + 1], R[b + 2] - R[a + 2]) > 8 + Math.hypot(R[a + 3], R[a + 4], R[a + 5]) * 0.12;
     // Curves through the samples at the speed it was going, so slow motion stays smooth
     const curve = c => { if (jump) return R[a + c]; const p0 = R[a + c], p1 = R[b + c], d = p1 - p0, lim = v => Math.abs(v - d) > Math.abs(d) * 0.6 + 0.02 ? d : v, m0 = lim(R[a + c + 3] * h), m1 = lim(R[b + c + 3] * h), f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * p0 + (f3 - 2 * f2 + f) * m0 + (3 * f2 - 2 * f3) * p1 + (f3 - f2) * m1; };
     p.p = { x: curve(0), y: curve(1), z: curve(2) }; p.v = jump ? { x: g(3), y: g(4), z: g(5) } : { x: mix(3), y: mix(4), z: mix(5) }; const F = g(9), on = k => !!(F & k);
@@ -63,5 +63,16 @@ const Replay = (() => {
     if (C) { C.yaw = mix(6); C.pitch = mix(7); C.idle = 0; } if (run) { run.at = Math.min(run.gates.length - 1, g(20)); run.t = jump ? g(21) : mix(21); }
     return i;
   }
-  return { HZ, reset, step, event, runEvent, take, save, load, remove, rename, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
+  // ---------- ghosts: your best run of each level, to race against ----------
+  const GHOST = 'driftline-ghost-', dropGhost = id => { try { localStorage.removeItem(GHOST + id); } catch {} };
+  // Kept as small as it can be: a third of the samples, and only what it takes to draw the figure. A run too long for the recorder has lost its start
+  const BARE = [6, 7, 15, 16, 17, 18, 19, 20], THIN = 3;
+  function saveGhost(id, t, info) {
+    if (t.rows[21] > 0.1) return; let from = 0; while (from < t.n - 2 && !t.rows[(from + 1) * N + 21]) from++; const n = Math.ceil((t.n - from) / THIN) + 1, R = new Float32Array(n * N); for (let i = 0; i < n; i++) { const a = Math.min(t.n - 1, from + i * THIN) * N; R.set(t.rows.subarray(a, a + N), i * N); for (const c of BARE) R[i * N + c] = 0; }
+    try { localStorage.setItem(GHOST + id, JSON.stringify({ ...info, n, hz: HZ / THIN, d: pack(R, n) })); } catch {}
+  }
+  function loadGhost(id) { try { const o = JSON.parse(localStorage.getItem(GHOST + id)); return o && { ...o, rows: unpack(o.d, o.n), ev: [], rags: {}, d: 0 }; } catch { return null; } }
+  // When in the recording did its clock read s?
+  function when(t, s) { const R = t.rows, at = i => R[i * N + 21]; let a = 0, b = t.n - 1; const H = t.hz || HZ; if (s >= at(b)) return b / H; while (b - a > 1) { const m = (a + b) >> 1; if (at(m) <= s) a = m; else b = m; } const d = at(b) - at(a); return (a + (d > 1e-6 && d < 0.4 ? (s - at(a)) / d : 0)) / H; }
+  return { saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
 })();

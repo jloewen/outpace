@@ -11,7 +11,7 @@
   // ---------- settings ----------
   const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100,
     variety: 24, pats: 100, area: 10, islands: 100, stages: 100, hoopN: 100, deco: 100 }; // sliders that aren't movement
-  const S = { ...CAM, fx: true, snd: true, aim: true, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
+  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
   try {
     const now = localStorage.getItem(STORE), old = JSON.parse(localStorage.getItem('driftline2') || 'null');
     if (now) Object.assign(S, JSON.parse(now));
@@ -27,7 +27,7 @@
   { const b = freshBinds(), o = S.binds || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => typeof o[a][i] === 'string' ? o[a][i] : ''); for (const a in b) if (!Array.isArray(o[a])) b[a] = b[a].map(c => Object.keys(o).some(k => k in b && Array.isArray(o[k]) && o[k].includes(c)) ? '' : c); S.binds = b; }
   // Settings, page by page: key, name, least, most, step. fx and snd are switches
   const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['zoom', 'Camera distance (or scroll in the game)', 40, 300, 5], ['fx', 'Tilt, zoom and speed effects']]],
-    ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 2, 0.1], ['aim', 'Show where hoops send you']]],
+    ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 2, 0.1], ['aim', 'Show where hoops send you'], ['ghost', 'Race a ghost of your best run']]],
     ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5]]], ['Sandbox'],
     ['colours', 'Colours', [['variety', 'Different colour schemes', 1, 24, 1], ['area', 'Size of each colour area', 4, 20, 1], ['pats', 'Surface patterns %', 0, 100, 5], ['deco', 'Decoration %', 0, 100, 10]]],
     ['layout', 'Layout', [['islands', 'Islands %', 40, 140, 10], ['stages', 'Buildings and obstacles %', 0, 150, 10], ['hoopN', 'Hoops %', 0, 200, 10]]], ['Advanced'],
@@ -37,13 +37,14 @@
     ['ramps', 'Slides and ramps', [['landPay', 'Clean landing boost', 0, 20, 0.5], ['landWin', 'Clean landing timing (seconds)', 0.03, 0.25, 0.01], ['landSlope', 'Speed from landing on slopes', 0, 30, 1], ['slideFric', 'Slide friction', 0, 8, 0.2], ['slideTurn', 'Slide steering', 0.5, 6, 0.1], ['launch', 'Ramp launch power', 10, 70, 1], ['launchGain', 'Ramp speed bonus', 0, 2, 0.05], ['hoop', 'Hoop strength', 0.2, 2, 0.05]]],
     ['walls', 'Walls and ledges', [['wallTime', 'Wall run time', 0.5, 6, 0.1], ['wallBoost', 'Wall jump speed boost', 0, 20, 0.5], ['wallUp', 'Wall jump height', 6, 26, 0.5], ['wallOut', 'Wall jump push', 4, 22, 0.5], ['ledgeKick', 'Ledge slide boost', 0, 14, 0.5], ['crash', 'Crash speed', 12, 80, 1]]],
     ['combo', 'Combo', [['combo', 'Combo speed bonus', 0, 2, 0.1], ['comboTime', 'Combo time', 2, 12, 0.5]]]];
-  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true };  if (!S.best || typeof S.best !== 'object') S.best = {}; let run = null; // run = the level attempt in progress, or null in the sandbox
+  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true };
+   if (!S.best || typeof S.best !== 'object') S.best = {}; let run = null; // run = the level attempt in progress, or null in the sandbox
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
   const val = k => k in CAM ? S[k] : TUNE[k], tuned = () => SLIDERS.some(([k]) => !(k in CAM) && Math.abs(TUNE[k] - DEF[k]) > 1e-6); // tuned = the movement itself has been changed
   function apply() {
     Object.assign(TUNE, DEF); for (const [k, , a, b] of SLIDERS) { const v = S.tune && S.tune[k]; if (!(k in CAM) && Number.isFinite(v)) TUNE[k] = Math.min(b, Math.max(a, v)); }
     for (const k in CAM) if (!Number.isFinite(S[k])) S[k] = CAM[k];
-    sens = S.sens; View.C.zoom = S.zoom / 100; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; $('aim').checked = View.C.aim; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } $('fx').checked = S.fx; $('snd').checked = S.snd;
+    sens = S.sens; View.C.zoom = S.zoom / 100; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
     for (const [k, , a, b] of SLIDERS) { const el = $('t-' + k); el.value = val(k); el.style.setProperty('--f', (val(k) - a) / (b - a) * 100 + '%'); $('o-' + k).textContent = +(+val(k)).toFixed(2); el.parentNode.lastChild.classList.toggle('same', Math.abs(val(k) - (k in CAM ? CAM[k] : DEF[k])) < 1e-6); } if (window.game) Sound.levels();
   }
   // Charge meters: one shape per charge, filling as it recharges
@@ -82,9 +83,7 @@
   $('tune').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r) unset(b.dataset.r); else for (const s of SHEETS) if (s[2] && (!b.dataset.sheetreset || s[0] === b.dataset.sheetreset) && (s[0] !== 'colours' || (S.main = 'Miami'))) for (const [k] of s[2]) unset(k); apply(); save(); };  if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) S.fx = false;
   function localStorageHas() { try { return !!localStorage.getItem(STORE); } catch { return false; } }
   $('tune').oninput = e => { if (e.target.type !== 'range') return; const k = e.target.id.slice(2), v = +e.target.value; if (k in CAM) S[k] = v; else S.tune[k] = v; apply(); save(); };
-  $('fx').onchange = e => { S.fx = e.target.checked; apply(); save(); };
-  $('aim').onchange = e => { S.aim = e.target.checked; apply(); save(); };
-  $('snd').onchange = e => { S.snd = e.target.checked; apply(); save(); };
+  for (const k in SWITCH) $(k).onchange = e => { S[k] = e.target.checked; apply(); save(); };
   apply();
 
   // ---------- controls menu ----------
@@ -213,7 +212,7 @@
     const s = View.H.raw; { const n = armed.findIndex((a, k) => a && s < BARRIERS[k][0]); View.H.next = n < 0 ? 0 : BARRIERS[n][0]; } for (let n = 2; n >= 0; n--) { if (s < BARRIERS[n][0] * 0.7 && !player.rag) armed[n] = true; if (s < BARRIERS[n][0] || !armed[n]) continue; for (let m = 0; m <= n; m++) armed[m] = false; View.barrier(n, player); Sound.tone(52, 30, 0.5, 0.7, 'sine'); Sound.tone(74, 21, 1.2, 0.6, 'triangle', 0.03); say(BARRIERS[n][1], ['#6fe0ff', '#d69bff', '#ff8ad0'][n]); Sound.tone(150 - n * 15, 28, 0.7 + n * 0.2, 0.5, 'sine'); Sound.hiss(2600, 120, 0.7 + n * 0.25, 0.6); Sound.tone(420, 1500 + n * 500, 0.5, 0.08, 'sawtooth', 0.04); break; }
   }
   player.on = (e, d) => {
-    if (playing) Replay.event(e, d);
+    if (playing) { Replay.event(e, d); if (e === 'combo') { if (!peak) peakAt = Replay.secs; peak = Math.max(peak, d.level, 1); } else if (e === 'comboEnd') bank(); }
     if (e === 'combo') { $('comboMove').textContent = d.name; if (d.up) { cb.classList.remove('hit'); void cb.offsetWidth; cb.classList.add('hit'); const n = 392 * 2 ** (d.level / 12 * 2); Sound.tone(n, n, 0.12, 0.1, 'square'); Sound.tone(n * 1.5, n * 1.5, 0.2, 0.08, 'square', 0.07); if (d.level === 10) { [1, 1.25, 1.5, 2].forEach((k, i) => Sound.tone(523 * k, 523 * k, 0.4, 0.14, 'triangle', 0.1 + i * 0.08)); say('Max combo', '#ffc62b'); } } return; }
     if (e === 'comboEnd') return;
     if (e === 'launch') { const n = 200 + Math.min(500, d * 5); Sound.tone(n, n * 3, 0.55, 0.25, 'triangle'); Sound.hiss(400, 3200, 0.7, 0.5); say('Launch', '#ffc62b'); }
@@ -241,14 +240,17 @@
   const clockText = t => Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60).toFixed(2), hex = c => '#' + c.toString(16).padStart(6, '0');
   const MEDALS = [['Prism', 1.12], ['Gold', 1.5], ['Silver', 2.2], ['Bronze', 3.5]], medal = (d, t) => MEDALS.find(m => t <= d.par * m[1]), level = id => Levels.list.find(d => d.id === id) || Maker.get(id), nextOf = d => { const o = Levels.order(), i = o.indexOf(d); return i < 0 ? null : o[i + 1] || null; }, titleOf = d => { const c = Levels.catOf(d); return c ? c[1] + ' ' + (c.levels().indexOf(d) + 1) : 'Your level'; };
   function face(yaw) { View.C.yaw = yaw; View.C.pitch = run && run.gates[run.at].look || 0.2; View.C.idle = 0; prev = { ...player.p }; }
-  function again() { if (!run) return; Replay.reset(); run.reset(); run.mod = tuned(); face(run.put(player)); top = 0; body.classList.remove('done'); }
+  function again() { if (!run) return; bank(); Replay.reset(); text('runD', ''); rivalOf = Replay.loadGhost(run.c.def.id); if (rivalOf && (rivalOf.rev || 1) !== Levels.rev(run.c.def)) rivalOf = null; run.reset(); run.mod = tuned(); face(run.put(player)); top = 0; body.classList.remove('done'); }
   function enter(id, given) { // '' = sandbox
-    const d = given || level(id); Replay.reset(); if (!d) id = ''; if (!run && !World.course) S.at = { ...player.safe }; S.mode = d ? id : ''; body.classList.remove('done'); body.classList.toggle('level', !!d); body.classList.toggle('open', !!(d && d.open));
+    const d = given || level(id); bank(); Replay.reset(); rivalOf = null; if (!d) id = ''; if (!run && !World.course) S.at = { ...player.safe }; S.mode = d ? id : ''; body.classList.remove('done'); body.classList.toggle('level', !!d); body.classList.toggle('open', !!(d && d.open));
     World.load(d || null); View.reload();
     if (d) { run = new Run(World.course); run.on = runEvent; View.region(World.course.zone, true); again(); const el = $('zone'); el.textContent = d.name; el.dataset.new = titleOf(d); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
     else { run = null; player.spawn = { x: 0, y: 0, z: 14 }; player.reset(S.at || player.spawn); player.safe = { ...(S.at || player.spawn) }; zoneNow = ''; zoneT = 0; View.region(World.visit(player.p.x, player.p.y, player.p.z), true); face(0); top = 0; }
     if (d) { const c = Levels.catOf(d); if (c) catNow = c[0]; } View.fill(player); save(); drawLevels(); drawBinds();
   }
+  // The best combo of the session is held in memory and offered. Nothing is stored unless you say so
+  let peak = 0, peakAt = 0, comboClip = null, rivalOf = null; const rivalP = new Player();
+  function bank() { const n = peak, s = Replay.secs - peakAt; peak = 0; if (n < 5 || (comboClip && n <= comboClip.combo)) return; const t = Replay.take(Math.min(45, s > 0 ? s + 3 : 45), about(run ? run.c.def : null)); if (t) comboClip = { ...t, combo: n }; }
   // Your best time, if it was set on the level as it is now
   const bestOf = d => { const b = S.best[d.id]; return b && (b.rev || 1) === Levels.rev(d) ? b : null; };
   function runEvent(e, n) {
@@ -258,13 +260,13 @@
     if (e === 'light') { View.event('light', n, player); const k = SCALE[(n - 1) % 5] * (n > 5 ? 2 : 1); Sound.tone(k, k * 1.02, 0.09, 0.05, 'square'); return; }
     if (e === 'miss') { say('Missed the gate, turn back', '#ff9c8a'); callT = 1.8; Sound.tone(240, 150, 0.2, 0.16, 'square'); return; }
     if (e === 'missed') { face(run.put(player, n)); say('Back to the gate, +3 seconds', '#ff9c8a'); callT = 1.4; Sound.tone(300, 120, 0.25, 0.15, 'square'); return; }
-    if (e === 'gate') { { const el = $('runG'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } const o = best && best.splits && best.splits.length === run.gates.length && best.splits[n], q = o ? run.t - o : 0; say(o ? (q < 0 ? '-' : '+') + Math.abs(q).toFixed(2) : 'Gate ' + n + ' of ' + (run.gates.length - 1), o ? (q < 0 ? '#7fe0a0' : '#ff9c8a') : '#fff'); [0, 1].forEach(k => Sound.tone(660 * (1 + k * 0.5), 660 * (1 + k * 0.5), 0.18, 0.14, 'triangle', k * 0.08)); return; }
+    if (e === 'gate') { { const el = $('runG'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } const o = best && best.splits && best.splits.length === run.gates.length && best.splits[n], q = o ? run.t - o : 0; if (o) { text('runD', (q < 0 ? '-' : '+') + Math.abs(q).toFixed(2) + (q < 0 ? ' ahead' : ' behind')); put('runDc', q < 0 ? 'up' : 'down', c => { $('runD').className = c; }); } say(o ? (q < 0 ? '-' : '+') + Math.abs(q).toFixed(2) : 'Gate ' + n + ' of ' + (run.gates.length - 1), o ? (q < 0 ? '#7fe0a0' : '#ff9c8a') : '#fff'); [0, 1].forEach(k => Sound.tone(660 * (1 + k * 0.5), 660 * (1 + k * 0.5), 0.18, 0.14, 'triangle', k * 0.08)); return; }
     // Finished
     const t = run.t, m = d.par ? medal(d, t) : null, mod = !!run.mod, was = best && best.t, unfair = best && mod && !best.mod, record = !was || (best.mod && !mod) || (t < was && !unfair); if (record) { S.best[d.id] = { t, splits: run.splits.map(v => v || 0), rev: Levels.rev(d), ...(mod ? { mod: 1 } : {}) }; save(); }
-    playing = false; clear(); Sound.loop(false, 0); body.classList.remove('playing'); body.classList.add('done'); lastRun = Replay.take(1e9, about(d, t)); rSave.textContent = 'Save replay'; rSave.disabled = false; if (document.pointerLockElement) document.exitPointerLock(); [1, 1.25, 1.5, 2, 2.5].forEach((k, q) => Sound.tone(523 * k, 523 * k, 0.5, 0.16, 'triangle', q * 0.09));
+    playing = false; clear(); Sound.loop(false, 0); body.classList.remove('playing'); body.classList.add('done'); bank(); lastRun = Replay.take(1e9, about(d, t)); if (lastRun) { const g = Replay.loadGhost(d.id); if (S.ghost !== false && (record || !g || (g.rev || 1) !== Levels.rev(d) || t < g.t)) Replay.saveGhost(d.id, lastRun, { t, rev: Levels.rev(d) }); } rSave.textContent = 'Save replay'; rSave.disabled = false; if (document.pointerLockElement) document.exitPointerLock(); [1, 1.25, 1.5, 2, 2.5].forEach((k, q) => Sound.tone(523 * k, 523 * k, 0.5, 0.16, 'triangle', q * 0.09));
     $('rName').textContent = titleOf(d) + ': ' + d.name; $('rTime').textContent = clockText(t); $('rMedal').textContent = m ? m[0] : 'Finished'; $('rMedal').className = 'medal ' + (m ? m[0] : ''); const k = m ? MEDALS.indexOf(m) - 1 : 3;
     $('rNote').textContent = (record ? was ? t < was ? 'New best, ' + (was - t).toFixed(2) + ' s faster. ' : 'New best with the usual movement settings. ' : 'First finish. ' : unfair && t < was ? 'Not kept as a best, because movement settings are changed. Your best is ' : 'Your best is ' + clockText(was) + '. ') + (!d.par ? '' : k >= 0 ? MEDALS[k][0] + ' is ' + clockText(d.par * MEDALS[k][1]) + '.' : 'Nothing left to beat but yourself.');
-    $('rStats').textContent = 'Top speed ' + Math.round(top) + '   Falls ' + run.falls + (d.open ? '' : '   Missed gates ' + run.misses) + '\nBest combo ' + bestCombo; $('rNext').hidden = !nextOf(d); drawLevels(); $($('rNext').hidden ? 'rAgain' : 'rNext').focus();
+    $('rStats').textContent = 'Top speed ' + Math.round(top) + '   Falls ' + run.falls + (d.open ? '' : '   Missed gates ' + run.misses) + '\nBest combo ' + bestCombo + ''; { const c = comboClip && comboClip.lv === d.id && comboClip.combo === bestCombo && !comboClip.saved; $('rCombo').hidden = !c; $('rCombo').disabled = false; $('rCombo').textContent = 'Save best combo clip'; } $('rNext').hidden = !nextOf(d); drawLevels(); $($('rNext').hidden ? 'rAgain' : 'rNext').focus();
   }
   let bestCombo = 0;
   let catNow = '', lastRun = null; const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -285,12 +287,13 @@
   function keep(t) { const why = Replay.save(t, t.title + (t.t ? ' in ' + clockText(t.t) : ' clip')); drawReplays(why); return why; }
   function clip() { const t = Replay.take(45, about(run ? run.c.def : null)); if (!t) return; const why = keep(t); say(why ? 'No room for more replays' : 'Clip saved', why ? '#ff9c8a' : '#7fe0a0'); callT = 1.2; }
   function drawReplays(why = '') {
-    const L = Replay.list, recent = !W && Replay.secs > 3 ? Math.round(Math.min(45, Replay.secs)) : 0; $('replayTop').innerHTML = (recent ? `<p>Your last ${recent} seconds in ${esc(run ? run.c.def.name : 'the sandbox')}</p><button data-act="now">Watch</button><button data-act="keep">Save</button>` : `<p>Finish a level, or press ${esc(names('clip'))} while you play to save the last 45 seconds.</p>`); $('replayNote').textContent = why;
+    const L = Replay.list, recent = !W && Replay.secs > 3 ? Math.round(Math.min(45, Replay.secs)) : 0; $('replayTop').innerHTML = (recent ? `<p>Your last ${recent} seconds in ${esc(run ? run.c.def.name : 'the sandbox')}</p><button data-act="now">Watch</button><button data-act="keep">Save</button>` : `<p>Finish a level, or press ${esc(names('clip'))} while you play to save the last 45 seconds.</p>`) + (comboClip ? `<p>Your best combo this session: ${comboClip.combo} in ${esc(comboClip.title)}. Save it?</p><button data-act="combo">Watch</button><button data-act="keepcombo"${comboClip.saved ? ' disabled' : ''}>${comboClip.saved ? 'Saved' : 'Save'}</button>` : ''); $('replayNote').textContent = why;
     $('replays').innerHTML = L.map(r => { const d = r.own ? null : level(r.lv), src = r.own ? Previews.own(Maker.build({ ...Maker.fix(r.own), id: 'my-shot' })) : Previews.get(d ? r.lv : '', d ? d.pal : 'Miami'); return `<div class="mine"><button class="tile" data-id="${esc(r.id)}"><img src="${src}" alt=""><span>${esc(r.title)}</span><em>${r.t ? clockText(r.t) + ' run' : clockText(r.secs) + ' clip'}</em><em>Top speed ${r.top | 0}, best combo ${r.combo | 0}</em>${d && r.lv && (r.rev || 1) !== Levels.rev(d) ? '<em>Recorded on an older layout</em>' : ''}${r.mod ? '<em>Changed movement settings</em>' : ''}</button><div class="row tight"><input type="text" maxlength="40" data-name="${esc(r.id)}" value="${esc(r.name)}" aria-label="Replay name"><button data-del="${esc(r.id)}">Delete</button></div></div>`; }).join(''); $('replayNone').hidden = L.length > 0;
   }
   $('replays').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.id) { const t = Replay.load(b.dataset.id); if (t) watch(t); else drawReplays('That replay could not be read.'); } else if (b.dataset.del) { if (b.textContent === 'Delete') b.textContent = 'Really delete?'; else { Replay.remove(b.dataset.del); drawReplays(); } } };
   $('replays').onchange = e => { if (e.target.dataset.name) Replay.rename(e.target.dataset.name, e.target.value.trim() || 'Replay'); };
-  $('replayTop').onclick = e => { const a = e.target.dataset.act, t = a && Replay.take(45, about(run ? run.c.def : null)); if (!t) return; if (a === 'now') watch(t); else keep(t); };
+  $('replayTop').onclick = e => { const a = e.target.dataset.act; if (a === 'combo') return watch(comboClip); if (a === 'keepcombo') { keep(comboClip); return; } const t = a && Replay.take(45, about(run ? run.c.def : null)); if (!t) return; if (a === 'now') watch(t); else keep(t); };
+  $('rCombo').onclick = () => { const why = keep(comboClip); $('rCombo').textContent = why ? 'No room left' : 'Combo saved'; $('rCombo').disabled = !why; };
   $('rSave').onclick = () => { if (!lastRun || lastRun.saved) return; const why = keep(lastRun); $('rSave').textContent = why ? 'No room left' : 'Saved'; $('rSave').disabled = !why; if (why) $('rNote').textContent = why; }; $('rWatch').onclick = () => { if (lastRun) watch(lastRun); };
   function watch(t) {
     const d = t.own ? Maker.build({ ...Maker.fix(t.own), id: 'my-shot' }) : t.lv ? level(t.lv) : null; if (t.lv && !d) return drawReplays('That level is no longer in the game.');
@@ -319,7 +322,7 @@
   let before = null, turned = { yaw: 0.75, pitch: 0.5 }, spotYaw = 0;
   function lookAt(s) { player.reset({ x: s.x + s.F[0] * 2, y: s.y + 0.02, z: s.z + s.F[1] * 2 }); player.v = { x: 0, y: 0, z: 0 }; prev = { ...player.p }; spotYaw = s.yaw; const L = Math.max(20, Math.min(160, s.len)); frozen = true; park({ yaw: s.yaw + turned.yaw, pitch: turned.pitch, dist: L * 0.85 + 22, x: s.F[0] * L * 0.42, y: 2, z: s.F[1] * L * 0.42, side: 0.25, fov: 55 }); View.C.idle = 0; }
   function showOwn(def, spot) { if (!def) return; if (before === null) { before = S.mode; if (!run) S.at = { ...player.safe }; } enter(def.id, def); if (spot) { lookAt(spot()); View.fill(player, 120); } else Maker.look(); }
-  Maker.page($('maker'), { show: showOwn, look: s => { lookAt(s); View.fill(player, 60); }, edited: id => { delete S.best[id]; }, changed: drawLevels, gone: id => { delete S.best[id]; if (S.mode === id) enter(''); else drawLevels(); save(); },
+  Maker.page($('maker'), { show: showOwn, look: s => { lookAt(s); View.fill(player, 60); }, edited: id => { delete S.best[id]; Replay.dropGhost(id); }, changed: drawLevels, gone: id => { delete S.best[id]; Replay.dropGhost(id); if (S.mode === id) enter(''); else drawLevels(); save(); },
     home: () => { unpark(); const b = before; before = null; if (b !== null) enter(level(b) ? b : ''); else if (run) again(); },
     play: (def, from) => { unpark(); enter(def.id, def); if (from) { player.reset({ x: from.x + from.F[0] * 3, y: from.y + 0.1, z: from.z + from.F[1] * 3 }); player.dir = { x: from.F[0], z: from.F[1] }; let g = 0; run.gates.forEach((q, n) => { if (n && n < run.gates.length - 1 && run.c.route && q.route <= nearest(run.c.route, from)) g = n; }); run.at = g; run.splits = run.gates.map(() => 0); face(from.yaw); prev = { ...player.p }; View.fill(player, 200); } start(); } });
   const nearest = (R, s) => { let b = 1e9, i = 0; R.forEach((q, n) => { const d = Math.hypot(q[0] - s.x, q[1] - s.y, q[2] - s.z); if (d < b) { b = d; i = n; } }); return i; };
@@ -356,7 +359,7 @@
     }
   }
   function draw(dt, vdt, who) {
-    const live = playing || !!W, a = playing ? acc / DT : 1, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); View.frame(who, m('x'), m('y'), m('z'), vdt, dt);
+    const live = playing || !!W, a = playing ? acc / DT : 1, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); { const g = run && !W && !frozen && S.ghost !== false && run.going && !run.done && rivalOf; if (g) Replay.show(g, Replay.when(g, run.t - (1 - a) * DT), rivalP, null, null); View.C.rival = g ? rivalP : null; } View.frame(who, m('x'), m('y'), m('z'), vdt, dt);
     const s = Math.hypot(player.v.x, player.v.y, player.v.z); shown += (s - shown) * Math.min(1, 12 * dt);
     text('speed', Math.round(shown)); fill(jumpPips, player.jumpC, 'j'); fill(dashPips, player.dashC, 'd'); $('dashes').classList.toggle('hot', player.inWindow); css('stam', 'transform', `scaleX(${player.stam.toFixed(3)})`);
     if (playing && !player.rag) { top = Math.max(top, s); if (!run) explore(dt); } runHud(); text('stats', `Height ${Math.round(player.p.y)} m\nTop speed ${Math.round(top)}\nZones found ${S.found.length}`);

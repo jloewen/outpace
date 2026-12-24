@@ -339,7 +339,13 @@ const View = (() => {
     if (pl.rag) flop(pl.rag);
     else {
       if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
-      const t = choose(pl), turn = -t.twist * D; actB++;
+      strike(choose(pl), pl); actB++;
+    }
+    root.updateMatrixWorld(true); scarf.update(step, pl); ghost();
+  }
+  // Put the figure in a pose
+  function strike(t, pl) {
+      const turn = -t.twist * D;
       // Plant the lower foot: hip height comes from how far the legs actually reach
       const reach = (h, k) => THIGH * cos(h) + SHIN * cos(h - k) + 0.055, y = t.y ?? Math.max(reach(t.Lh, t.Lk), reach(t.Rh, t.Rk)) + t.lift;
       root.rotation.set(0, face, 0); root.scale.set(1 / Math.sqrt(t.sq), t.sq, pl.crash ? 0.6 : 1 / Math.sqrt(t.sq));
@@ -348,8 +354,17 @@ const View = (() => {
       const up = (t.lean + t.bend) * 0.45;
       for (const [A, a, o, e, sd] of [[AL, t.La, t.Lo, t.Le, 1], [AR, t.Ra, t.Ro, t.Re, -1]]) { A.u.rotation.set(-(a + up) * D, 0, o * sd * D, 'ZXY'); A.l.rotation.set(-e * D, 0, 0); }
       for (const [L, h, k, o, sd] of [[LL, t.Lh, t.Lk, t.Ls, 1], [LR, t.Rh, t.Rk, t.Rs, -1]]) { L.u.rotation.set(-(h + t.lean) * D, 0, o * sd * D); L.l.rotation.set(k * D, 0, 0); L.e.rotation.set((h - k) * 0.55 * D, 0, 0); }
-    }
-    root.updateMatrixWorld(true); scarf.update(step, pl); ghost();
+  }
+  // Your best run, racing you: the same figure posed a second time, copied, and drawn as a see-through chequer
+  const rivalM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying float z,s;void main(){vec4 m=modelViewMatrix*vec4(position,1.);z=-m.z;vec3 n=normalize(mat3(modelMatrix)*normal);s=n.y>.6?1.:abs(n.x)>.6?.66:.84;gl_Position=projectionMatrix*m;}',
+    fragmentShader: 'varying float z,s;void main(){ivec2 p=ivec2(gl_FragCoord.xy);if(((p.x+p.y)&1)==0)discard;gl_FragColor=vec4(vec3(.3,.74,1.)*s,smoothstep(1.5,5.,z)*.9);}' });
+  const rivalG = new THREE.Group(), rivals = parts.map(o => { const m = new THREE.Mesh(o.geometry, rivalM); m.matrixAutoUpdate = false; m.renderOrder = 1; rivalG.add(m); return m; }), RV = { stride: 0, face: Math.PI, stateB: 0, last: '', held: 1 }, bones = []; root.traverse(o => { if (o.isGroup) bones.push([o, V3(), new THREE.Quaternion(), V3()]); }); rivalG.visible = false; scene.add(rivalG);
+  function rival(g, dt) {
+    rivalG.visible = !!g; if (!g) return; const s = g.speed; RV.stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt; rivalG.position.set(g.p.x, g.p.y, g.p.z); if ((RV.held += dt) < 1 / C.fps) return; RV.held = 0;
+    const keep = [stride, face, flip, act, stateB]; for (const [o, p, q, k] of bones) { p.copy(o.position); q.copy(o.quaternion); k.copy(o.scale); }
+    RV.stateB = g.state === RV.last ? RV.stateB + 1 : 0; RV.last = g.state; stride = RV.stride; face = RV.face; flip = 0; act = ''; stateB = RV.stateB; if (s > 0.6) face = RV.face = Math.atan2(g.v.x, g.v.z);
+    strike(choose(g), g); root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { rivals[i].matrix.copy(o.matrixWorld); rivals[i].matrixWorldNeedsUpdate = true; });
+    [stride, face, flip, act, stateB] = keep; for (const [o, p, q, k] of bones) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); } root.updateMatrixWorld(true);
   }
   const DOWN = V3(0, -1, 0), bx = V3(), by = V3(), bz = V3(), qi = new THREE.Quaternion();
   function flop(r) { // pose the same joints from the ragdoll's points
@@ -561,7 +576,7 @@ const View = (() => {
     else if (e === 'crash') { puff(26, 7, 1); held = 1; } else if (e === 'grab' || e === 'getup') { puff(4, 1.5, e === 'grab' ? 1.6 : 0); held = 1; }
   }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
-    clock += dt; pos.set(x, y, z); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); aura(); effects(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
+    clock += dt; pos.set(x, y, z); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); aura(); effects(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
     camera(pl, dt); renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); renderer.shadowMap.autoUpdate = true;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest

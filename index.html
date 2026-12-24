@@ -70,7 +70,7 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
 #result .card{width:min(500px,100%);text-align:center;background:var(--panel);border:4px solid var(--line);padding:26px}#rName{font-size:26px}#rTime{font:700 72px/1.1 "Pixelify Sans",VT323,monospace;color:var(--gold);font-variant-numeric:tabular-nums}#rStats{white-space:pre-wrap;font-size:21px;color:var(--soft)}#result .row{justify-content:center}
 .medal{font-style:normal;color:#24335a;background:#dfe4ee;padding:1px 8px}.medal.Bronze{background:#d99a63}.medal.Silver{background:#c9d1dc}.medal.Gold{background:#ffc62b}.medal.Prism{background:linear-gradient(90deg,#ff9ab8,#ffe08a,#9cf0c0,#9ad4ff,#d2a8ff)}#rMedal{display:inline-block;font-size:26px;padding:3px 16px}
 #run,#mark{display:none}.level #run{display:block}.level.playing #mark{display:block}.level #stats{display:none}
-#run{right:24px;top:20px;background:#161c3ae6;color:#fff;padding:12px 16px;text-align:right;border:4px solid var(--line)}#runT{font-size:42px;line-height:1;font-variant-numeric:tabular-nums}#runG{font-size:24px;display:flex;justify-content:space-between;gap:18px;margin-top:8px}#runG b{font-weight:400;color:var(--gold)}#gPips{display:flex;gap:3px;margin:6px 0 4px;min-width:210px}#gPips i{flex:1;height:10px;background:#ffffff26}#gPips i.ok{background:var(--gold)}#gPips i.now{background:var(--cyan)}#runN{font-size:20px;color:var(--soft)}
+#run{right:24px;top:20px;background:#161c3ae6;color:#fff;padding:12px 16px;text-align:right;border:4px solid var(--line)}#runT{font-size:42px;line-height:1;font-variant-numeric:tabular-nums}#runG{font-size:24px;display:flex;justify-content:space-between;gap:18px;margin-top:8px}#runG b{font-weight:400;color:var(--gold)}#gPips{display:flex;gap:3px;margin:6px 0 4px;min-width:210px}#gPips i{flex:1;height:10px;background:#ffffff26}#gPips i.ok{background:var(--gold)}#gPips i.now{background:var(--cyan)}#runN{font-size:20px;color:var(--soft)}#runD{font-size:26px;line-height:1.1}#runD:empty{display:none}#runD.up{color:#7fe0a0}#runD.down{color:#ff9c8a}
 .open #runG,.open #gPips{display:none}#runG.hit b{animation:hit .3s steps(4)}
 #mark{left:0;top:0;text-align:center;color:#fff;font-size:22px;text-shadow:0 2px 0 #24335a}#mark i{display:block;width:26px;height:22px;margin:0 auto 2px;background:#ffc62b;clip-path:polygon(38% 0,62% 0,62% 25%,81% 25%,81% 50%,100% 50%,100% 80%,0 80%,0 50%,19% 50%,19% 25%,38% 25%)}
 .levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));gap:14px}#cats[hidden]{display:none}#cats,.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}#cats button,.tabs button{min-height:36px;padding:4px 12px;font-size:20px;background:var(--panel)}#cats [aria-pressed=true],.tabs [aria-pressed=true]{background:var(--cyan);color:var(--ink)}
@@ -91,7 +91,7 @@ input[type=text],select,textarea{font:21px/1.2 VT323,ui-monospace,monospace;back
 <body>
 <div class="hud" id="call"></div>
 <div class="hud" id="stats"></div>
-<div class="hud" id="run"><div id="runT">0:00.00</div><div id="runG"><span>Gate <b id="gN">0</b> of <span id="gAll">0</span></span><span id="gLeft"></span></div><div id="gPips"></div><div id="runN"></div></div>
+<div class="hud" id="run"><div id="runT">0:00.00</div><div id="runG"><span>Gate <b id="gN">0</b> of <span id="gAll">0</span></span><span id="gLeft"></span></div><div id="gPips"></div><div id="runN"></div><div id="runD"></div></div>
 <div class="hud" id="mark"><i></i><span></span></div>
 <div class="hud" id="combo"><div class="n"><small>&times;</small><span id="comboN">0</span></div><div id="comboUp"></div><div id="comboMove"></div><div class="bar"><div id="comboFill"></div></div><div class="bar t"><div id="comboBar"></div></div></div>
 <div class="hud" id="zone"></div>
@@ -143,7 +143,7 @@ input[type=text],select,textarea{font:21px/1.2 VT323,ui-monospace,monospace;back
   <div id="stage"></div>
 </div>
 <div id="watch"><div class="row"><span id="wName"></span><span id="wTime"></span></div><input type="range" id="wBar" min="0" max="1" step="0.01" aria-label="Position in the replay"><div class="row"><button id="wPlay">Pause</button><button id="wRate">Speed 1x</button><button id="wCam">Camera: as played</button><span>Drag to look around</span><button id="wExit">Close replay</button></div></div>
-<div id="result"><div class="card"><div id="rName"></div><div id="rTime"></div><div id="rMedal"></div><p id="rNote"></p><p id="rStats"></p><div class="row"><button id="rNext">Next level</button><button id="rAgain">Try again</button><button id="rMenu">Menu</button></div><div class="row"><button id="rWatch">Watch replay</button><button id="rSave">Save replay</button></div></div></div>
+<div id="result"><div class="card"><div id="rName"></div><div id="rTime"></div><div id="rMedal"></div><p id="rNote"></p><p id="rStats"></p><div class="row"><button id="rNext">Next level</button><button id="rAgain">Try again</button><button id="rMenu">Menu</button></div><div class="row"><button id="rWatch">Watch replay</button><button id="rSave">Save replay</button><button id="rCombo" hidden>Save best combo clip</button></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
 <script src="palettes.js"></script><script src="mega.js"></script><script src="world.js"></script>
 <script src="st_core.js"></script>
