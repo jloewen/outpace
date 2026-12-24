@@ -166,7 +166,7 @@ const View = (() => {
     const c = World.cell(i, j, k, true), id = World.key(i, j, k), m = c.boxes.length || c.deco.length ? meshOf(c, i * SIZE, k * TALL, j * SIZE, beside(i, j, k)) : null; settle(id, { m, i, j, k }); if (World.course) return; c.deco = []; c.bare = true; if (Math.hypot(i * SIZE - pos.x, k * TALL - pos.y, j * SIZE - pos.z) > 420) World.drop(i, j, k);
   }
   function unload(id, c) { if (c.m) { scene.remove(c.m); c.m.geometry.index = null; c.m.geometry.dispose(); if (c.b) { c.b.cells.delete(c); if (c.b.has.delete(c)) c.b.dirty = true; } } live.delete(id); }
-  function reload() { for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; moversOf(null); }
+  function reload() { HOT.forEach((c, n) => c.setHex(PAL.hoops[n])); for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; moversOf(null); }
 
   // The endless world is built by a background thread. Without one (or until it answers) the old way still works: a little each frame
   let queue = [], scan = 0, gen = 0, got = [], seen = 0, whole = false, helper = null, helps = false, asked = 0;
@@ -242,6 +242,7 @@ const View = (() => {
   // Head: a pixel circle in every direction, made of three crossed slabs and a core
   { const u = 0.115, o = mesh(head, join([cut(u * 5, u * 3, u * 3), cut(u * 3, u * 5, u * 3), cut(u * 3, u * 3, u * 5), cut(u * 4.2, u * 4.2, u * 4.2)]), ink, 0, 0.27, 0); o.userData.shell = puffed(u * 4.4, u * 4.4, u * 4.4); }
   const eyes = [-0.1, 0.1].map(x => mesh(head, cut(0.1, 0.13, 0.1), white, x, 0.28, 0.27));
+  let bob = 0, bobV = 0;
   // Hat: every block of it in one mesh, so any hat costs a single draw
   const hat = mesh(head, new THREE.BufferGeometry(), hatM, 0, 0.5575, 0); hat.visible = false; hat.scale.setScalar(0.05);
   let outfit = Wear.DEF;
@@ -344,6 +345,7 @@ const View = (() => {
       if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
       strike(choose(pl), pl); actB++;
     }
+    if (bob || bobV) { bobV -= (bob * 190 + bobV * 11) * step; bob = Math.max(-0.05, Math.min(0.3, bob + bobV * step)); if (Math.abs(bob) + Math.abs(bobV) < 0.004) bob = bobV = 0; } hat.position.y = 0.5575 + Math.max(0, bob); // a hat hops when you land
     root.updateMatrixWorld(true); scarf.update(step, pl); ghost();
   }
   // Put the figure in a pose
@@ -391,7 +393,7 @@ const View = (() => {
       tails.forEach((t, n) => {
         const L = tails.length === 2 && n ? 0.085 : 0.115; neck.localToWorld(t.p[0].set(t.x, 0.02, -0.13));
         for (let i = 1; i < N; i++) {
-          const p = t.p[i], q = t.p[i - 1]; p.y -= (1 - s * 0.8) * 3 * dt; p.y += Math.sin(beat * 1.9 - i * 1.1 + n * 2) * 0.05 * (0.25 + s); p.x += Math.cos(beat * 1.4 - i + n) * 0.025 * s;
+          const p = t.p[i], q = t.p[i - 1]; p.y -= (1 - s * 0.8) * 3 * dt; p.y += Math.sin(beat * 1.9 - i * 1.1 + n * 2) * 0.05 * (0.25 + s) + Math.max(0, bob) * i * 0.16; p.x += Math.cos(beat * 1.4 - i + n) * 0.025 * s;
           d.subVectors(p, q); const l = d.length() || 1; p.copy(q).addScaledVector(d, L / l); if (p.y < floor) p.y = floor;
         }
         t.p.forEach((p, i) => { const w = Math.max(0.02, wide + i * grow); m.setMatrixAt(n * N + i, M.makeScale(w, Math.max(w, 0.1), Math.max(w, 0.1)).setPosition(p.x - pos.x, p.y - pos.y, p.z - pos.z)); });
@@ -481,7 +483,7 @@ const View = (() => {
   }
   // ---------- hoop cue: only for the hoop you are heading for. A still line of beads along the way it will send you, ending in one arrowhead.
   // Nothing scrolls, nothing turns to face you, and the side you are on is settled once, so it never swings about as you fly in ----------
-  const AN = 72, arrows = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), AN); arrows.frustumCulled = false; scene.add(arrows); const HOT = PAL.hoops.map(c => new THREE.Color(c)), WHITE = new THREE.Color(0xffffff);
+  const AN = 72, arrows = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), AN); arrows.frustumCulled = false; scene.add(arrows); let HOT = PAL.hoops.map(c => new THREE.Color(c)); const WHITE = new THREE.Color(0xffffff);
   const heads = new THREE.InstancedMesh(join([[1.7, 0], [1.1, 0.45], [0.5, 0.9]].map(([w, z]) => cut(w, w, 0.47).translate(0, 0, z))), arrows.material, 4); heads.frustumCulled = false; scene.add(heads);
   const cue = { h: null, sg: 1, k: 0, want: null, wsg: 1, reach: 60 }, aP = V3(), aD = V3(), aX = V3(), aY = V3(); let nearT = 0, near = [];
   const sideOf = h => (h.x - pos.x) * h.d[0] + (h.y - pos.y - 0.9) * h.d[1] + (h.z - pos.z) * h.d[2], atSpot = p => p && near.find(h => Math.abs(h.x - p[0]) + Math.abs(h.y - p[1]) + Math.abs(h.z - p[2]) < 0.1);
@@ -570,7 +572,7 @@ const View = (() => {
     if (e === 'perfect') { burst(PAL.yellow, 4.5, d === 'wall' ? pl.wall : null); puff(12, 5); C.kick = 13; if (d === 'dash' || d === 'wall') { flip = 1; flipDir = d === 'wall' ? -1 : 1; } held = 1; }
     else if (e === 'drop') { puff(5, 3, 1.6); flip = 0; held = 1; }
     else if (e === 'dash') { burst(0xffffff, 2.2); C.kick = 6; puff(5, 3); held = 1; }
-    else if (e === 'land') { C.dip = C.fx ? Math.min(0.5, d * 0.016) : 0; puff(Math.min(10, d / 2.5 | 0), 2.5); if (d > 9) play('land'); }
+    else if (e === 'land') { bobV = Math.min(3.6, 0.8 + d * 0.09); C.dip = C.fx ? Math.min(0.5, d * 0.016) : 0; puff(Math.min(10, d / 2.5 | 0), 2.5); if (d > 9) play('land'); }
     else if (e === 'airjump') { burst(0xffffff, 1.8); flip = 1; flipDir = 1; held = 1; } else if (e === 'walljump') { burst(PAL.coral, 2, pl.wall); play('kick'); }
     else if (e === 'jump' || e === 'miss' || e === 'slide' || e === 'mantle') held = 1;
     else if (e === 'hoop') { for (let n = 0; n < d; n++) burst(PAL.hoops[d - 1], 4 + n * 3 + d); puff(d * 8, 4 + d * 3); C.kick = 8 + d * 6; held = 1; if (d > 1) { flip = 1; flipDir = 1; } } else if (e === 'light') puff(3, 4, 0.8); else if (e === 'boost' || e === 'thread') { puff(10, 6); C.kick = 7; }

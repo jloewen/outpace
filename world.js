@@ -12,8 +12,10 @@ const World = (() => {
   let SEED = 7;
   // How the sandbox is put together. main = the palette at home, variety = how many palettes share the world, area = how far one reaches (cells),
   // the rest are shares of the usual amount
-  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, deco: 1 };
-  function setup(o) { const was = JSON.stringify(OPT); Object.assign(OPT, o); if (JSON.stringify(OPT) === was) return false; memoPerm.seed = null; reseed(SEED); return true; }
+  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, deco: 1, safe: false };
+  // Signals in colours that stay apart whichever kind of colour vision you have: dark blue, orange-red, pale yellow, sky blue
+  const SAFE = { slide: 0x0050b0, wall: 0xd55e00, up: 0xf8ec60, boost: 0x8ad4ff }, HOOPS = [PAL.hoops.slice(), [0x8ad4ff, 0xf8ec60, 0xd55e00]];
+  function setup(o) { const was = JSON.stringify(OPT); Object.assign(OPT, o); PAL.hoops = HOOPS[OPT.safe ? 1 : 0]; if (JSON.stringify(OPT) === was) return false; memoPerm.seed = null; reseed(SEED); return true; }
   const cells = new Map(), memoDeck = new Map(), memoLink = new Map(), memoZone = new Map(), memoCol = new Map(), memoLook = new Map(), seen = new Set();
   const key = (i, j, k) => ((i + 4096) * 8192 + (j + 4096)) * 8192 + (k + 4096);
   const idx = v => Math.floor(v / C + 0.5), lev = y => Math.floor(y / L + 0.5), mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -40,7 +42,7 @@ const World = (() => {
   const shade = (c, k) => ((((c >> 16) & 255) * k) << 16) | ((((c >> 8) & 255) * k) << 8) | ((c & 255) * k);
   // Turns a hand-picked palette into materials: [colour, pattern, colour higher up]. Which colours lead changes from area to area
   function palette(p, pats, mix) {
-    const c = { ...p.c }, f = { ...p.fade }, swap = (a, b) => { [c[a], c[b]] = [c[b], c[a]]; [f[a], f[b]] = [f[b], f[a]]; };
+    const c = { ...p.c, ...(OPT.safe ? SAFE : {}) }, f = { ...p.fade }, swap = (a, b) => { [c[a], c[b]] = [c[b], c[a]]; [f[a], f[b]] = [f[b], f[a]]; };
     if (mix < 0.3) swap('top', 'alt'); if (mix * 7 % 1 < 0.35) swap('body', 'stone'); if (mix * 13 % 1 < 0.3) swap('leaf', 'accent');
     const P = { top: PAT[pats[0]], body: PAT[pats[1]], leaf: PAT[pats[2]], accent: PAT[pats[3]], alt: PAT[pats[4]], trim: PAT.plain, stone: PAT.brick, wood: PAT.plank, white: PAT.voxel, dark: PAT.voxel, glow: PAT.glow, glass: PAT.panel, wind: PAT.voxel, wall: PAT.rib, slide: PAT.stripe, up: PAT.glow, boost: PAT.stripe };
     c.trim = shade(c.body, 0.62); c.wind = p === PALETTES.blank ? c.boost : c.white; const o = {}; for (const k in P) o[k] = [c[k], P[k], f[k]]; PAL.hoops.forEach((h, n) => { o['hoop' + (n + 1)] = [h, PAT.glow]; }); return o;

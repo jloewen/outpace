@@ -4,14 +4,14 @@
   const keys = new Set(), press = { jump: false, dash: false, slide: false }, hold = { jump: false, dash: false, slide: false };
   // Action, name, default bindings (two slots each)
   const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', ''], ['dash', 'Dash', 'ShiftLeft', 'Mouse0'], ['slide', 'Slide, or fall faster', 'KeyC', 'Mouse2'],
-    ['ledge', 'Back to last ledge or gate', 'KeyR', ''], ['again', 'Restart level', 'KeyT', ''], ['clip', 'Save a clip of the last 45 seconds', 'KeyB', ''], ['menu', 'Open menu', '', ''], ['lookL', 'Look left', 'ArrowLeft', ''], ['lookR', 'Look right', 'ArrowRight', ''], ['lookU', 'Look up', 'ArrowUp', ''], ['lookD', 'Look down', 'ArrowDown', '']];
+    ['ledge', 'Back to last ledge or gate', 'KeyR', ''], ['again', 'Restart level', 'KeyT', ''], ['clip', 'Save a clip of the last 45 seconds', 'KeyB', ''], ['photo', 'Photo mode', 'KeyP', ''], ['menu', 'Open menu', '', ''], ['lookL', 'Look left', 'ArrowLeft', ''], ['lookR', 'Look right', 'ArrowRight', ''], ['lookU', 'Look up', 'ArrowUp', ''], ['lookD', 'Look down', 'ArrowDown', '']];
   const freshBinds = () => Object.fromEntries(ACTIONS.map(([a, , x, y]) => [a, [x, y]]));
   let playing = false, sens = 1;
 
   // ---------- settings ----------
-  const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100,
+  const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100, volMus: 50,
     variety: 32, pats: 100, area: 10, islands: 100, stages: 100, hoopN: 100, deco: 100 }; // sliders that aren't movement
-  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
+  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, music: true, safe: false, still: false, dim: true, rate: false, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
   try {
     const now = localStorage.getItem(STORE), old = JSON.parse(localStorage.getItem('driftline2') || 'null');
     if (now) Object.assign(S, JSON.parse(now));
@@ -29,7 +29,7 @@
   // Settings, page by page: key, name, least, most, step. fx and snd are switches
   const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['zoom', 'Camera distance (or scroll in the game)', 40, 300, 5], ['fx', 'Tilt, zoom and speed effects']]],
     ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 2, 0.1], ['aim', 'Show where hoops send you'], ['ghost', 'Race a ghost of your best run']]],
-    ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5]]], ['Sandbox'],
+    ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5], ['music', 'Music that follows your speed'], ['volMus', 'Music', 0, 100, 5]]], ['comfort', 'Comfort', [['still', 'Less motion: no camera tilt, zoom, shake or shock waves'], ['safe', 'Colour-blind friendly signals'], ['dim', 'Fade the bars that are full'], ['rate', 'Show the frame rate']]], ['data', 'Saves', []], ['Sandbox'],
     ['colours', 'Colours', [['variety', 'Different colour schemes', 1, 32, 1], ['area', 'Size of each colour area', 4, 20, 1], ['pats', 'Surface patterns %', 0, 100, 5], ['deco', 'Decoration %', 0, 100, 10]]],
     ['layout', 'Layout', [['islands', 'Islands %', 40, 140, 10], ['stages', 'Buildings and obstacles %', 0, 150, 10], ['hoopN', 'Hoops %', 0, 200, 10]]], ['Advanced'],
     ['running', 'Running and air', [['run', 'Run speed', 4, 30, 0.5], ['airTurn', 'Air steering', 0.5, 8, 0.1], ['gravDown', 'Fall gravity', 16, 60, 1], ['fall', 'Top fall speed', 25, 100, 1], ['dropPush', 'Fast fall push', 0, 50, 1], ['dropPull', 'Fast fall pull', 0, 160, 5], ['dropMax', 'Fast fall top speed', 30, 120, 1]]],
@@ -38,14 +38,14 @@
     ['ramps', 'Slides and ramps', [['landPay', 'Clean landing boost', 0, 20, 0.5], ['landWin', 'Clean landing timing (seconds)', 0.03, 0.25, 0.01], ['landSlope', 'Speed from landing on slopes', 0, 30, 1], ['slideFric', 'Slide friction', 0, 8, 0.2], ['slideTurn', 'Slide steering', 0.5, 6, 0.1], ['launch', 'Ramp launch power', 10, 70, 1], ['launchGain', 'Ramp speed bonus', 0, 2, 0.05], ['hoop', 'Hoop strength', 0.2, 2, 0.05]]],
     ['walls', 'Walls and ledges', [['wallTime', 'Wall run time', 0.5, 6, 0.1], ['wallBoost', 'Wall jump speed boost', 0, 20, 0.5], ['wallUp', 'Wall jump height', 6, 26, 0.5], ['wallOut', 'Wall jump push', 4, 22, 0.5], ['ledgeKick', 'Ledge slide boost', 0, 14, 0.5], ['crash', 'Crash speed', 12, 80, 1]]],
     ['combo', 'Combo', [['combo', 'Combo speed bonus', 0, 2, 0.1], ['comboTime', 'Combo time', 2, 12, 0.5]]]];
-  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true };
+  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true, music: true, safe: false, still: false, dim: true, rate: false };
    if (!S.best || typeof S.best !== 'object') S.best = {}; let run = null; // run = the level attempt in progress, or null in the sandbox
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
   const val = k => k in CAM ? S[k] : TUNE[k], tuned = () => SLIDERS.some(([k]) => !(k in CAM) && Math.abs(TUNE[k] - DEF[k]) > 1e-6); // tuned = the movement itself has been changed
   function apply() {
     Object.assign(TUNE, DEF); for (const [k, , a, b] of SLIDERS) { const v = S.tune && S.tune[k]; if (!(k in CAM) && Number.isFinite(v)) TUNE[k] = Math.min(b, Math.max(a, v)); }
     for (const k in CAM) if (!Number.isFinite(S[k])) S[k] = CAM[k];
-    sens = S.sens; View.C.zoom = S.zoom / 100; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
+    sens = S.sens; View.C.zoom = S.zoom / 100; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.still ? 0 : S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx && !S.still; body.classList.toggle('nodim', !S.dim); $('fpsNow').hidden = !S.rate; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
     for (const [k, , a, b] of SLIDERS) { const el = $('t-' + k); el.value = val(k); el.style.setProperty('--f', (val(k) - a) / (b - a) * 100 + '%'); $('o-' + k).textContent = +(+val(k)).toFixed(2); el.parentNode.lastChild.classList.toggle('same', Math.abs(val(k) - (k in CAM ? CAM[k] : DEF[k])) < 1e-6); } if (window.game) Sound.levels();
   }
   // Charge meters: one shape per charge, filling as it recharges
@@ -70,7 +70,7 @@
   }
   $('looks').onclick = e => { const b = e.target.closest('[data-look]'); if (!b) return; e.stopPropagation(); const o = LOOKS[+b.dataset.look][2]; if (!o.main && S.main === 'Blank') S.main = 'Miami'; Object.assign(S, o); apply(); save(); $('looks').querySelector(`[data-look="${b.dataset.look}"]`).focus(); };
   $('pals').onclick = e => { const b = e.target.closest('[data-pal]'); if (!b) return; e.stopPropagation(); S.main = b.dataset.pal; apply(); save(); $('pals').querySelector(`[data-pal="${S.main}"]`).focus(); };
-  const plan = () => ({ main: S.main, variety: Math.round(S.variety), area: Math.round(S.area), islands: S.islands / 100, stages: S.stages / 100, hoops: S.hoopN / 100, deco: S.deco / 100 });
+  const plan = () => ({ main: S.main, variety: Math.round(S.variety), area: Math.round(S.area), islands: S.islands / 100, stages: S.stages / 100, hoops: S.hoopN / 100, deco: S.deco / 100, safe: !!S.safe });
   // Rebuild the sandbox if a setting changed it. Colours change around you; a new layout starts you from home
   function resand() {
     clearTimeout(sandT); const { islands, stages } = World.opt; if (!World.setup(plan())) return; const moved = islands !== World.opt.islands || stages !== World.opt.stages;
@@ -80,8 +80,15 @@
   const page = n => { const from = pageNow; pageNow = n; if (from !== n) { if (from === 'maker' && Maker.open) Maker.close(); if (from === 'wear') unpark(); } if (n === 'wear') { drawWear(); park({ yaw: 0, pitch: 0.1, dist: 3.4, y: 1, side: 0.27, solid: true }); View.C.show.yaw = faceYaw() + 0.35; } if (n === 'replays') drawReplays(); if (n === 'levels' && from === n) { catNow = ''; drawLevels(); } body.classList.toggle('wearing', n === 'wear'); for (const e of document.querySelectorAll('[data-for]')) e.hidden = e.dataset.for !== n; for (const e of document.querySelectorAll('[data-page]')) e.dataset.page === n ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); $('pages').scrollTop = 0; };
   const sheet = n => { for (const e of document.querySelectorAll('[data-of]')) e.hidden = e.dataset.of !== n; for (const e of document.querySelectorAll('[data-sheet]')) e.setAttribute('aria-current', e.dataset.sheet === n); };
   $('rail').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) page(b.dataset.page); }); $('subs').onclick = e => { const b = e.target.closest('[data-sheet]'); if (b) sheet(b.dataset.sheet); }; sheet('camera');
+  // ---------- saves: how much room they take, and a file to carry them in ----------
+  { const box = document.createElement('div'), mine = () => Object.keys(localStorage).filter(k => k.startsWith('driftline')), kb = l => (l.reduce((n, k) => n + k.length + localStorage.getItem(k).length, 0) / 1024).toFixed(0) + ' KB'; $('tune').querySelector('[data-of=data] .row').replaceWith(box); let word = '';
+    const show = () => { const l = mine(), g = l.filter(k => k.startsWith('driftline-ghost-')), r = l.filter(k => k.startsWith('driftline-replay-')); box.innerHTML = `<p>Everything the game keeps on this computer: <b>${kb(l)}</b>. ${r.length} replays take ${kb(r)} and ${g.length} ghosts take ${kb(g)}. Replays are only kept when you say so.</p><div class="row"><button data-d="ghosts"${g.length ? '' : ' disabled'}>Delete ghosts</button><button data-d="out">Back up to a file</button><button data-d="in">Restore from a file</button></div><p class="note" role="status">${word}</p><input type="file" accept=".json,application/json" hidden>`; };
+    $('subs').addEventListener('click', e => { if (e.target.dataset.sheet === 'data') { word = ''; show(); } });
+    box.onclick = e => { const d = e.target.dataset.d; if (d === 'ghosts') { mine().filter(k => k.startsWith('driftline-ghost-')).forEach(k => localStorage.removeItem(k)); word = 'Ghosts deleted. Your best times are still there.'; show(); }
+      else if (d === 'out') { save(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ driftline: 1, data: Object.fromEntries(mine().map(k => [k, localStorage.getItem(k)])) })], { type: 'application/json' })); a.download = 'driftline-saves.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); word = 'Saved to your downloads.'; show(); } else if (d === 'in') box.querySelector('input').click(); };
+    box.onchange = async e => { const f = e.target.files[0]; if (!f) return; const was = Object.fromEntries(mine().map(k => [k, localStorage.getItem(k)])); try { const o = JSON.parse(await f.text()), l = Object.entries(o.data).filter(([k, v]) => k.startsWith('driftline') && typeof v === 'string'); if (o.driftline !== 1 || !l.length) throw 0; l.forEach(([, v]) => JSON.parse(v)); mine().forEach(k => localStorage.removeItem(k)); l.forEach(([k, v]) => localStorage.setItem(k, v)); location.reload(); } catch { mine().forEach(k => localStorage.removeItem(k)); for (const k in was) localStorage.setItem(k, was[k]); word = 'That is not a Driftline backup. Nothing was changed.'; show(); } }; show(); }
   const unset = k => { if (k in SWITCH) S[k] = SWITCH[k]; else if (k in CAM) S[k] = CAM[k]; else delete S.tune[k]; };
-  $('tune').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r) unset(b.dataset.r); else for (const s of SHEETS) if (s[2] && (!b.dataset.sheetreset || s[0] === b.dataset.sheetreset) && (s[0] !== 'colours' || (S.main = 'Miami'))) for (const [k] of s[2]) unset(k); apply(); save(); };  if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) S.fx = false;
+  $('tune').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r) unset(b.dataset.r); else for (const s of SHEETS) if (s[2] && (!b.dataset.sheetreset || s[0] === b.dataset.sheetreset) && (s[0] !== 'colours' || (S.main = 'Miami'))) for (const [k] of s[2]) unset(k); apply(); save(); };  if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) S.still = true;
   function localStorageHas() { try { return !!localStorage.getItem(STORE); } catch { return false; } }
   $('tune').oninput = e => { if (e.target.type !== 'range') return; const k = e.target.id.slice(2), v = +e.target.value; if (k in CAM) S[k] = v; else S.tune[k] = v; apply(); save(); };
   for (const k in SWITCH) $(k).onchange = e => { S[k] = e.target.checked; apply(); save(); };
@@ -130,16 +137,20 @@
     unpark(); resand(); playing = true; acc = 0; prev = { ...player.p }; if (run && tuned()) run.mod = true; body.classList.add('playing'); document.activeElement?.blur?.(); clear(); Sound.wake();
     lock();
   }
-  function stop() { playing = false; if (zoomed) { zoomed = false; S.zoom = Math.round(S.zoom / 5) * 5; apply(); } body.classList.remove('playing'); clear(); Sound.loop(false, 0); if (!run) S.at = { ...player.safe }; save(); if (document.pointerLockElement) document.exitPointerLock(); backToPage(); }
+  function stop() { playing = false; snap(false); if (zoomed) { zoomed = false; S.zoom = Math.round(S.zoom / 5) * 5; apply(); } body.classList.remove('playing'); clear(); Sound.loop(false, 0); if (!run) S.at = { ...player.safe }; save(); if (document.pointerLockElement) document.exitPointerLock(); backToPage(); }
   const backToPage = () => { if (pageNow === 'wear') page('wear'); else if (pageNow === 'maker' && Maker.open) showOwn(Maker.get(Maker.id), null); else if (pageNow === 'replays') drawReplays(); };
   drawLooks(); $('go').onclick = start; $('restart').onclick = () => { run ? again() : respawn(); start(); };
   $('fresh').onclick = () => { S.seed = 1 + Math.floor(Math.random() * 1e6); S.found = []; World.reseed(S.seed); View.reload(); respawn(); zoneNow = ''; save(); start(); };
   // Every key, mouse button and wheel notch arrives here as one code, e.g. KeyW, Mouse0, WheelUp
   const on = a => S.binds[a].some(c => c && keys.has(c)), bound = c => ACTIONS.find(([a]) => S.binds[a].includes(c))?.[0];
   function codeDown(c) {
+    if (shot && c === 'Mouse0') { grabShot = true; return; }
     const a = bound(c), fresh = !keys.has(c); keys.add(c); if (!a || !fresh) return;
-    if (a in hold) down(a); else if (a === 'ledge') back(); else if (a === 'again') again(); else if (a === 'clip') clip(); else if (a === 'menu') stop();
+    if (a in hold) down(a); else if (a === 'ledge') back(); else if (a === 'again') again(); else if (a === 'clip') clip(); else if (a === 'photo') snap(!shot); else if (a === 'menu') stop();
   }
+  // Photo mode: everything stops, the bars go, and you look round and zoom as you like. Click keeps the picture
+  let shot = false, grabShot = false; function snap(on) { shot = on; clear(); body.classList.toggle('photo', on); }
+  function develop() { grabShot = false; const big = document.createElement('canvas'), k = Math.max(1, Math.round(1920 / canvas.width)), g = big.getContext('2d'); big.width = canvas.width * k; big.height = canvas.height * k; g.imageSmoothingEnabled = false; g.drawImage(canvas, 0, 0, big.width, big.height); big.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'driftline ' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Picture saved to your downloads'); }); }
   function codeUp(c) { const a = bound(c); keys.delete(c); if (a in hold) hold[a] = on(a); }
   addEventListener('keydown', e => {
     if (!playing) return; if (e.code === 'Escape') return stop();
@@ -193,7 +204,21 @@
     const level = { slide: 0, wind: 0 };
     function bed(l, name, v, f, fall) { v = S.snd ? v : 0; const t = ac.currentTime, up = v > level[name]; level[name] = v; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(v, t, up ? 0.04 : fall); if (v) l.f.frequency.setTargetAtTime(f, t, 0.08); }
     function loop(sliding, s) { if (!ac) return; bed(slide, 'slide', sliding && s > 2 ? Math.min(0.26, 0.04 + s * 0.01) : 0, 500 + s * 26, 0.02); bed(wind, 'wind', Math.max(0, Math.min(0.24, (s - 24) * 0.003 + Math.max(0, s - 60) * 0.004)), 160 + s * 3 + Math.max(0, s - 60) * 14, 0.15); }
-    return { wake, tone, hiss, loop, level, levels };
+    // ---------- music: written as it plays. Bass and chords while you move, more parts join with speed and combo ----------
+    let mus, soft, beatAt = 0, beatN = 0, lift = 0; const CHORDS = [[0, 3, 7, 10], [-4, 0, 3, 7], [-9, -2, 3, 7], [-2, 2, 5, 9]], RIFF = [0, 2, 1, 3, 2, 1, 3, 2], TUNE8 = [12, -1, 15, 14, -1, 10, 7, -1, 12, -1, 10, 7, 3, -1, 5, 7], note = n => 110 * 2 ** (n / 12);
+    function pluck(f, at, d, v, type) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(v, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g).connect(soft); o.start(at); o.stop(at + d + 0.02); }
+    function tick(at, v) { const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; q.type = 'highpass'; q.frequency.value = 7000; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05); s.connect(q).connect(g).connect(mus); s.start(at, Math.random()); s.stop(at + 0.06); }
+    function thump(at, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.12); g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2); o.connect(g).connect(mus); o.start(at); o.stop(at + 0.21); }
+    function music(live, speed, combo, dt) {
+      if (!ac) return; if (!mus) { mus = ac.createGain(); mus.gain.value = 0; mus.connect(out); soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 700; soft.connect(mus); }
+      const on = live && S.snd && S.music && S.volMus > 0, t = ac.currentTime; mus.gain.setTargetAtTime(on ? S.volMus / 100 : 0, t, on ? 0.4 : 0.15); if (!on) { beatAt = 0; return; }
+      lift += (Math.min(1, speed / 70 + combo * 0.05) - lift) * Math.min(1, dt * (speed / 70 > lift ? 1.5 : 0.35)); soft.frequency.setTargetAtTime(500 + lift * lift * 5200, t, 0.2); if (beatAt < t) beatAt = t + 0.05;
+      while (beatAt < t + 0.15) { const n = beatN++, s = n % 8, C = CHORDS[(n >> 4) % 4], at = beatAt; beatAt += 0.134;
+        if (n % 16 === 0) for (const c of C) pluck(note(c + 12), at, 2.2, 0.045, 'triangle'); if (s === 0 || s === 3 || s === 6) pluck(note(C[0]), at, 0.3, 0.16, 'triangle');
+        if (lift > 0.22) pluck(note(C[RIFF[s]] + 24), at, 0.2, 0.035 + lift * 0.03, 'square'); if (lift > 0.42) tick(at, s % 2 ? 0.035 : 0.015); if (lift > 0.55 || combo >= 4) { if (s % 4 === 0) thump(at, 0.3); }
+        if (combo >= 3) { const m = TUNE8[n % 16]; if (m >= 0) pluck(note(m + 24), at, 0.32, 0.05, 'sawtooth'); } }
+    }
+    return { wake, tone, hiss, loop, level, levels, music };
   })();
   const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
 
@@ -352,8 +377,9 @@
   const DT = 1 / 120; let last = performance.now(), acc = 0, prev = { ...player.p }, shown = 0, stepD = 0, bedT = 0, bedWas = false;
   function tick(dt) {
     // The menu stops the world. If you were standing about, the runner keeps breathing
-    let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (playing) sim(dt); else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who);
+    let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (shot) { vdt = 0; View.C.near = S.zoom / 100; } else if (playing) sim(dt); else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who); if (grabShot) develop(); Sound.music(playing && !shot, Math.hypot(player.v.x, player.v.y, player.v.z), player.combo, dt); if (S.rate && (rateT += dt, ++rateN, rateT > 0.5)) { text('fpsNow', Math.round(rateN / rateT) + ' fps'); rateT = rateN = 0; }
   }
+  let rateT = 0, rateN = 0; const quiet = { jumpBox: 0, dashBox: 0, stamBox: 0 }, dim = (id, full, dt) => { quiet[id] = full ? quiet[id] + dt : 0; css(id, 'opacity', S.dim && quiet[id] > 1.2 ? '0.3' : '1'); }; // what is full steps back
   const calm = Object.assign(Object.create(player), { v: { x: 0, y: 0, z: 0 }, inp: {}, state: 'run', ground: true, dashT: -1, getup: 0, wallRun: 0, ride: 0, hoopT: 0, wall: null, rag: null, crash: null, hang: null, man: null, slide: false, drop: false });
   function sim(dt) {
     const w = wish(dt); acc += dt;
@@ -366,7 +392,7 @@
   function draw(dt, vdt, who) {
     const live = playing || !!W, a = playing ? acc / DT : 1, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); if (W && run) World.clock(run.t); View.C.late = playing ? 1 - a : 0; { const g = run && !W && !frozen && S.ghost !== false && run.going && !run.done && rivalOf; if (g) Replay.show(g, Replay.when(g, run.t - (1 - a) * DT), rivalP, null, null); View.C.rival = g ? rivalP : null; } View.frame(who, m('x'), m('y'), m('z'), vdt, dt);
     const s = Math.hypot(player.v.x, player.v.y, player.v.z); shown += (s - shown) * Math.min(1, 12 * dt);
-    text('speed', Math.round(shown)); fill(jumpPips, player.jumpC, 'j'); fill(dashPips, player.dashC, 'd'); $('dashes').classList.toggle('hot', player.inWindow); css('stam', 'transform', `scaleX(${player.stam.toFixed(3)})`);
+    text('speed', Math.round(shown)); fill(jumpPips, player.jumpC, 'j'); fill(dashPips, player.dashC, 'd'); $('dashes').classList.toggle('hot', player.inWindow); css('stam', 'transform', `scaleX(${player.stam.toFixed(3)})`); dim('jumpBox', player.jumpC >= TUNE.jumps, dt); dim('dashBox', player.dashC >= TUNE.dashes, dt); dim('stamBox', player.stam >= 1, dt);
     if (playing && !player.rag) { top = Math.max(top, s); if (!run) explore(dt); if (!tuned()) Feats.step(player, s, dt, run ? undefined : S.found.length); } runHud(); text('stats', `Height ${Math.round(player.p.y)} m\nTop speed ${Math.round(top)}\nZones found ${S.found.length}`);
     if (live) barriers(); comboHud(dt); const hot = View.H.heat, sp = $('speed'); const tone = View.H.s > 18 ? '#' + View.H.col.clone().lerp(WHITE, 0.45).getHexString() : '#fff'; css('speed', 'color', tone); sp.classList.toggle('prism', View.H.prism > 0.5); css('speed', 'transform', `scale(${(1 + hot * 0.25 * Math.min(1, S.wow)).toFixed(2)})`);
     callT -= dt; css('call', 'opacity', callT > 0 && live ? Math.min(1, callT * 4).toFixed(2) : '0');
@@ -389,5 +415,5 @@
   requestAnimationFrame(loop);
   // Opened by Driftline.exe: a game in its own window needs its own way out
   if (/[?&]app\b/.test(location.search)) { $('quit').hidden = false; $('quit').onclick = () => { save(); window.close(); }; }
-  window.game = { page, Feats, watch, unwatch, clip, get W() { return W; }, S, enter, get run() { return run; }, player, Sound, tick, View, keys, hold, press, start, stop }; // handy in the console
+  window.game = { page, Feats, watch, unwatch, clip, snap, get shot() { return shot; }, get W() { return W; }, S, enter, get run() { return run; }, player, Sound, tick, View, keys, hold, press, start, stop }; // handy in the console
 }
