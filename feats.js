@@ -2,22 +2,26 @@
 const Feats = (() => {
   const CAT = { run: 'Running', dash: 'Dashing', slide: 'Sliding', wall: 'Wall running', climb: 'Climbing', fall: 'Falling', hoop: 'Hoops', bounce: 'Bouncing', route: 'Routes' };
   // What a few goals are for. The rest take the next thing from POOL
-  const PRIZE = { first: 'hat grad', 'run:all': 'hat bunny', 'dash:all': 'hat fox', 'slide:all': 'hat santa', 'wall:all': 'hat ninja', 'climb:all': 'hat antlers', 'fall:all': 'hat cat', 'hoop:all': 'hat halo', 'bounce:all': 'hat shroom', 'route:all': 'hat pirate', combo5: 'pat 9', combo10: 'pat 11', flow30: 'cut 15', sonic: 'hat viking', warp: 'hat saucer', perfect: 'pat 10', kicks: 'hat horns', rings: 'cut 7', clean: 'hat duck', gold: 'hat crown', prism: 'hat unicorn', prisms: 'hat cube', rival: 'hat mouse', zones: 'hat cowboy', high: 'hat moon', deep: 'hat miner', build: 'hat hard',
+  const PRIZE = { levels20: 'fin 1', silver20: 'fin 2', km100: 'fin 9', cl200: 'fin 8', gold40: 'fin 16', prism25: 'fin 6', hoops3: 'fin 7', lights3: 'fin 14', first: 'hat grad', 'run:all': 'hat bunny', 'dash:all': 'hat fox', 'slide:all': 'hat santa', 'wall:all': 'hat ninja', 'climb:all': 'hat antlers', 'fall:all': 'hat cat', 'hoop:all': 'hat halo', 'bounce:all': 'hat shroom', 'route:all': 'hat pirate', combo5: 'pat 9', combo10: 'pat 11', flow30: 'cut 15', sonic: 'hat viking', warp: 'hat saucer', perfect: 'pat 10', kicks: 'hat horns', rings: 'cut 7', clean: 'hat duck', gold: 'hat crown', prism: 'hat unicorn', prisms: 'hat cube', rival: 'hat mouse', zones: 'hat cowboy', high: 'hat moon', deep: 'hat miner', build: 'hat hard',
     'climb:gold': 'hat plane', marathon: 'back flag', nodash: 'back shell', nodash10: 'back jet', all: 'back wings', prismall: 'hat emperor', falls: 'back balloon', crash: 'face nose', photo: 'hat visor', lights: 'hat candle', pads: 'hat frog', place1: 'back tanks', place2: 'hat campfire', place3: 'hat planet', place4: 'pat 25', place5: 'trail 17', place6: 'back phoenix', statue: 'hat castle', night: 'trail 13', ouch: 'face skull', spins: 'face monocle', coins: 'trail 15', warp2: 'face laser', deep2: 'face snork', high2: 'hat storm', goldall: 'back sword', ledges: 'back rod', hoops: 'back prop' };
   const POOL = 'face tash,cut 4,hat straw,pat 7,back satchel,hat bowler,trail 2,face round,hat party,cut 6,hat chef,pat 8,hat bobble,back shield,cut 8,hat sailor,face mask,pat 12,hat bear,trail 6,back bow,hat trilby,cut 9,face patch,hat flower,pat 13,back key,hat fin,trail 8,cut 16,hat knight,face whisk,pat 15,hat spikes,back spines,cut 17,trail 10,hat quill,pat 16,back katana,cut 12,hat laurel,trail 12,face beard,hat drake,cut 19,back bat,pat 17,hat rocket,trail 3,cut 22'.split(',');
   // id | name | what to do | total to reach, and what is counted. A * makes it rare: only those pop up in the game. A ? keeps it secret
   const LIST = [...`first|Class dismissed|Finish First Steps
 levels5|Finding your feet|Finish 5 levels|5 levels
 levels15|Getting about|Finish 15 levels|15 levels
+levels20|Regular|Finish 20 levels|20 levels
 levels30|Halfway there|Finish 30 levels|30 levels
 all|Every last one|Finish every level|0 levels*
 silver10|Silver lining|Earn silver or better in 10 levels|10 silver
+silver20|Polished|Earn silver or better in 20 levels|20 silver
 silver40|Silver service|Earn silver or better in 40 levels|40 silver
 gold|Gold rush|Earn gold or better in 10 levels|10 gold
 gold25|Gold standard|Earn gold or better in 25 levels|25 gold
+gold40|Bullion|Earn gold or better in 40 levels|40 gold*
 goldall|Midas|Earn gold or better in every level|0 gold*
 prism|One of a kind|Earn a prism medal|1 prism
 prism10|Bright spark|Earn 10 prism medals|10 prism*
+prism25|Split the light|Earn 25 prism medals|25 prism*
 prisms|Every colour|Earn a prism medal in every category|9 prismcats*
 prismall|Untouchable|Earn a prism medal in every level|0 prism*
 combo5|Warming up|Reach a combo of 5
@@ -40,15 +44,19 @@ rings|Threading|Fly through 12 hoops without landing
 rings30|Needle's eye|Fly through 30 hoops without landing|*
 hoops|Ring collector|Fly through 250 hoops|250 hp
 hoops2|Ring hoarder|Fly through 2,000 hoops|2000 hp
+hoops3|Lord of the rings|Fly through 5,000 hoops|5000 hp*
 pads|Spring in your step|Bounce on 100 pads|100 pads
 pb50|Right on time|Land 50 perfect bounces|50 pb
 cl50|Soft landing|Land cleanly 50 times|50 cl
+cl200|Smooth|Land cleanly 200 times|200 cl
 cl500|Like a feather|Land cleanly 500 times|500 cl
 ledges|Hanging about|Grab 50 ledges|50 led
 lights|Follow the lights|Touch 1,000 lights|1000 lit
 lights2|Lamplighter|Touch 10,000 lights|10000 lit
+lights3|Northern lights|Touch 25,000 lights|25000 lit*
 km10|Out for a run|Travel 10 kilometres|10 km
 marathon|Marathon|Travel 42 kilometres|42 km
+km100|Long way round|Travel 100 kilometres|100 km
 km250|Round the block|Travel 250 kilometres|250 km
 clean|Not a scratch|Finish any level but First Steps with no falls, crashes or missed gates|1 cleans
 clean10|Tidy|Do that in 10 different levels|10 cleans
@@ -86,12 +94,12 @@ ouch|That left a mark|Crash into a wall at a speed of 90 or more|?`.split('\n')]
   // The hard ones pay out the strangest things. What each used to give is kept in f.was, so nobody loses anything they had won
   const BETTER = { prismall: 'hat hole', goldall: 'back arms', all: 'back door', flow60: 'face scan', high2: 'hat abduct', rings30: 'back portal', kicks14: 'back legs', perfect10: 'hat disco', prism10: 'hat atom', clean30: 'hat hand', 'run:gold': 'hat goose', 'dash:gold': 'hat load', 'slide:gold': 'back sub', 'wall:gold': 'hat mini', 'climb:gold': 'hat house', 'fall:gold': 'back anchor', 'hoop:gold': 'hat alien', 'bounce:gold': 'hat toaster', 'route:gold': 'hat cursor' };
   for (const f of LIST) if (BETTER[f.id]) { f.was = f.kind + ' ' + f.what; [f.kind, f.what] = BETTER[f.id].split(' '); }
-  const FREE = new Set('hat none,hat cap,hat back,hat beanie,hat band,face none,face shades,back none,back pack,cut 0,cut 1,cut 2,cut 3,pat 0,pat 1,pat 4,trail 0,trail 1'.split(',')), FROM = new Map(LIST.map(f => [f.kind + ' ' + f.what, f]));
+  const FREE = new Set('fin 0,hat none,hat cap,hat back,hat beanie,hat band,face none,face shades,back none,back pack,cut 0,cut 1,cut 2,cut 3,pat 0,pat 1,pat 4,trail 0,trail 1'.split(',')), FROM = new Map(LIST.map(f => [f.kind + ' ' + f.what, f]));
   // ---------- the slot machine's half, by how rare it is ----------
   const TIERS = [{ id: 'c', name: 'Common', odds: 0.3, back: 15 }, { id: 'u', name: 'Uncommon', odds: 0.14, back: 30 }, { id: 'r', name: 'Rare', odds: 0.05, back: 80 }, { id: 'e', name: 'Epic', odds: 0.012, back: 250 }, { id: 'l', name: 'Legendary', odds: 0.0015, back: 1500 }], RANK = {};
-  'hat error,back ghosty,face screen,trail 18,trail 14,pat 26'.split(',').forEach(k => { RANK[k] = 4; }); 'hat fish,hat volcano,hat brain,hat eyeball,face cyclops,back mill,hat gem,back wings,back sword,hat emperor,trail 19,trail 20,hat arch,back sat,trail 16,face oni,hat ship,cut 25,pat 20'.split(',').forEach(k => { RANK[k] = 3; });
-  'hat stack,hat periscope,hat signal,face gum,face goog,face liar,back clock,back fishy,back moai,back fridge,hat octopus,hat penguin,hat tv,hat dish,hat sunny,back guitar,back bunch,back fairy,back teddy,trail 9,pat 21,cut 13,cut 21,face stereo,hat wizard,hat jester,pat 24'.split(',').forEach(k => { RANK[k] = 2; });
-  'hat plunger,hat noodles,hat melon,face deal,face grin,face tongue,back bubble,back magnet,hat robot,hat pineapple,hat teapot,hat witch,hat elf,hat cake,hat burger,hat pumpkin,hat box,hat star,hat alarm,back umbrella,back boombox,back brush,trail 5,trail 7,trail 11,pat 22,pat 23,cut 12,cut 14,cut 20,cut 23,face beak,face band,face bandit,hat snail,hat sushi'.split(',').forEach(k => { RANK[k] = 1; });
+  'fin 5,fin 4,hat error,back ghosty,face screen,trail 18,trail 14,pat 26'.split(',').forEach(k => { RANK[k] = 4; }); 'fin 11,fin 12,hat fish,hat volcano,hat brain,hat eyeball,face cyclops,back mill,hat gem,back wings,back sword,hat emperor,trail 19,trail 20,hat arch,back sat,trail 16,face oni,hat ship,cut 25,pat 20'.split(',').forEach(k => { RANK[k] = 3; });
+  'fin 13,fin 15,hat stack,hat periscope,hat signal,face gum,face goog,face liar,back clock,back fishy,back moai,back fridge,hat octopus,hat penguin,hat tv,hat dish,hat sunny,back guitar,back bunch,back fairy,back teddy,trail 9,pat 21,cut 13,cut 21,face stereo,hat wizard,hat jester,pat 24'.split(',').forEach(k => { RANK[k] = 2; });
+  'fin 3,fin 10,hat plunger,hat noodles,hat melon,face deal,face grin,face tongue,back bubble,back magnet,hat robot,hat pineapple,hat teapot,hat witch,hat elf,hat cake,hat burger,hat pumpkin,hat box,hat star,hat alarm,back umbrella,back boombox,back brush,trail 5,trail 7,trail 11,pat 22,pat 23,cut 12,cut 14,cut 20,cut 23,face beak,face band,face bandit,hat snail,hat sushi'.split(',').forEach(k => { RANK[k] = 1; });
   const SLOT = [[], [], [], [], []]; for (const kind in Wear.KINDS) Wear.KINDS[kind].forEach((_, k) => { const what = String(Wear.keyOf(kind, k)), key = kind + ' ' + what; if (!FREE.has(key) && !FROM.has(key)) SLOT[RANK[key] || 0].push({ kind, what }); });
   const rankOf = (kind, what) => RANK[kind + ' ' + what] || 0;
 

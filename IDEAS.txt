@@ -1,8 +1,25 @@
 DRIFTLINE: WHAT IS DONE AND WHAT IS LEFT
-Updated 24 December 2026, for version 3.5.
+Updated 24 December 2026, for version 3.6.
 
 
 DONE FROM "PERSON IDEAS" (your list and the clarifications are kept at the end)
+New in 3.6  Ramps never take speed away. A ramp gives you the same push up however fast you come,
+            and you keep all the speed you brought. Speed ramps no longer wear you down either.
+            Scrolling the camera in or out is only until you next load a level or go back to a
+            gate. Settings, Camera has the default distance.
+            Menu size runs from 75% to 130%. While you drag it, a small drawing and a sample show
+            the size, and it changes when you let go. The switch for menu music did nothing
+            before. It works now, and is separate from the music while you play.
+            Level designer: a plan of the real level from above. Drag a block onto it, drag blocks
+            about to move them, drag them down to the tray to delete. Everything else is under
+            More and Details.
+            Finishing: you stop on the platform, the camera goes round you, and the runner takes it
+            according to the medal, from head down in the rain to spinning leaps. The results
+            sit along the bottom. These reactions are a first version.
+            16 special finishes for any colour on anything: matte, shiny, metal, glow, rainbow,
+            prismatic, holographic, checks, moving stripes, camouflage, lava, galaxy, sunset,
+            aurora, glitch and solid gold. Eight are won with goals, eight in the Casino.
+            Fixed: Halo Highway froze as it started (since 3.4).
 New in 3.5  Your eight songs from the sound lab replace the old music, with the bass, drums and
             layers you chose: Still Water (Mine 1), Open Water (2), Rooftop Chase (3), Stairwell
             (4), First Light (5), Tin City (7), Night Bus (8), Undertow (9). Still Water plays in
@@ -46,7 +63,7 @@ Levels      Climbing and Wind are one category of 12 rebuilt, gradual climbs. Su
 Looks       The rainbow effect starts at 146 m/s (it was 118). Skins stay visible.
 Wardrobe    271 things to wear (there were 90), colours at the top. Half come from goals,
             half from the slot machine. Six of them are 0.15% a pull between them.
-Goals       93 goals with a tracker. 9 are secret. Only rare ones pop up.
+Goals       101 goals with a tracker. 9 are secret. Only rare ones pop up.
 Coins       Earned by beating levels, more for harder levels and better medals.
 Sandbox     Six secret places with a beam of light. One is close to impossible.
 Menu        Submenus, a way back to the level list, and it grows with the screen.
@@ -55,6 +72,12 @@ Music       Drum and bass, 155 to 174 beats a minute. More layers the faster you
 
 
 NEEDS A PERSON
+0.  Version 3.6: how the ramps feel now, above all at high speed. Whether some levels got easier,
+    since medal times were not changed. What each finish reaction should become. Whether the
+    level designer is quick enough to use, and what is still in the way.
+    Meltdown: the test runner now finishes it about 1 try in 5 when its running speed is nudged a
+    little (about half before), mostly falling at the stepping stones before the end. See whether
+    it is too hard for a person too.
 1.  Play the 12 climbs and the new sliding levels. A test runner proves they can be
     finished. Only a person can say whether they are fun.
 2.  Medal times. Prism is about the test runner's best run. Gold is 1.25 times that,
@@ -180,3 +203,14 @@ Asked for in version 3.5 (24 December 2026):
 - The bass was too crunchy and every song sounded alike. A separate sound lab to pick and shape basslines,
   drums and layers, with deep, clean bass that thumps as it hits.
 - Put the eight songs made there in the game, the first one for the menus and pause, and name them.
+
+Asked for in version 3.6 (24 December 2026):
+- Ramps must never slow you down. Slower than the ramp's push: gain it. Faster: keep what you have.
+- Camera distance goes back to the default whenever a level loads or you are moved. A setting for the default.
+- Size of menus breaks when it is too big. A sensible range, and a preview instead of resizing while dragging.
+- What is the music in the menus for? It seems to play anyway.
+- Level editor: drag and drop blocks along a plane, very easy and fast, complicated things in submenus.
+- Finish: stop on the platform, camera circles and zooms while the runner reacts to bronze, silver, gold,
+  prism or none, with effects. The end screen in the bottom quarter, clean, with even borders.
+- Special colours for everything you wear: glowing, patterned, moving, prismatic, holographic, shiny, matte.
+  Locked at first, won by goals or gambling.

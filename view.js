@@ -226,10 +226,33 @@ const View = (() => {
 
   // ---------- runner: a stickman cut from square blocks, flat coloured like a sprite ----------
   const lam = c => new THREE.MeshLambertMaterial({ color: c }), ink = lam(0x262d4a), coral = lam(0xff6f57), white = new THREE.MeshBasicMaterial({ color: 0xffffff }), hatM = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // Finishes: what each number does to a colour. p is where on the thing it is, in metres, n which way it faces, q where it is seen from. Everything moves in steps and squares, like the rest of the figure
+  const FIN = RAINBOW + `varying float vF;varying vec3 vFp;varying vec3 vFq;uniform float hT;
+float h3(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
+vec3 fin(vec3 c,float tone){float t=hT,f=floor(vF+.5);vec3 p=vFp,n=normalize(cross(dFdx(vFq),dFdy(vFq))),q=vFq;float d=p.x+p.y+p.z*.6,w=floor(d*24.)/24.;
+if(f<1.5)return mix(vec3(dot(c,vec3(.33))),c,.55)*.88;
+if(f<2.5){float s=fract(d*.8-t*.45);return c*tone+step(.9,s)*.75+step(.8,s)*.15;}
+if(f<3.5){float b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return c*(.45+1.1*abs(b*2.-1.))+pow(abs(b*2.-1.),5.)*.5;}
+if(f<4.5){return mix(c,vec3(1.),.22+.16*sin(t*3.))*1.35;}
+if(f<5.5)return (rain(w*.8-floor(t*12.)*.03)*.85+.12)*mix(tone,1.,.6);
+if(f<6.5){vec3 k=floor(p*9.);return rain(dot(n,vec3(.61,.37,.83))+h3(k)*.35+floor(q.x*6.+q.y*6.)*.04+t*.05)*.8+.25;}
+if(f<7.5){vec3 r=rain(floor((q.y*.7+n.x*.5+p.x*.6)*14.)/14.+t*.12)*.45+.55;return r*(mod(floor(p.y*26.-t*5.),4.)<1.?1.25:.95);}
+if(f<8.5){vec3 k=floor(p*9.+.01);return c*tone*(mod(k.x+k.y+k.z,2.)<1.?1.:.42);}
+if(f<9.5)return mix(c,vec3(1.),step(.5,fract(w*2.4-floor(t*14.)*.05))*.8)*mix(tone,1.,.5);
+if(f<10.5){float k=sin(floor(p.x*14.)*.8+floor(p.y*14.)*.35)+sin(floor(p.y*14.)*1.1-floor(p.z*14.)*.9);return c*tone*(k>.7?1.15:k>-.1?.75:k>-.9?.5:.3);}
+if(f<11.5){vec3 k=floor(p*12.);float a=h3(k),b=.5+.5*sin(t*1.6+a*6.3+p.y*7.);return mix(vec3(.16,.04,.05),mix(vec3(.95,.2,.08),vec3(1.,.75,.2),b),smoothstep(.35,.7,a*.5+b*.5));}
+if(f<12.5){vec3 k=floor(p*20.);float a=h3(k),m=.5+.5*sin(w*9.+t*.5);vec3 s=mix(vec3(.08,.05,.22),vec3(.42,.16,.62),m);return a>.9?mix(s,vec3(1.),.5+.5*sin(t*3.+a*90.)):s;}
+if(f<13.5){float g=clamp(floor(fract(p.y*1.1+.5+t*.04)*7.)/6.,0.,1.);return mix(mix(vec3(1.,.8,.25),vec3(.97,.35,.42),smoothstep(0.,.5,g)),vec3(.34,.2,.7),smoothstep(.5,1.,g))*mix(tone,1.,.6);}
+if(f<14.5){float g=.5+.5*sin(floor((p.y*7.+sin(p.x*9.+t)*.7)*3.)/3.-t*1.2);return mix(mix(vec3(.1,.16,.42),vec3(.2,.95,.62),g),vec3(.55,.35,1.),.5*(1.-g)*(.5+.5*sin(t*.7+p.x*5.)));}
+if(f<15.5){float s=floor(t*7.),r=h3(vec3(floor(p.y*13.),s,floor(p.x*3.)));return r>.86?vec3(1.,.24,1.):r>.74?vec3(.24,.94,1.):r>.66?vec3(.06):c*tone;}
+float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return vec3(1.,.74,.16)*(.62+.6*abs(b*2.-1.))+step(.9,s)*vec3(.5,.5,.4);}\n`;
+  const FINV = 'attribute float fin;uniform float uF,uS;varying float vF;varying vec3 vFp;varying vec3 vFq;', FINP = 'vF=fin+uF;vFp=position*uS;\n#ifdef USE_INSTANCING\nvFp=position*.12+vec3(0.,float(gl_InstanceID)*.09,0.);\n#endif\nvFq=(modelViewMatrix*vec4(position,1.)).xyz;';
+  const finish = (m, s) => { m.userData.uF = m.userData.uF || { value: 0 }; s.uniforms.uF = m.userData.uF; s.uniforms.uS = { value: m === hatM ? 0.05 : 1 }; s.uniforms.hT = HU.hT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FINV).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FINP); }, coat = (m, c) => { (m.userData.uF = m.userData.uF || { value: 0 }).value = Wear.finOf(c); m.color.setHex(c); };
+  const plainFin = m => { m.onBeforeCompile = s => { finish(m, s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FIN).replace('#include <dithering_fragment>', 'if(vF>.5)gl_FragColor.rgb=fin(diffuseColor.rgb,1.);'); }; return m; }; plainFin(white);
   // Three flat tones by which way a face points, nothing smooth. At speed the whole figure takes on colour, then a rainbow sheen. Never so much that you can't see what they are wearing
   for (const m of [ink, coral, hatM]) m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, HU); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float hT,hP,hA;uniform vec3 hC;' + RAINBOW)
-      .replace('#include <dithering_fragment>', 'vec3 fn=normalize(vNormal);float tone=fn.y>.6?1.7:abs(fn.x)>.6?.72:1.;gl_FragColor.rgb=diffuseColor.rgb*tone;float rim=tone>1.5?.75:tone<.8?.15:.4;gl_FragColor.rgb=mix(gl_FragColor.rgb,hC*(.45+rim*.9),hA*' + (m === ink ? '.22' : '.1') + ');float band=floor(vViewPosition.y*8.)/8.;vec3 holo=rain(rim*.4+band*.45-floor(hT*10.)*.07);holo=holo*holo*.85+.12+rim*.25;gl_FragColor.rgb=mix(gl_FragColor.rgb,holo,hP*' + (m === ink ? '.4' : '.18') + ');');
+    Object.assign(s.uniforms, HU); finish(m, s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float hP,hA;uniform vec3 hC;' + FIN)
+      .replace('#include <dithering_fragment>', 'vec3 fn=normalize(vNormal);float tone=fn.y>.6?1.7:abs(fn.x)>.6?.72:1.;gl_FragColor.rgb=vF>.5?fin(diffuseColor.rgb,tone):diffuseColor.rgb*tone;float rim=tone>1.5?.75:tone<.8?.15:.4;gl_FragColor.rgb=mix(gl_FragColor.rgb,hC*(.45+rim*.9),hA*' + (m === ink ? '.22' : '.1') + ');float band=floor(vViewPosition.y*8.)/8.;vec3 holo=rain(rim*.4+band*.45-floor(hT*10.)*.07);holo=holo*holo*.85+.12+rim*.25;gl_FragColor.rgb=mix(gl_FragColor.rgb,holo,hP*' + (m === ink ? '.4' : '.18') + ');');
   };
   const joint = (parent, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
   const mesh = (parent, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = m !== white; parent.add(o); return o; };
@@ -255,10 +278,10 @@ const View = (() => {
   function fidget(dt) { wearT += dt; for (const { m, k, list } of extra) { if (!m.visible) continue; const q = Wear.motion(outfit[k], list, wearT); if (!q) continue; const [x, y, z, ry, rz, at, s] = q; m.rotation.set(0, ry, rz); m.position.set(x + Math.sin(rz) * at, y + at * (1 - Math.cos(rz)), z); m.scale.setScalar(s); } }
   function put(o, B) {
     o.visible = B.length > 0; o.geometry.dispose();
-    if (B.length) { const g = join(B.map(([x, y, z, a, h, d]) => cut(a, h, d).translate(x, y, z))), c = new Float32Array(B.length * 108), k = new THREE.Color(); B.forEach((b, i) => { k.setHex(b[6]); for (let v = 0; v < 36; v++) c.set([k.r, k.g, k.b], (i * 36 + v) * 3); }); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); o.geometry = g; }
+    if (B.length) { const g = join(B.map(([x, y, z, a, h, d]) => cut(a, h, d).translate(x, y, z))), c = new Float32Array(B.length * 108), k = new THREE.Color(); B.forEach((b, i) => { k.setHex(b[6]); for (let v = 0; v < 36; v++) c.set([k.r, k.g, k.b], (i * 36 + v) * 3); }); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('fin', new THREE.BufferAttribute(new Float32Array(B.length * 36).map((_, v) => Wear.finOf(B[v / 36 | 0][6])), 1)); o.geometry = g; }
   }
   function wear(w) {
-    outfit = w = Wear.clean(w); ink.color.setHex(w.body); coral.color.setHex(w.trim); white.color.setHex(w.eye); [['h1', 'h2'], ['f1', 'f2'], ['b1', 'b2']].forEach(([a, b], n) => { const { o, m, k, list } = extra[n]; put(o, Wear.boxes(w[k], w[a], w[b], list, 0)); put(m, Wear.boxes(w[k], w[a], w[b], list, 1)); m.rotation.set(0, 0, 0); m.position.set(0, 0, 0); m.scale.setScalar(1); }); fidget(0); wake.set(w);
+    outfit = w = Wear.clean(w); coat(ink, w.body); coat(coral, w.trim); coat(white, w.eye); [['h1', 'h2'], ['f1', 'f2'], ['b1', 'b2']].forEach(([a, b], n) => { const { o, m, k, list } = extra[n]; put(o, Wear.boxes(w[k], w[a], w[b], list, 0)); put(m, Wear.boxes(w[k], w[a], w[b], list, 1)); m.rotation.set(0, 0, 0); m.position.set(0, 0, 0); m.scale.setScalar(1); }); fidget(0); wake.set(w);
     scarf.cut(w);
   }
   // Two square bars per limb, overlapping at the joint
@@ -396,14 +419,14 @@ const View = (() => {
   }
   // The runner's own trail: a line of blocks let go behind them, so many a second however fast they go
   const wake = (() => {
-    const N = 110, L = Array.from({ length: N }, () => ({ t: 1, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0 })), m = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial(), N), k = new THREE.Color(); let T = null, w = null, at = 0, n = 0, due = 0; m.frustumCulled = false; m.visible = false; for (let i = 0; i < N; i++) m.setColorAt(i, k); scene.add(m); const was = V3();
+    const N = 110, L = Array.from({ length: N }, () => ({ t: 1, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0 })), m = new THREE.InstancedMesh(cube.clone(), plainFin(new THREE.MeshBasicMaterial()), N), k = new THREE.Color(), fins = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); m.geometry.setAttribute('fin', fins); let T = null, w = null, at = 0, n = 0, due = 0; m.frustumCulled = false; m.visible = false; for (let i = 0; i < N; i++) m.setColorAt(i, k); scene.add(m); const was = V3();
     // Where each trail starts. Hands and feet take turns, left and right
     const FROM = { back: [[chest, 0, 0.12, -0.17]], head: [[head, 0, 0.5, -0.12]], hands: [[AL.e, 0, -0.06, 0], [AR.e, 0, -0.06, 0]], feet: [[LL.e, 0, 0, -0.1], [LR.e, 0, 0, -0.1]], butt: [[pelvis, 0, 0.02, -0.16]] }, now = [V3(), V3()], last = [V3(), V3()]; let old = null;
     return { set(o) { w = o; T = o.trail ? Wear.TRAILS[o.trail] : null; m.visible = !!T; for (const d of L) d.t = 1; },
       step(pl, dt) {
         if (!T) return; const [, c, size, life, fall, wild, lines, from] = T, src = FROM[from] || FROM.back, show = !!C.show && !C.show.quiet, go = (show || Math.hypot(pl.v.x, pl.v.y, pl.v.z) > 8) && !pl.rag; root.updateWorldMatrix(true, true); src.forEach(([o, x, y, z], i) => { o.localToWorld(now[i].set(x, y, z)); if (old !== T || pos.distanceTo(was) > 25) last[i].copy(now[i]); }); old = T; due = go ? due + dt * 62 : 0; const many = Math.min(6, Math.floor(due)); due -= many; const fx = Math.sin(face), fz = Math.cos(face);
-        for (let q = 0; q < many; q++) { const f = (q + 1) / many, d = L[at = (at + 1) % N], h = n % src.length, A = last[h], B = now[h], r = () => (Math.random() - 0.5) * wild; Object.assign(d, { t: 0, x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f + r() * 0.08, z: A.z + (B.z - A.z) * f, u: r() - (show ? fx * 3 : 0), v: r() * 0.7 + (fall > 3 ? 1.6 : 0), w: r() - (show ? fz * 3 : 0) }); m.setColorAt(at, k.setHex(c === 1 ? w.t1 : c === 0 ? n & 1 ? w.t2 : w.t1 : Wear.ramp(c, n >> (lines - 1)))); n++; }
-        was.copy(pos); src.forEach((_, i) => last[i].copy(now[i])); if (many) m.instanceColor.needsUpdate = true; for (let i = 0; i < N; i++) { const d = L[i]; d.t += dt / life; const s = d.t < 1 ? size * (1 - d.t) : 0; d.v -= fall * dt; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; M.makeScale(s, s, s).setPosition(d.x, d.y, d.z); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true;
+        for (let q = 0; q < many; q++) { const f = (q + 1) / many, d = L[at = (at + 1) % N], h = n % src.length, A = last[h], B = now[h], r = () => (Math.random() - 0.5) * wild; Object.assign(d, { t: 0, x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f + r() * 0.08, z: A.z + (B.z - A.z) * f, u: r() - (show ? fx * 3 : 0), v: r() * 0.7 + (fall > 3 ? 1.6 : 0), w: r() - (show ? fz * 3 : 0) }); { const q = c === 1 ? w.t1 : c === 0 ? n & 1 ? w.t2 : w.t1 : Wear.ramp(c, n >> (lines - 1)); m.setColorAt(at, k.setHex(q)); fins.array[at] = Wear.finOf(q); } n++; }
+        was.copy(pos); src.forEach((_, i) => last[i].copy(now[i])); if (many) m.instanceColor.needsUpdate = fins.needsUpdate = true; for (let i = 0; i < N; i++) { const d = L[i]; d.t += dt / life; const s = d.t < 1 ? size * (1 - d.t) : 0; d.v -= fall * dt; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; M.makeScale(s, s, s).setPosition(d.x, d.y, d.z); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true;
       } };
   })();
   // The beam over a secret place. It ignores the haze, so it can be made out from a long way off: thin and faint out there, clear once the place itself is within sight
@@ -418,8 +441,8 @@ const View = (() => {
   // Scarf tails: the one soft thing on the figure, so speed and direction read from behind
   const scarf = (() => {
     let N = 7, wide = 0.105, grow = -0.006, tails = []; const d = V3(), MOST = 60, k = new THREE.Color();
-    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), MOST); m.frustumCulled = false; for (let i = 0; i < MOST; i++) m.setColorAt(i, k); scene.add(m);
-    function shape(w) { const [, T, n, a, b, gap] = Wear.CUTS[w.cut]; N = n; wide = a; grow = b; tails = Array.from({ length: T }, (_, q) => ({ x: ((T - 1) / 2 - q) * gap, p: Array.from({ length: N }, (_, i) => V3(pos.x, pos.y + 1.3 - i * 0.1, pos.z)) })); m.count = T * N; m.visible = T > 0; for (let q = 0; q < T; q++) for (let i = 0; i < N; i++) m.setColorAt(q * N + i, k.setHex(Wear.segment(w, i, q, N))); m.instanceColor.needsUpdate = true; }
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plainFin(new THREE.MeshBasicMaterial()), MOST), fins = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1); m.geometry.setAttribute('fin', fins); m.frustumCulled = false; for (let i = 0; i < MOST; i++) m.setColorAt(i, k); scene.add(m);
+    function shape(w) { const [, T, n, a, b, gap] = Wear.CUTS[w.cut]; N = n; wide = a; grow = b; tails = Array.from({ length: T }, (_, q) => ({ x: ((T - 1) / 2 - q) * gap, p: Array.from({ length: N }, (_, i) => V3(pos.x, pos.y + 1.3 - i * 0.1, pos.z)) })); m.count = T * N; m.visible = T > 0; for (let q = 0; q < T; q++) for (let i = 0; i < N; i++) { const c = Wear.segment(w, i, q, N); m.setColorAt(q * N + i, k.setHex(c)); fins.array[q * N + i] = Wear.finOf(c); } m.instanceColor.needsUpdate = fins.needsUpdate = true; }
     function update(dt, pl) {
       const s = pl.rag ? 0 : Math.min(1, pl.speed / 14); m.position.copy(pos); const floor = pl.rag ? Math.min(...pl.rag.q.map(p => p.y)) : pl.ground ? pos.y + 0.06 : -1e9; // moves in step with the body, and lies on the ground with it
       tails.forEach((t, n) => {
@@ -467,6 +490,14 @@ const View = (() => {
   const DN = 170, dust = Array.from({ length: DN }, () => ({ t: 1, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, s: 0 })); let di = 0;
   const dm = new THREE.InstancedMesh(cube, new THREE.MeshLambertMaterial({ color: 0xffffff }), DN); dm.frustumCulled = false; scene.add(dm);
   function puff(n, power, y = 0) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, d = dust[di++ % DN]; Object.assign(d, { t: 0, g: 5, life: 0.5, x: pos.x, y: pos.y + 0.1 + y, z: pos.z, u: Math.cos(a) * power, w: Math.sin(a) * power, v: 1 + Math.random() * 2, s: 0.14 + Math.random() * 0.16 }); } }
+  // Bits of colour thrown up at the finish, or rain for somebody who took too long. party(0) sweeps them away
+  const PN = 200, bits = []; let paper = null, bitAt = 0;
+  function party(n, colours, how) {
+    if (!n) { bits.length = 0; if (paper) paper.visible = false; return; } if (!paper) { paper = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), PN); paper.frustumCulled = false; const c = new THREE.Color(); for (let i = 0; i < PN; i++) paper.setColorAt(i, c); scene.add(paper); } paper.visible = true; const c = new THREE.Color(), rain = how === 'rain';
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random(), at = bitAt++ % PN; bits[at] = rain ? { x: pos.x + Math.cos(a) * r * 0.7, y: pos.y + 3.1, z: pos.z + Math.sin(a) * r * 0.7, u: 0, v: -3, w: 0, t: 0, life: 0.75, s: 0.06, tall: 3, f: pos.y } : { x: pos.x + Math.cos(a) * 0.5, y: pos.y + 0.6, z: pos.z + Math.sin(a) * 0.5, u: Math.cos(a) * (1 + r * 3.2), v: 5 + Math.random() * 5, w: Math.sin(a) * (1 + r * 3.2), t: 0, life: 1.6 + r * 1.4, s: 0.08 + Math.random() * 0.09, tall: 1, f: pos.y }; paper.setColorAt(at, c.setHex(colours[(Math.random() * colours.length) | 0])); }
+    paper.instanceColor.needsUpdate = true;
+  }
+  function partyStep(dt) { if (!paper || !paper.visible) return; for (let i = 0; i < PN; i++) { const b = bits[i]; let k = 0; if (b && b.t < b.life) { b.t += dt; b.v -= 9 * dt; const e = Math.exp(-(b.tall > 1 ? 0 : 1.6) * dt); b.u *= e; b.w *= e; if (b.tall === 1 && b.v < -2.2) b.v = -2.2; b.x += b.u * dt; b.y += b.v * dt; b.z += b.w * dt; if (b.y < b.f + 0.05) { b.y = b.f + 0.05; b.u = b.w = 0; } k = b.s * Math.min(1, (b.life - b.t) * 4); M.makeScale(k, k * b.tall, k).setPosition(b.x, b.y, b.z); } else M.makeScale(0, 0, 0); paper.setMatrixAt(i, M); } paper.instanceMatrix.needsUpdate = true; }
   function burst(color, size, n) {
     const m = bursts[bi++ % 12]; m.visible = true; m.userData = { t: 0, size }; m.material.color.setHex(color); m.position.copy(pos); m.position.y += n ? 1 : 0.15;
     m.quaternion.setFromUnitVectors(V3(0, 1, 0), n ? V3(n.x, 0, n.z) : V3(0, 1, 0));
@@ -561,7 +592,7 @@ const View = (() => {
     }
     for (const m of bursts) if (m.visible || m.userData.t < 0) { m.visible = m.userData.t >= 0; const u = m.userData; u.t += dt / 0.45; if (u.t < 0) continue; if (u.t >= 1) { m.visible = false; continue; } m.scale.setScalar(0.5 + u.size * (1 - (1 - u.t) ** 3)); m.material.opacity = 1 - u.t; }
     if (pl.state === 'slide' && pl.speed > 6 && Math.random() < dt * 40) puff(1, 1.2);
-    dust.forEach((d, i) => { d.t += dt / (d.life || 0.5); const k = d.t < 1 ? d.s * (1 - d.t) : 0; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; d.v -= (d.g ?? 5) * dt; if (d.g === 0) { const e = Math.exp(-2.6 * dt); d.u *= e; d.v *= e; d.w *= e; } M.makeScale(k, k, k).setPosition(d.x, d.y, d.z); dm.setMatrixAt(i, M); }); dm.instanceMatrix.needsUpdate = true;
+    partyStep(dt); dust.forEach((d, i) => { d.t += dt / (d.life || 0.5); const k = d.t < 1 ? d.s * (1 - d.t) : 0; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; d.v -= (d.g ?? 5) * dt; if (d.g === 0) { const e = Math.exp(-2.6 * dt); d.u *= e; d.v *= e; d.w *= e; } M.makeScale(k, k, k).setPosition(d.x, d.y, d.z); dm.setMatrixAt(i, M); }); dm.instanceMatrix.needsUpdate = true;
   }
 
   // ---------- camera ----------
@@ -570,7 +601,7 @@ const View = (() => {
   // Menu pages that show something off park the camera themselves: { yaw, pitch, dist, x, y, z (from the runner), side (how far right of centre it sits) }
   let aside = false; const cineM = new THREE.Matrix4(), cineQ = new THREE.Quaternion();
   function parked(s) {
-    const cp = Math.cos(s.pitch), dx = Math.sin(s.yaw) * cp, dy = Math.sin(s.pitch), dz = Math.cos(s.yaw) * cp, x = pos.x + (s.x || 0), y = pos.y + (s.y || 0), z = pos.z + (s.z || 0); let R = s.dist; if (s.solid) { const h = World.ray(x, y, z, dx, dy, dz, R + 0.3, true); if (h) R = Math.max(1.2, h.t - 0.3); }
+    const cp = Math.cos(s.pitch), dx = Math.sin(s.yaw) * cp, dy = Math.sin(s.pitch), dz = Math.cos(s.yaw) * cp, x = pos.x + (s.x || 0), y = pos.y + (s.y || 0), z = pos.z + (s.z || 0); let R = s.dist; if (s.solid) { const h = World.ray(x, y, z, dx, dy, dz, R + 0.3, true); if (h) R = Math.max(1.2, h.t - 0.3); } if (s.slow) R = s.slow = R < s.slow ? R + (s.slow - R) * 0.8 : s.slow + (R - s.slow) * 0.06;
     cam.position.set(x + dx * R, y + dy * R, z + dz * R); cam.rotation.set(-s.pitch, s.yaw, 0, 'YXZ'); cam.fov = C.fov = s.fov || 50; const W = target.width, Hh = target.height; cam.setViewOffset(W, Hh, -Math.round(W * (s.side || 0)), 0, W, Hh); aside = true; C.f.copy(pos); C.f.y += 1.6; C.was = null; root.visible = s.runner !== false;
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(1); sun.target.position.copy(pos); sun.position.copy(pos).addScaledVector(SUN, 160);
   }
@@ -630,5 +661,5 @@ const View = (() => {
     renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); const url = renderer.domElement.toDataURL(); if (m) scene.remove(m); root.visible = true; for (const o of keep) o.visible = true; return url;
   }
   pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250, true); prime(); // enough to stand in before the first frame
-  return { wear, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  return { wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();

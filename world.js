@@ -245,7 +245,7 @@ const World = (() => {
   let course = null; const NOTHING = { boxes: [], deco: [], vols: [] };
   function load(def) {
     course = null; cells.clear(); nearKey = null; if (!def) return null;
-    const pal = [...PALETTES, PALETTES.play, PALETTES.blank].find(p => p.name === def.pal), z = { id: "level:" + def.id, name: def.name, title: def.name, pal: def.pal, mat: palette(pal, def.pats, 0.99), sky: def.sky || pal.sky, weather: def.lamp || pal.lamp, haze: 1, clear: def.clear || pal.clear, hard: 0.5, lift: 1 };
+    const pal = [...PALETTES, PALETTES.play, PALETTES.blank].find(p => p.name === def.pal), z = { id: "level:" + def.id, name: def.name, title: def.name, pal: def.pal, mat: palette(pal, def.pats, 0.99), sky: Array.isArray(def.sky) ? def.sky : pal.sky, weather: def.lamp || pal.lamp, haze: 1, clear: def.clear || pal.clear, hard: 0.5, lift: 1 };
     const all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, K = maker(all, z); if (def.prepare && !def.ready) def.prepare(); const info = def.make(K, all, z), map = new Map();
     for (const v of all.vols) if (v.type === "hoop") rings(K, v);
     const home = (x, y, zz) => { const i = idx(x), j = idx(zz), k = lev(y), q = key(i, j, k); let c = map.get(q); if (!c) map.set(q, c = { i, j, k, q, z, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); return c; };

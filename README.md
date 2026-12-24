@@ -1,6 +1,6 @@
 # Driftline
 
-A third-person parkour game that runs in the browser: 62 levels in nine categories (start with First Steps), an endless sandbox with secret places, a level designer, replays, 93 goals, a casino and 271 things to wear. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 62 levels in nine categories (start with First Steps), an endless sandbox with secret places, a level designer, replays, 101 goals, a casino, 271 things to wear and 16 special finishes for their colours. Built with Three.js, no build step.
 
 ## Play it locally
 
@@ -46,6 +46,6 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `IDEAS.txt` | What could be added, changed or cut next |
 
 ## Making a level
-Open Level designer in the menu. Pick a style, add blocks, and change each one with its sliders while the real level is rebuilt beside you. Your levels are saved in the browser. Copy level code turns one into text you can send to someone, and Paste a level code adds it at the other end.
+Open Level designer in the menu. You see the level from above. Drag a block from the tray onto it, drag blocks about to move them, and drag them back to the tray to delete them, while the real level is rebuilt beside you. Details has a block's sliders, and More has the style, the finish check and the level code. Your levels are saved in the browser. Copy level code turns one into text you can send to someone, and Paste a level code adds it at the other end.
 
 Built-in levels use the same blocks. One line in `lv_d.js` is one level: `gaps n5 g12 | slide L120 D36 >` means five platforms 12 m apart, a gate, a 120 m slide dropping 36 m, and a right-hand corner.

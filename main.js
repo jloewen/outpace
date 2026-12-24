@@ -9,9 +9,9 @@
   let playing = false, sens = 1;
 
   // ---------- settings ----------
-  const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100, volUi: 80, volMus: 50, menuMus: true, ui: 100, hud: 100, opStats: 45, opArt: 85, opMeter: 90, opBox: 25,
+  const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100, volUi: 80, volMus: 50, ui: 100, hud: 100, opStats: 45, opArt: 85, opMeter: 90, opBox: 25,
     variety: 32, pats: 100, area: 10, islands: 100, stages: 100, hoopN: 100, deco: 100 }; // sliders that aren't movement
-  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, music: true, safe: false, still: false, dim: true, rate: false, dev: false, ui: 100, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
+  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, music: true, menuMus: true, safe: false, still: false, dim: true, rate: false, dev: false, ui: 100, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
   try {
     const now = localStorage.getItem(STORE), old = JSON.parse(localStorage.getItem('driftline2') || 'null');
     if (now) Object.assign(S, JSON.parse(now));
@@ -31,13 +31,14 @@
   if (!(S.v >= 9) && S.ui !== 100 && S.hud === 100) S.hud = S.ui; // the game's readouts have their own size now
   if (S.v < 10) S.track = 0; // eight new songs, so a song picked from the old five means nothing now
   if (S.v < 8) { S.v = 8; for (const f of Feats.LIST) if (f.was && S.feats[f.id]) S.feats[f.was.replace(' ', ':')] = 1; } // some goals give something stranger now. What they gave before stays yours
-  S.v = 10;
+  if (S.v < 11) { S.zoom = 100; if (S.music === false) S.menuMus = false; for (const k of ['launch', 'launchGain']) delete S.tune[k]; } // scrolling used to change the saved camera distance, one switch used to cover all music, and ramps work differently now
+  S.v = 11;
   { const b = freshBinds(), o = S.binds || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => typeof o[a][i] === 'string' ? o[a][i] : ''); for (const a in b) if (!Array.isArray(o[a])) b[a] = b[a].map(c => Object.keys(o).some(k => k in b && Array.isArray(o[k]) && o[k].includes(c)) ? '' : c); S.binds = b; }
   // Settings, page by page: key, name, least, most, step. fx and snd are switches
-  const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['zoom', 'Camera distance (or scroll in the game)', 40, 300, 5], ['fx', 'Tilt, zoom and speed effects']]],
+  const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['zoom', 'Default camera distance (scrolling in the game is only until you next move or load)', 40, 300, 5], ['fx', 'Tilt, zoom and speed effects']]],
     ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 2, 0.1], ['aim', 'Show where hoops send you'], ['ghost', 'Race a ghost of your best run']]],
-    ['hud', 'In-game display', [['hud', 'Size %', 50, 200, 5], ['opBox', 'Boxes behind the readouts %', 0, 100, 5], ['opStats', 'Height, top speed and zones %', 0, 100, 5], ['opArt', 'Moving picture %', 0, 100, 5], ['opMeter', 'Speed and stamina %', 0, 100, 5], ['dim', 'Fade the stamina bar when it is full'], ['rate', 'Show the frame rate']]],
-    ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5], ['volUi', 'Menu clicks', 0, 100, 5], ['music', 'Music that follows your speed'], ['menuMus', 'Music in the menus'], ['volMus', 'Music', 0, 100, 5]]], ['comfort', 'Comfort', [['still', 'Less motion: no camera tilt, zoom, shake or shock waves'], ['safe', 'Colour-blind friendly signals'], ['ui', 'Size of menus %', 60, 200, 5]]], ['data', 'Saves', []], ['devs', 'Dev mode', [['dev', 'Unlock everything, with unlimited coins']]], ['Sandbox'],
+    ['hud', 'In-game display', [['hud', 'Size %', 70, 150, 5], ['opBox', 'Boxes behind the readouts %', 0, 100, 5], ['opStats', 'Height, top speed and zones %', 0, 100, 5], ['opArt', 'Moving picture %', 0, 100, 5], ['opMeter', 'Speed and stamina %', 0, 100, 5], ['dim', 'Fade the stamina bar when it is full'], ['rate', 'Show the frame rate']]],
+    ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5], ['volUi', 'Menu clicks', 0, 100, 5], ['volMus', 'Music', 0, 100, 5], ['music', 'Music while you play'], ['menuMus', 'Music in the menus and on pause']]], ['comfort', 'Comfort', [['still', 'Less motion: no camera tilt, zoom, shake or shock waves'], ['safe', 'Colour-blind friendly signals'], ['ui', 'Size of menus %', 75, 130, 5]]], ['data', 'Saves', []], ['devs', 'Dev mode', [['dev', 'Unlock everything, with unlimited coins']]], ['Sandbox'],
     ['colours', 'Colours', [['variety', 'Different colour schemes', 1, 32, 1], ['area', 'Size of each colour area', 4, 20, 1], ['pats', 'Surface patterns %', 0, 100, 5], ['deco', 'Decoration %', 0, 100, 10]]],
     ['layout', 'Layout', [['islands', 'Islands %', 40, 140, 10], ['stages', 'Buildings and obstacles %', 0, 150, 10], ['hoopN', 'Hoops %', 0, 200, 10]]], ['Advanced'],
     ['running', 'Running and air', [['run', 'Run speed', 4, 30, 0.5], ['airTurn', 'Air steering', 0.5, 8, 0.1], ['gravDown', 'Fall gravity', 16, 60, 1], ['fall', 'Top fall speed', 25, 100, 1], ['dropPush', 'Fast fall push', 0, 50, 1], ['dropPull', 'Fast fall pull', 0, 160, 5], ['dropMax', 'Fast fall top speed', 30, 120, 1]]],
@@ -47,19 +48,31 @@
     ['ramps', 'Slides and ramps', [['landPay', 'Clean landing boost', 0, 20, 0.5], ['landWin', 'Clean landing timing (seconds)', 0.03, 0.25, 0.01], ['landSlope', 'Speed from landing on slopes', 0, 30, 1], ['slideFric', 'Slide friction', 0, 8, 0.2], ['slideTurn', 'Slide steering', 0.5, 6, 0.1], ['launch', 'Ramp launch power', 10, 70, 1], ['launchGain', 'Ramp speed bonus', 0, 2, 0.05], ['hoop', 'Hoop strength', 0.2, 2, 0.05]]],
     ['walls', 'Walls and ledges', [['wallTime', 'Wall run time', 0.5, 6, 0.1], ['wallBoost', 'Wall jump speed boost', 0, 20, 0.5], ['wallUp', 'Wall jump height', 6, 26, 0.5], ['wallOut', 'Wall jump push', 4, 22, 0.5], ['ledgeKick', 'Ledge slide boost', 0, 14, 0.5], ['crash', 'Crash speed', 12, 80, 1], ['splat', 'Flat-out falling before a hard landing floors you (seconds)', 0.2, 10, 0.1]]],
     ['combo', 'Combo', [['combo', 'Combo speed bonus', 0, 2, 0.1], ['comboTime', 'Combo time', 2, 12, 0.5]]]];
-  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true, music: true, safe: false, still: false, dim: true, rate: false, dev: false };
+  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true, music: true, menuMus: true, safe: false, still: false, dim: true, rate: false, dev: false };
    if (!S.best || typeof S.best !== 'object') S.best = {}; let run = null, hall = false; // run = the level attempt in progress, or null in the sandbox. hall = in the Casino, which is neither
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
   const val = k => k in CAM ? S[k] : TUNE[k], tuned = () => SLIDERS.some(([k]) => !(k in CAM) && Math.abs(TUNE[k] - DEF[k]) > 1e-6); // tuned = the movement itself has been changed
+  let zoomWas = 0; const homeZoom = () => { View.C.near = View.C.zoom = S.zoom / 100; }; // scrolling only lasts until the next level, fall or trip back to a gate
   function apply() {
     Object.assign(TUNE, DEF); for (const [k, , a, b] of SLIDERS) { const v = S.tune && S.tune[k]; if (!(k in CAM) && Number.isFinite(v)) TUNE[k] = Math.min(b, Math.max(a, v)); }
-    for (const k in CAM) if (!Number.isFinite(S[k])) S[k] = CAM[k];
-    sens = S.sens; View.C.zoom = S.zoom / 100; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.still ? 0 : S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx && !S.still; body.classList.toggle('nodim', !S.dim); body.classList.toggle('still', S.still); fit(); Feats.dev = !!S.dev; if (window.game) { drawRail(); if (pageNow === 'wear') drawWear(S.wear); } $('fpsNow').hidden = !S.rate; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
+    for (const k in CAM) if (!Number.isFinite(S[k])) S[k] = CAM[k]; for (const [k, , a, b] of SLIDERS) if (k in CAM) S[k] = Math.min(b, Math.max(a, S[k]));
+    sens = S.sens; if (zoomWas !== S.zoom) { zoomWas = S.zoom; homeZoom(); } View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.still ? 0 : S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx && !S.still; body.classList.toggle('nodim', !S.dim); body.classList.toggle('still', S.still); fit(); Feats.dev = !!S.dev; if (window.game) { drawRail(); if (pageNow === 'wear') drawWear(S.wear); } $('fpsNow').hidden = !S.rate; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
     for (const [k, , a, b] of SLIDERS) { const el = $('t-' + k); el.value = val(k); el.style.setProperty('--f', (val(k) - a) / (b - a) * 100 + '%'); $('o-' + k).textContent = +(+val(k)).toFixed(2); el.parentNode.lastChild.classList.toggle('same', Math.abs(val(k) - (k in CAM ? CAM[k] : DEF[k])) < 1e-6); } if (window.game) Sound.levels();
   }
   // Menus and readouts grow with the window, so they look the same on a big monitor as on a small one
   // The readouts in the game grow more slowly than the window does: small in the corner of a big one, easy to read in a small one
-  function fit() { const k = Math.min(innerWidth / 1500, innerHeight / 860), css = (n, v) => document.documentElement.style.setProperty(n, v); css('--ui', Math.max(1, Math.min(3, k)) * S.ui / 100); css('--hud', Math.max(0.78, Math.min(1.8, Math.sqrt(k))) * S.hud / 100); css('--box', S.opBox / 100); css('--ostats', S.opStats / 100); css('--oart', S.opArt / 100); css('--ometer', S.opMeter / 100); }
+  function uiSize(v) { const b = Math.max(1, Math.min(3, Math.min(innerWidth / 1500, innerHeight / 860))); return Math.min(b * v / 100, Math.max(b, Math.min(innerWidth / 1150, innerHeight / 640))); } // never so big that the pages stop fitting
+  function hudSize(v) { return Math.max(0.78, Math.min(1.8, Math.sqrt(Math.min(innerWidth / 1500, innerHeight / 860)))) * v / 100; }
+  // While a size is being dragged nothing on the page moves. A small drawing of the screen and a sample at real size show what it will be
+  const sizer = document.createElement('div'); sizer.id = 'sizer'; sizer.hidden = true; document.body.append(sizer); let sizerT = 0;
+  function sizing(k, v) {
+    clearTimeout(sizerT); sizer.hidden = false; const W = 300, q = W / innerWidth, u = uiSize(k === 'ui' ? v : S.ui), h = hudSize(k === 'hud' ? v : S.hud), box = (x, y, w, t, c) => `<i style="left:${x}px;top:${y}px;width:${w}px;height:${t}px;background:${c}"></i>`, H = innerHeight * q;
+    const menu = () => box(0, 0, 236 * u * q, H, '#10152e') + [0, 1, 2, 3, 4].map(n => box(16 * u * q, (90 + n * 56) * u * q, 200 * u * q, 42 * u * q, n ? '#2b3668' : '#ffc62b')).join('') + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (30 + n * 64) * u * q < H ? box((236 + 28) * u * q, (30 + n * 64) * u * q, Math.min(W - 292 * u * q, 700 * u * q), 48 * u * q, '#1d2547') : '').join('');
+    const play = () => box(W / 2 - 130 * h * q, H - 120 * h * q, 260 * h * q, 92 * h * q, '#10152ecc') + box(W / 2 - 40 * h * q, H - 108 * h * q, 80 * h * q, 44 * h * q, '#fff') + [0, 1, 2].map(n => box(W / 2 + (-114 + n * 78) * h * q, H - 52 * h * q, 70 * h * q, 12 * h * q, '#3df0ff')).join('') + box(12 * q, 12 * q, 210 * h * q, 84 * h * q, '#10152ecc') + box(W - 262 * h * q, H - 150 * h * q, 250 * h * q, 138 * h * q, '#1f8f96');
+    sizer.innerHTML = `<b>${v}%</b><div class="scr" style="width:${W}px;height:${H}px">${k === 'ui' ? menu() : play()}</div><div class="real" style="zoom:${k === 'ui' ? u : h}">${k === 'ui' ? '<span class="btn">A button</span> Text at this size' : '<span class="big">64</span> Speed at this size'}</div><small>${k === 'ui' && u < Math.max(1, Math.min(3, Math.min(innerWidth / 1500, innerHeight / 860))) * v / 100 - 0.01 ? 'As big as fits in this window. ' : ''}Let go to use it</small>`;
+  }
+  const sized = () => { clearTimeout(sizerT); sizerT = setTimeout(() => { sizer.hidden = true; }, 500); };
+  function fit() { const k = Math.min(innerWidth / 1500, innerHeight / 860), css = (n, v) => document.documentElement.style.setProperty(n, v); css('--ui', uiSize(S.ui)); css('--hud', hudSize(S.hud)); css('--box', S.opBox / 100); css('--ostats', S.opStats / 100); css('--oart', S.opArt / 100); css('--ometer', S.opMeter / 100); }
   addEventListener('resize', fit);
   // The stamina bar has a piece for every dash it holds. A piece is only bright once it is full, so what you can spend shows at a glance
   let pipWas = -1; function drawPips() {
@@ -105,7 +118,7 @@
   // Clear all progress: a page of its own, which says what goes and what stays. Pressing the button there is the confirmation
   $('wipeYes').onclick = () => {
     for (const k of ['feats', 'stat', 'clean', 'nodash', 'paid', 'best', 'coins', 'spots', 'found', 'news', 'at', 'mode']) delete S[k];
-    S.wear = { ...S.wear, ...Object.fromEntries(Object.keys(Wear.KINDS).map(k => [k, Wear.DEF[k]])) }; save(); Object.keys(localStorage).filter(k => k.startsWith('driftline-ghost-')).forEach(k => localStorage.removeItem(k)); location.reload();
+    S.wear = { ...S.wear, ...Object.fromEntries(Object.keys(Wear.KINDS).map(k => [k, Wear.DEF[k]])) }; for (const k in S.wear) if (S.wear[k] > 0xffffff) S.wear[k] %= 0x1000000; /* special finishes go too */ save(); Object.keys(localStorage).filter(k => k.startsWith('driftline-ghost-')).forEach(k => localStorage.removeItem(k)); location.reload();
   };
   $('wipeNo').onclick = () => home();
   // ---------- saves: how much room they take, and a file to carry them in ----------
@@ -118,7 +131,8 @@
   const unset = k => { if (k in SWITCH) S[k] = SWITCH[k]; else if (k in CAM) S[k] = CAM[k]; else delete S.tune[k]; };
   $('tune').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r) unset(b.dataset.r); else for (const s of SHEETS) if (s[2] && (!b.dataset.sheetreset || s[0] === b.dataset.sheetreset) && (s[0] !== 'colours' || (S.main = 'Miami'))) for (const [k] of s[2]) unset(k); apply(); save(); };  if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) S.still = true;
   function localStorageHas() { try { return !!localStorage.getItem(STORE); } catch { return false; } }
-  $('tune').oninput = e => { if (e.target.type !== 'range') return; const k = e.target.id.slice(2), v = +e.target.value; if (k in CAM) S[k] = v; else S.tune[k] = v; apply(); save(); };
+  $('tune').oninput = e => { if (e.target.type !== 'range') return; const k = e.target.id.slice(2), v = +e.target.value; if (k === 'ui' || k === 'hud') { e.target.style.setProperty('--f', (v - e.target.min) / (e.target.max - e.target.min) * 100 + '%'); $('o-' + k).textContent = v; return sizing(k, v); } if (k in CAM) S[k] = v; else S.tune[k] = v; apply(); save(); };
+  for (const k of ['ui', 'hud']) { const el = $('t-' + k); el.addEventListener('change', () => { S[k] = +el.value; apply(); save(); sized(); }); el.addEventListener('blur', sized); }
   for (const k in SWITCH) $(k).onchange = e => { S[k] = e.target.checked; apply(); save(); };
   apply();
 
@@ -151,7 +165,7 @@
   grab('mouseup', e => !playing && e.button > 2);
   drawBinds();
   // ---------- pages that show something off beside them: the camera is parked, and dragging the empty side turns it ----------
-  let frozen = false; const park = o => { View.C.show = o; }, unpark = () => { View.C.show = null; frozen = false; };
+  let frozen = false, fin = null; const park = o => { View.C.show = o; }, unpark = () => { View.C.show = null; frozen = false; if (fin) { fin = null; View.C.act = null; View.party(0); } };
   const faceYaw = () => { const v = player.v, s = Math.hypot(v.x, v.z); return View.facing ? View.facing() : s > 0.6 ? Math.atan2(v.x, v.z) : 0; };
   { let grab = null; const st = $('stage'); st.onpointerdown = e => { grab = [e.clientX, e.clientY]; st.setPointerCapture(e.pointerId); }; st.onpointerup = st.onpointercancel = () => { grab = null; };
     st.onpointermove = e => { const s = View.C.show; if (!grab || !s) return; s.yaw -= (e.clientX - grab[0]) * 0.007; s.pitch = Math.max(-0.3, Math.min(1.45, s.pitch + (e.clientY - grab[1]) * 0.005)); grab = [e.clientX, e.clientY]; if (frozen) turned = { yaw: s.yaw - spotYaw, pitch: s.pitch }; };
@@ -164,7 +178,7 @@
     unpark(); resand(); playing = true; acc = 0; prev = { ...player.p }; if (run && tuned()) run.mod = true; body.classList.add('playing'); document.activeElement?.blur?.(); clear(); Sound.wake();
     lock();
   }
-  function stop() { playing = false; snap(false); if (zoomed) { zoomed = false; S.zoom = Math.round(S.zoom / 5) * 5; apply(); } body.classList.remove('playing'); clear(); Sound.loop(false, 0); if (!run && !hall) S.at = { ...player.safe }; save(); if (document.pointerLockElement) document.exitPointerLock(); backToPage(); }
+  function stop() { playing = false; snap(false); body.classList.remove('playing'); clear(); Sound.loop(false, 0); if (!run && !hall) S.at = { ...player.safe }; save(); if (document.pointerLockElement) document.exitPointerLock(); backToPage(); }
   const backToPage = () => { if (pageNow === 'wear') page('wear'); else if (pageNow === 'maker' && Maker.open) showOwn(Maker.get(Maker.id), null); else if (pageNow === 'replays') drawReplays(); else if (pageNow === 'goals') drawGoals(); drawRail(); };
   drawLooks(); drawRail(); $('go').onclick = start; $('toLevels').onclick = () => { const c = run && Levels.catOf(run.c.def); enter(''); catNow = c ? c[0] : ''; page('levels'); catNow = c ? c[0] : ''; drawLevels(); }; $('restart').onclick = () => { run ? again() : respawn(); start(); };
   $('fresh').onclick = () => { S.seed = 1 + Math.floor(Math.random() * 1e6); S.found = []; World.reseed(S.seed); View.reload(); respawn(); zoneNow = cellNow = ''; save(); start(); };
@@ -189,7 +203,7 @@
   addEventListener('mousedown', e => { if (!playing || e.target !== canvas) return; if (e.button) e.preventDefault(); if (!document.pointerLockElement) lock(); codeDown('Mouse' + e.button); });
   addEventListener('mouseup', e => { if (playing && e.button > 2) e.preventDefault(); codeUp('Mouse' + e.button); }); // side buttons would otherwise go back a page
   // The wheel moves the camera in and out, unless the player has given it another job in Controls
-  let zoomed = false; const zoomBy = d => { S.zoom = Math.max(40, Math.min(300, S.zoom * Math.exp(Math.max(-150, Math.min(150, d)) * 0.0013))); View.C.zoom = S.zoom / 100; zoomed = true; };
+  const zoomBy = d => { View.C.zoom = Math.max(0.4, Math.min(3, View.C.zoom * Math.exp(Math.max(-150, Math.min(150, d)) * 0.0013))); };
   const wheelT = {};
   addEventListener('wheel', e => { if (!playing || !e.deltaY) return; const c = e.deltaY < 0 ? 'WheelUp' : 'WheelDown'; if (!bound(c)) return zoomBy(e.deltaY * (e.deltaMode ? 33 : 1)); codeDown(c); clearTimeout(wheelT[c]); wheelT[c] = setTimeout(() => codeUp(c), 120); });
   addEventListener('contextmenu', e => { if (playing) e.preventDefault(); });
@@ -271,10 +285,10 @@
     }
     function music(live, speed, combo, dt, duck = 1, idle = false) {
       if (!ac) return; if (!mus) { mus = ac.createGain(); mus.connect(out); ear = ac.createAnalyser(); ear.fftSize = 1024; ear.smoothingTimeConstant = 0.55; hear = new Uint8Array(512); mus.connect(ear); game = deck(); menu = deck(); }
-      const on = S.snd && S.music && S.volMus > 0, vol = S.volMus / 150;
+      const on = S.snd && S.volMus > 0, vol = S.volMus / 150;
       if (live) { const k = Math.min(1, speed / 70 + combo * 0.05), q = Math.max(0, Math.min(1, (speed - 60) / 55)); lift += (k - lift) * Math.min(1, dt * (k > lift ? 1.5 : 0.3)); over += (q - over) * Math.min(1, dt * (q > over ? 1.8 : 0.45)); }
       // The one chosen in Settings, or each in turn. They change over on a bar line
-      run(game, on && live, vol * duck, d => { const own = TRACKS[S.track - 1], go = own ? own !== d.song : !d.song || change || d.n >= STAY * 16; change = false; return go && (own || deal()); }, lift, over);
+      run(game, on && live && S.music, vol * duck, d => { const own = TRACKS[S.track - 1], go = own ? own !== d.song : !d.song || change || d.n >= STAY * 16; change = false; return go && (own || deal()); }, lift, over);
       run(menu, on && idle && !live && S.menuMus, vol * 0.8, d => !d.song && TRACKS[0], 0.6, 0);
     }
     // How loud each pitch in the music is, low to high, 0 to 1, for the picture in the corner. False when there is nothing to hear
@@ -331,17 +345,17 @@
     else if (e === 'getup') Sound.tone(240, 420, 0.12, 0.1, 'square');
   };
   let top = 0;
-  function respawn() { player.reset(); player.safe = { ...player.spawn }; View.C.yaw = 0; View.C.pitch = 0.2; top = 0; }
+  function respawn() { player.reset(); player.safe = { ...player.spawn }; View.C.yaw = 0; View.C.pitch = 0.2; top = 0; homeZoom(); }
   // Touch the page only when something on it really changes
   const was = new Map(), put = (k, v, f) => { if (was.get(k) !== v) { was.set(k, v); f(v); } }, text = (id, v) => put(id, v, x => { $(id).textContent = x; }), css = (id, p, v) => put(id + p, v, x => { $(id).style[p] = x; });
   // ---------- levels ----------
   const clockText = t => Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60).toFixed(2), hex = c => '#' + c.toString(16).padStart(6, '0');
   // One line about each level, for the list
   const MEDALS = [['Prism', 1], ['Gold', 1.25], ['Silver', 1.6], ['Bronze', 2.2]], medal = (d, t) => MEDALS.find(m => t <= d.par * m[1]), level = id => Levels.list.find(d => d.id === id) || (id === 'casino' ? Casino.def : Maker.get(id)), nextOf = d => { const o = Levels.order(), i = o.indexOf(d); return i < 0 ? null : o[i + 1] || null; }, titleOf = d => { const c = Levels.catOf(d); return c ? c[1] + ' ' + (c.levels().indexOf(d) + 1) : 'Your level'; };
-  function face(yaw) { View.C.yaw = yaw; View.C.pitch = run && run.gates[run.at].look || 0.2; View.C.idle = 0; prev = { ...player.p }; }
-  function again() { if (!run) return; bank(); Replay.reset(); text('runD', ''); rivalOf = Replay.loadGhost(run.c.def.id); if (rivalOf && (rivalOf.rev || 1) !== Levels.rev(run.c.def)) rivalOf = null; Feats.start(); run.reset(); run.mod = tuned(); face(run.put(player)); top = 0; body.classList.remove('done'); }
+  function face(yaw) { homeZoom(); View.C.yaw = yaw; View.C.pitch = run && run.gates[run.at].look || 0.2; View.C.idle = 0; prev = { ...player.p }; }
+  function again() { if (!run) return; if (fin) unpark(); bank(); Replay.reset(); text('runD', ''); rivalOf = Replay.loadGhost(run.c.def.id); if (rivalOf && (rivalOf.rev || 1) !== Levels.rev(run.c.def)) rivalOf = null; Feats.start(); run.reset(); run.mod = tuned(); face(run.put(player)); top = 0; body.classList.remove('done'); }
   function enter(id, given) { // '' = sandbox
-    if (window.game) Sound.nextTrack();
+    if (window.game) Sound.nextTrack(); if (fin) unpark();
     const d = given || level(id); bank(); Replay.reset(); rivalOf = null; if (!d) id = ''; if (!run && !World.course) S.at = { ...player.safe }; S.mode = d ? id : ''; body.classList.remove('done'); { const was = hall; hall = !!(d && d.hall); if (was) Casino.leave(); body.classList.toggle('hall', hall); } body.classList.toggle('level', !!d && !hall); body.classList.toggle('open', !!(d && d.open && !hall));
     World.load(d || null); View.reload(); View.beacon(null); cellNow = '';
     if (hall) { run = null; View.region(World.course.zone, true); player.spawn = { ...Casino.START }; respawn(); prev = { ...player.p }; Casino.enter(hallApi); const el = $('zone'); el.textContent = d.name; el.dataset.new = ''; }
@@ -354,6 +368,32 @@
   function bank() { const n = peak, s = Replay.secs - peakAt; peak = 0; if (n < 5 || (comboClip && n <= comboClip.combo)) return; const t = Replay.take(Math.min(45, s > 0 ? s + 3 : 45), about(run ? run.c.def : null)); if (t) comboClip = { ...t, combo: n }; }
   // Your best time, if it was set on the level as it is now
   const bestOf = d => { const b = S.best[d.id]; return b && (b.rev || 1) === Levels.rev(d) ? b : null; };
+  // ---------- the finish: they stop just past the last gate, the camera goes round them, and how they take it depends on the medal ----------
+  // tier: 4 prism, 3 gold, 2 silver, 1 bronze, 0 too slow. A level of your own has no medals, so it counts as silver
+  const CHEER = { lean: -6, bend: -10, La: 160, Lo: 48, Le: 12, Ra: 160, Ro: 48, Re: 12, Lh: 10, Lk: 14, Rh: -6, Rk: 10, nod: -20, sq: 1.05 }, REST = { La: 6, Lo: 12, Le: 14, Ra: 6, Ro: 12, Re: 14, Lh: 4, Lk: 4, Rh: -4, Rk: 4 };
+  const ACTS = [
+    t => ({ ...REST, lean: 10, bend: 20, La: 14, Lo: 3, Le: 6, Ra: 14, Ro: 3, Re: 6, nod: 42, twist: 0, sq: 0.97, ...(t % 5 > 3.4 ? { nod: 36, twist: Math.sin(t * 9) * 9 } : t % 5 < 0.5 ? { bend: 26, nod: 48 } : {}) }), // head down, and now and then a slow shake of it
+    t => t % 3 < 1.3 ? { ...REST, La: 96, Lo: 34, Le: 84, Ra: 96, Ro: 34, Re: 84, nod: Math.sin(t * 11) * 9 + 2, sq: 1 - Math.abs(Math.sin(t * 11)) * 0.03 } : { ...REST, La: -14, Lo: 44, Le: 96, Ra: -14, Ro: 44, Re: 96, nod: Math.sin(t * 5) * 8, lean: -3 }, // a clap, hands on hips, a nod: that will do
+    t => { const p = t % 1.5; return { ...REST, lean: -4, Ra: p < 0.35 ? 60 : 168, Ro: 12, Re: p < 0.35 ? 120 : 14, La: -14, Lo: 44, Le: 96, nod: p < 0.35 ? 8 : -16, lift: p < 0.35 ? 0 : Math.max(0, Math.sin((p - 0.35) * 5)) * 0.22, sq: p < 0.35 ? 0.94 : 1.04 }; }, // punches the air
+    t => { const p = t % 3.2; return p < 1.8 ? { ...CHEER, lift: Math.abs(Math.sin(t * 5.2)) * 0.6 } : { ...REST, lean: -8, La: 150, Lo: 40, Le: 60 + Math.sin(t * 16) * 30, Ra: 150, Ro: 40, Re: 60 + Math.cos(t * 16) * 30, nod: -14, twist: Math.sin(t * 8) * 14 }; }, // jumps, both arms up
+    t => { const p = t % 3.6; return p < 1 ? { ...CHEER, lift: Math.sin(p * 3.1416) * 1.5, Lh: 70, Lk: 100, Rh: 70, Rk: 100, spin: p * 12.566 } : p < 2.4 ? { ...CHEER, lift: Math.abs(Math.sin(t * 6)) * 0.4, twist: Math.sin(t * 12) * 16 } : { ...REST, lean: -14, bend: -14, La: 100, Lo: 82, Le: 4, Ra: 100, Ro: 82, Re: 4, nod: -30, sq: 1.05 }; }]; // spinning leaps, then arms wide to the sky
+  const TINTS = [[0x7f9ad0, 0xa9bde6], [0xd08a4a, 0xf0b27a, 0xffffff], [0xd9e2f2, 0xffffff, 0x8fd0ff], [0xffc62b, 0xfff0a0, 0xff9a2a], [0xff4d5e, 0xffe45c, 0x4fd06a, 0x3da0ff, 0x8a5cff, 0xff5cb0]];
+  function ending(tier, still) { // still = back from watching the replay, so they are already there
+    const g = run.gates[run.gates.length - 1], from = { ...player.p }, floor = (x, y, z) => { const h = World.below(x, y + 3, z, 12); return h ? h.h : null; }; let to = null;
+    for (const d of [4, 6, 2.5, 8, 1, -2]) { if (Math.abs(g.n[1]) > 0.5) break; const x = g.p[0] + g.n[0] * d, z = g.p[2] + g.n[2] * d, y = floor(x, g.stand[1], z); if (y === null || Math.abs(y - g.stand[1]) > 4 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const e = floor(x + a, y, z + b); return e === null || Math.abs(e - y) > 0.4; })) continue; to = { x, y, z }; break; }
+    if (!to) { const y = floor(from.x, from.y, from.z); to = y !== null && y > from.y - 8 ? { x: from.x, y, z: from.z } : { x: g.stand[0], y: g.stand[1], z: g.stand[2] }; }
+    const far = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z), yaw = still ? g.yaw + 2.6 : View.C.yaw; player.v = { x: 0, y: 0, z: 0 }; player.rag = player.crash = player.hang = player.man = null; player.ground = true;
+    fin = { t: still ? 1.2 : 0, tier, from: still || far > 60 ? to : from, to, run: Math.max(0.25, Math.min(0.75, far / 26)), yaw, face: Math.atan2(to.x - from.x, to.z - from.z), n: 0, next: 0.8 }; scene(0);
+  }
+  function scene(dt) {
+    const f = fin, t = f.t += dt, k = Math.min(1, t / f.run), q = 1 - (1 - k) ** 2, L = (a, b) => a + (b - a) * q, up = Math.sin(k * 3.1416) * Math.min(1.2, Math.abs(f.to.y - f.from.y) * 0.3); player.p = { x: L(f.from.x, f.to.x), y: L(f.from.y, f.to.y) + up, z: L(f.from.z, f.to.z) }; prev = { ...player.p };
+    const u = Math.max(0, t - f.run), ease = Math.min(1, u / 1.2), out = S.still ? 0.3 : Math.sin(u * 0.55 - 0.6), dist = 4.7 + (f.tier > 2 ? 0.8 : 0) + out * 1.4, turn = S.still ? 0 : (u - (1 - Math.exp(-u))) * 0.42, toCam = f.yaw + 0.25; // once round in about fifteen seconds, breathing in and out
+    const s = View.C.show || (View.C.show = { quiet: true, solid: true, slow: View.C.room || 6, y: 1.2 }); s.yaw = f.yaw + turn; s.pitch = 0.16 + (S.still ? 0 : Math.sin(u * 0.4) * 0.09); s.dist = View.C.dist + (dist - View.C.dist) * ease; s.fov = 70 - 20 * ease; s.y = 1.5 + (Math.max(0.25, 0.95 - dist * 0.117) - 1.5) * ease;
+    if (k < 1) { View.C.act = { lean: -16, bend: 8, La: 50, Lo: 30, Le: 20, Ra: 40, Ro: 34, Re: 20, Lh: 46, Lk: 12, Rh: 20, Rk: 40, nod: 6, face: f.face }; return; }
+    const { spin = 0, ...pose } = ACTS[f.tier](u); View.C.act = { ...pose, face: toCam + spin }; if (u < f.next) return;
+    const C = TINTS[f.tier], big = !f.n++; f.next = u + [0.12, 2.2, 1.5, 0.9, 0.45][f.tier]; if (f.tier === 0) return View.party(1, C, 'rain'); if (big && !S.still) for (let i = 0; i < f.tier; i++) View.ring(C[i % C.length], 3 + i * 2.2); else if (f.tier > 2 && !S.still && f.n % 3 === 0) View.ring(C[f.n % C.length], 3);
+    View.party(big ? 24 + f.tier * 24 : 3 + f.tier * 5, C);
+  }
   function runEvent(e, n) {
     if (playing) { Replay.runEvent(e, n); if (!tuned()) Feats.event(e, n); }
     const d = run.c.def, best = bestOf(d);
@@ -364,10 +404,10 @@
     if (e === 'gate') { { const el = $('runG'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } const o = best && best.splits && best.splits.length === run.gates.length && best.splits[n], q = o ? run.t - o : 0; if (o) { text('runD', (q < 0 ? '-' : '+') + Math.abs(q).toFixed(2) + (q < 0 ? ' ahead' : ' behind')); put('runDc', q < 0 ? 'up' : 'down', c => { $('runD').className = c; }); } say(o ? (q < 0 ? '-' : '+') + Math.abs(q).toFixed(2) : 'Gate ' + n + ' of ' + (run.gates.length - 1), o ? (q < 0 ? '#7fe0a0' : '#ff9c8a') : '#fff'); [0, 1].forEach(k => Sound.tone(660 * (1 + k * 0.5), 660 * (1 + k * 0.5), 0.18, 0.14, 'triangle', k * 0.08)); return; }
     // Finished
     const t = run.t, m = d.par ? medal(d, t) : null, mod = !!run.mod, was = best && best.t, unfair = best && mod && !best.mod, record = !was || (best.mod && !mod) || (t < was && !unfair); if (record) { S.best[d.id] = { t, splits: run.splits.map(v => v || 0), rev: Levels.rev(d), top: Math.round(top), falls: run.falls, ...(mod ? { mod: 1 } : {}) }; save(); }
-    playing = false; clear(); Sound.loop(false, 0); body.classList.remove('playing'); body.classList.add('done'); bank(); lastRun = Replay.take(1e9, about(d, t)); if (lastRun) { const g = Replay.loadGhost(d.id); if (S.ghost !== false && (record || !g || (g.rev || 1) !== Levels.rev(d) || t < g.t)) Replay.saveGhost(d.id, lastRun, { t, rev: Levels.rev(d) }); } if (!mod) Feats.finish({ d, run, gain: was && record && !best.mod ? was - t : 0, time: q => !!bestOf(q), medal: q => (medal(q, bestOf(q).t) || [''])[0] }); { const n = !mod && d.par ? Shop.reward(S, d, m ? 4 - MEDALS.indexOf(m) : 0) : 0; $('rCoins').hidden = !n; $('rCoins').textContent = '+' + Shop.coins(n) + ' coins'; save(); } rSave.textContent = 'Save replay'; rSave.disabled = false; if (document.pointerLockElement) document.exitPointerLock(); [1, 1.25, 1.5, 2, 2.5].forEach((k, q) => Sound.tone(523 * k, 523 * k, 0.5, 0.16, 'triangle', q * 0.09));
+    playing = false; clear(); Sound.loop(false, 0); body.classList.remove('playing'); body.classList.add('done'); bank(); lastRun = Replay.take(1e9, about(d, t)); if (lastRun) { const g = Replay.loadGhost(d.id); if (S.ghost !== false && (record || !g || (g.rev || 1) !== Levels.rev(d) || t < g.t)) Replay.saveGhost(d.id, lastRun, { t, rev: Levels.rev(d) }); } if (!mod) Feats.finish({ d, run, gain: was && record && !best.mod ? was - t : 0, time: q => !!bestOf(q), medal: q => (medal(q, bestOf(q).t) || [''])[0] }); { const n = !mod && d.par ? Shop.reward(S, d, m ? 4 - MEDALS.indexOf(m) : 0) : 0; $('rCoins').hidden = !n; $('rCoins').textContent = '+' + Shop.coins(n) + ' coins'; save(); } rSave.textContent = 'Save replay'; rSave.disabled = false; if (document.pointerLockElement) document.exitPointerLock(); { const tier = d.par ? m ? 4 - MEDALS.indexOf(m) : 0 : 2; (tier ? [1, 1.25, 1.5, 2, 2.5, 3, 4].slice(0, 3 + tier) : [1, 0.89, 0.75, 0.6]).forEach((k, q) => Sound.tone(523 * k, 523 * k, 0.5, 0.16, 'triangle', q * (tier ? 0.09 : 0.2))); ending(tier); }
     $('rName').textContent = titleOf(d) + ': ' + d.name; $('rTime').textContent = clockText(t); $('rMedal').textContent = m ? m[0] : 'Finished'; $('rMedal').className = 'medal ' + (m ? m[0] : ''); const k = m ? MEDALS.indexOf(m) - 1 : 3;
     $('rNote').textContent = (record ? was ? t < was ? 'New best, ' + (was - t).toFixed(2) + ' s faster. ' : 'New best with the usual movement settings. ' : 'First finish. ' : unfair && t < was ? 'Not kept as a best, because movement settings are changed. Your best is ' : 'Your best is ' + clockText(was) + '. ') + (!d.par ? '' : k >= 0 ? MEDALS[k][0] + ' is ' + clockText(d.par * MEDALS[k][1]) + '.' : 'Nothing left to beat but yourself.');
-    $('rStats').textContent = 'Top speed ' + Math.round(top) + '   Falls ' + run.falls + (d.open ? '' : '   Missed gates ' + run.misses) + '\nBest combo ' + bestCombo + ''; { const c = comboClip && comboClip.lv === d.id && comboClip.combo === bestCombo && !comboClip.saved; $('rCombo').hidden = !c; $('rCombo').disabled = false; $('rCombo').textContent = 'Save best combo clip'; } $('rNext').hidden = !nextOf(d); drawLevels(); $($('rNext').hidden ? 'rAgain' : 'rNext').focus();
+    $('rStats').innerHTML = [['Top speed', Math.round(top)], ['Falls', run.falls], ...(d.open ? [] : [['Missed gates', run.misses]]), ['Best combo', bestCombo]].map(([a, b]) => `<span>${a} <b>${b}</b></span>`).join(''); { const c = comboClip && comboClip.lv === d.id && comboClip.combo === bestCombo && !comboClip.saved; $('rCombo').hidden = !c; $('rCombo').disabled = false; $('rCombo').textContent = 'Save best combo clip'; } $('rNext').hidden = !nextOf(d); drawLevels(); $($('rNext').hidden ? 'rAgain' : 'rNext').focus();
   }
   let bestCombo = 0;
   let catNow = '', lastRun = null; const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -412,13 +452,13 @@
   $('rSave').onclick = () => { if (!lastRun || lastRun.saved) return; const why = keep(lastRun); $('rSave').textContent = why ? 'No room left' : 'Saved'; $('rSave').disabled = !why; if (why) $('rNote').textContent = why; }; $('rWatch').onclick = () => { if (lastRun) watch(lastRun); };
   function watch(t) {
     const d = t.own ? Maker.build({ ...Maker.fix(t.own), id: 'my-shot' }) : t.lv ? level(t.lv) : null; if (t.lv && !d) return drawReplays('That level is no longer in the game.');
-    unpark(); const r = run && !run.done && run.going ? { at: run.at, t: run.t, splits: run.splits, falls: run.falls, misses: run.misses } : null; backTo = { mode: S.mode, own: run && run.c.def.mine ? run.c.def : null, r, done: body.classList.contains('done'), at: run || hall ? S.at : { ...player.safe } };
+    { const f = fin; fin = null; View.C.act = null; unpark(); fin = f; } const r = run && !run.done && run.going ? { at: run.at, t: run.t, splits: run.splits, falls: run.falls, misses: run.misses } : null; backTo = { mode: S.mode, own: run && run.c.def.mine ? run.c.def : null, r, done: body.classList.contains('done'), tier: fin ? fin.tier : 0, at: run || hall ? S.at : { ...player.safe } };
     if (t.world) { World.setup(t.world.opt); World.reseed(t.world.seed); } const keepAt = S.at; enter(d ? d.id : '', d); S.at = keepAt; S.mode = backTo.mode; save(); if (!d) { run = null; }
-    W = { t, time: 0, rate: 1, pause: false, free: false, i: -1, scrub: true }; if (run) run.got = new Set(); body.classList.add('watch'); body.classList.remove('done'); $('wName').textContent = t.name || t.title; Replay.show(t, 0, player, View.C, run); View.fill(player); Sound.wake(); drawWatch(); $('wPlay').focus();
+    if (fin) { fin = null; View.party(0); } W = { t, time: 0, rate: 1, pause: false, free: false, i: -1, scrub: true }; if (run) run.got = new Set(); body.classList.add('watch'); body.classList.remove('done'); $('wName').textContent = t.name || t.title; Replay.show(t, 0, player, View.C, run); View.fill(player); Sound.wake(); drawWatch(); $('wPlay').focus();
   }
   function unwatch() {
     if (!W) return; const sand = W.t.world; W = null; body.classList.remove('watch'); Sound.loop(false, 0); player.rag = player.crash = null; if (sand) { World.setup(plan()); World.reseed(S.seed); } const h = backTo; backTo = null; S.at = h.at; run = null; World.load(null); const at = S.at; S.at = at; player.safe = at ? { ...at } : player.safe; enter(h.mode, h.own); if (!h.mode && at) { S.at = at; player.reset(at); player.safe = { ...at }; prev = { ...player.p }; View.fill(player); }
-    if (run && h.r) { Object.assign(run, { at: h.r.at, t: h.r.t, splits: h.r.splits, falls: h.r.falls, misses: h.r.misses, going: true }); face(run.put(player)); View.fill(player); } if (h.done) body.classList.add('done'); else page('replays');
+    if (run && h.r) { Object.assign(run, { at: h.r.at, t: h.r.t, splits: h.r.splits, falls: h.r.falls, misses: h.r.misses, going: true }); face(run.put(player)); View.fill(player); } if (h.done) { body.classList.add('done'); ending(h.tier, true); } else page('replays');
   }
   const RATES = [0.25, 0.5, 1, 2, 4]; function drawWatch() { if (!W) return; text('wPlay', W.time >= W.t.secs - 0.05 && W.pause ? 'Play again' : W.pause ? 'Play' : 'Pause'); text('wRate', 'Speed ' + W.rate + 'x'); text('wCam', W.free ? 'Camera: yours' : 'Camera: as played'); text('wTime', clockText(W.time) + ' / ' + clockText(W.t.secs)); const b = $('wBar'); b.max = W.t.secs; if (document.activeElement !== b || !W.drag) b.value = W.time; b.style.setProperty('--f', W.time / W.t.secs * 100 + '%'); }
   const seek = s => { if (!W) return; W.time = Math.max(0, Math.min(W.t.secs - 0.04, s)); W.scrub = true; };
@@ -452,7 +492,7 @@
   $('purseI').src = Shop.pic.coin; const hallApi = { S, save, player, sound: Sound, say, calm: () => S.still, key: () => esc(names('use')), key3: () => esc(names('triple')), tip: h => put('tip', h, v => { $('tip').innerHTML = v; }), face: () => { View.C.yaw = 0; View.C.pitch = 0.14; }, wear: i => shopApi.wear(i) };
   const shopApi = { go: () => { enter('casino'); start(); }, S, save, sound: Sound, calm: () => S.still, wear: i => { S.wear = { ...S.wear, [i.kind]: Wear.byName(i.kind) ? i.what : +i.what }; View.wear(S.wear); save(); } }, drawSlot = Shop.slot($('slot'), shopApi), drawGoals = Shop.goals($('goals'), shopApi);
   let before = null, turned = { yaw: 0.75, pitch: 0.5 }, spotYaw = 0;
-  function lookAt(s) { player.reset({ x: s.x + s.F[0] * 2, y: s.y + 0.02, z: s.z + s.F[1] * 2 }); player.v = { x: 0, y: 0, z: 0 }; prev = { ...player.p }; spotYaw = s.yaw; const L = Math.max(20, Math.min(160, s.len)); frozen = true; park({ yaw: s.yaw + turned.yaw, pitch: turned.pitch, dist: L * 0.85 + 22, x: s.F[0] * L * 0.42, y: 2, z: s.F[1] * L * 0.42, side: 0.25, fov: 55 }); View.C.idle = 0; }
+  function lookAt(s) { player.reset({ x: s.x + s.F[0] * 2, y: s.y + 0.02, z: s.z + s.F[1] * 2 }); player.v = { x: 0, y: 0, z: 0 }; prev = { ...player.p }; spotYaw = s.yaw; const L = Math.max(20, Math.min(160, s.len)); frozen = true; park({ yaw: s.yaw + turned.yaw, pitch: turned.pitch, dist: L * 0.85 + 22, x: s.F[0] * L * 0.42, y: 2, z: s.F[1] * L * 0.42, side: 0.29, fov: 55 }); View.C.idle = 0; }
   function showOwn(def, spot) { if (!def) return; if (before === null) { before = S.mode; if (!run && !hall) S.at = { ...player.safe }; } enter(def.id, def); if (spot) { lookAt(spot()); View.fill(player, 120); } else Maker.look(); }
   Maker.page($('maker'), { show: showOwn, look: s => { lookAt(s); View.fill(player, 60); }, edited: id => { delete S.best[id]; Replay.dropGhost(id); }, changed: drawLevels, gone: id => { delete S.best[id]; Replay.dropGhost(id); if (S.mode === id) enter(''); else drawLevels(); save(); },
     home: () => { unpark(); const b = before; before = null; if (b !== null) enter(level(b) ? b : ''); else if (run) again(); },
@@ -469,7 +509,7 @@
   }
   // First Steps talks you through it, with whatever keys you have set
   function tip() { const d = run && run.c.def; if (!d || !d.tips) return text('tip', ''); let k = 0; while (k + 1 < d.tipAt.length && d.tipAt[k + 1] <= run.at) k++; const words = d.tips[k].replace(/\{(\w+)\}/g, (_, a) => '<b>' + esc(a === 'move' ? ['fwd', 'left', 'back', 'right'].map(q => label(S.binds[q].find(Boolean))).join(' ').replace(/^(\w) (\w) (\w) (\w)$/, '$1$2$3$4') : names(a)) + '</b>'); put('tip', words, v => { $('tip').innerHTML = v; }); }
-  function back() { if (hall && Casino.held) return; if (run && !run.c.def.open) return face(run.put(player)); player.reset(player.safe); } // R: the last solid spot you stood on
+  function back() { if (hall && Casino.held) return; if (run && !run.c.def.open) return face(run.put(player)); player.reset(player.safe); homeZoom(); } // R: the last solid spot you stood on
   const spots = new Set(S.spots || []); // secret places already found. Their beams stay off
   let zoneNow = '', zoneT = 0, cellNow = ''; const WHITE = new THREE.Color(0xffffff);
   function explore(dt) {
@@ -482,7 +522,7 @@
   const DT = 1 / 120; let last = performance.now(), acc = 0, prev = { ...player.p }, shown = 0, stepD = 0, bedT = 0, bedWas = false;
   function tick(dt) {
     // The menu stops the world. If you were standing about, the runner keeps breathing
-    let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (shot) { vdt = 0; View.C.near = S.zoom / 100; } else if (playing) { let held = false; if (hall) { const k = on('fwd') || on('back') || on('left') || on('right') || on('jump') || on('dash'); held = Casino.step(dt, k); } if (held) { wish(dt); press.jump = press.dash = press.slide = false; acc = 0; prev = { ...player.p }; } else sim(dt); } else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who); if (grabShot) develop(); Sound.music(playing && !shot, Math.hypot(player.v.x, player.v.y, player.v.z), player.combo, dt, hall ? Casino.duck : 1, !W && !shot); if (S.rate && (rateT += dt, ++rateN, rateT > 0.5)) { text('fpsNow', Math.round(rateN / rateT) + ' fps'); rateT = rateN = 0; }
+    let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (shot) { vdt = 0; View.C.near = View.C.zoom; } else if (playing) { let held = false; if (hall) { const k = on('fwd') || on('back') || on('left') || on('right') || on('jump') || on('dash'); held = Casino.step(dt, k); } if (held) { wish(dt); press.jump = press.dash = press.slide = false; acc = 0; prev = { ...player.p }; } else sim(dt); } else if (fin) { scene(dt); who = calm; if (run) World.clock(run.t + fin.t); } else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who); if (grabShot) develop(); Sound.music((playing || !!fin) && !shot, fin ? 0 : Math.hypot(player.v.x, player.v.y, player.v.z), player.combo, dt, hall ? Casino.duck : 1, !W && !shot); if (S.rate && (rateT += dt, ++rateN, rateT > 0.5)) { text('fpsNow', Math.round(rateN / rateT) + ' fps'); rateT = rateN = 0; }
   }
   let rateT = 0, rateN = 0; const quiet = { stamBox: 0 }, dim = (id, full, dt) => { quiet[id] = full ? quiet[id] + dt : 0; css(id, 'opacity', S.dim && quiet[id] > 1.2 ? '0.4' : '1'); }; // what is full steps back
   const calm = Object.assign(Object.create(player), { v: { x: 0, y: 0, z: 0 }, inp: {}, state: 'run', ground: true, dashT: -1, getup: 0, wallRun: 0, ride: 0, hoopT: 0, wall: null, rag: null, crash: null, hang: null, man: null, slide: false, drop: false });
