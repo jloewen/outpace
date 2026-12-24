@@ -33,5 +33,7 @@ const PALETTES = (() => {
   P('Mondrian',   'f4f2ea e02c28 f8cc20 24242c ffffff c8c8c4 40404a ffffff 18181e ffe25a d8e4f0', 'a4c8ec fbfaf4 ccd6e0', '1c4cd8 e02c28 f8c414 38bce8', 'day', 1);
   P('Riviera',    'f8eedc e4845c 6ca47c f4bc50 fffaf0 dcc8ac b45c3c ffffff 2c4058 ffe490 a4dcec', '2c90dc e4f6fc 78c4ea', '1c5cdc e8583c ffcc30 24c4e4', 'day', 1);
   P('Cassette',   'd6ccae b0a486 64a45c e8602c eee6ce 948a74 6c4c38 fbf8ec 38322e ffc244 a8c4bc', '88b8b4 f6ecd0 c4b48c', '2c64c4 dc4434 f8c02c 3cb8c4', 'gold', 1);
-  return list;
+  // Not part of the mix: near-white everything, so only the signals carry colour
+  P('Blank',      'eef0f4 d9dde5 cdd3dd c2c9d5 f8f9fb d0d5de b9c0cd ffffff a3abba ffffff e3e9f1', '86acd8 dfe8f2 aebfd4', '1f62f5 ff4f6e ffb800 00c4dc', 'plain', 1);
+  list.blank = list.pop(); return list;
 })();

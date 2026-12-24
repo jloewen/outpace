@@ -10,6 +10,10 @@ const PAL = { coral: 0xff7f68, blue: 0x2f6df6, yellow: 0xffc62b, cyan: 0x25d9e8,
 const World = (() => {
   const C = 128, L = 48;                    // cell width, level height
   let SEED = 7;
+  // How the sandbox is put together. main = the palette at home, variety = how many palettes share the world, area = how far one reaches (cells),
+  // the rest are shares of the usual amount
+  const OPT = { main: 'Miami', variety: 24, area: 10, islands: 1, stages: 1, hoops: 1, deco: 1 };
+  function setup(o) { const was = JSON.stringify(OPT); Object.assign(OPT, o); if (JSON.stringify(OPT) === was) return false; memoPerm.seed = null; reseed(SEED); return true; }
   const cells = new Map(), memoDeck = new Map(), memoLink = new Map(), memoZone = new Map(), memoCol = new Map(), memoLook = new Map(), seen = new Set();
   const key = (i, j, k) => ((i + 4096) * 8192 + (j + 4096)) * 8192 + (k + 4096);
   const idx = v => Math.floor(v / C + 0.5), lev = y => Math.floor(y / L + 0.5), mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -38,18 +42,18 @@ const World = (() => {
   function palette(p, pats, mix) {
     const c = { ...p.c }, f = { ...p.fade }, swap = (a, b) => { [c[a], c[b]] = [c[b], c[a]]; [f[a], f[b]] = [f[b], f[a]]; };
     if (mix < 0.3) swap('top', 'alt'); if (mix * 7 % 1 < 0.35) swap('body', 'stone'); if (mix * 13 % 1 < 0.3) swap('leaf', 'accent');
-    const P = { top: PAT[pats[0]], body: PAT[pats[1]], leaf: PAT[pats[2]], accent: PAT[pats[3]], alt: PAT[pats[4]], trim: PAT.plain, stone: PAT.brick, wood: PAT.plank, white: PAT.voxel, dark: PAT.voxel, glow: PAT.glow, glass: PAT.panel, wall: PAT.rib, slide: PAT.stripe, up: PAT.glow, boost: PAT.stripe };
-    c.trim = shade(c.body, 0.62); const o = {}; for (const k in P) o[k] = [c[k], P[k], f[k]]; PAL.hoops.forEach((h, n) => { o['hoop' + (n + 1)] = [h, PAT.glow]; }); return o;
+    const P = { top: PAT[pats[0]], body: PAT[pats[1]], leaf: PAT[pats[2]], accent: PAT[pats[3]], alt: PAT[pats[4]], trim: PAT.plain, stone: PAT.brick, wood: PAT.plank, white: PAT.voxel, dark: PAT.voxel, glow: PAT.glow, glass: PAT.panel, wind: PAT.voxel, wall: PAT.rib, slide: PAT.stripe, up: PAT.glow, boost: PAT.stripe };
+    c.trim = shade(c.body, 0.62); c.wind = p === PALETTES.blank ? c.boost : c.white; const o = {}; for (const k in P) o[k] = [c[k], P[k], f[k]]; PAL.hoops.forEach((h, n) => { o['hoop' + (n + 1)] = [h, PAT.glow]; }); return o;
   }
   // Palettes cover areas far bigger than a region, about as far as you can see, so one look surrounds you until you travel on. Neighbours always differ
-  const AW = 10, AT = 14, memoPerm = [];
+  const memoPerm = [];
   function area(i, j, k) {
-    const c = Math.floor((k + 7) / AT), w = c || Math.abs(i) > 3 || Math.abs(j) > 3 ? 1 : 0, near = (v, s) => Math.round((hash(Math.floor(v / 3), Math.floor(k / 3), 0, s) - 0.5) * 2) * w, off = s => c ? Math.floor(hash(c, s, 0, 72) * AW) : 0;
-    return [Math.floor((i + 5 + near(j, 73) + off(1)) / AW), Math.floor((j + 5 + near(i, 74) + off(2)) / AW), c];
+    const AW = OPT.area, AT = Math.round(AW * 1.4), H = AW >> 1, c = Math.floor((k + (AT >> 1)) / AT), w = c || Math.abs(i) > 3 || Math.abs(j) > 3 ? 1 : 0, near = (v, s) => Math.round((hash(Math.floor(v / 3), Math.floor(k / 3), 0, s) - 0.5) * 2) * w, off = s => c ? Math.floor(hash(c, s, 0, 72) * AW) : 0;
+    return [Math.floor((i + H + near(j, 73) + off(1)) / AW), Math.floor((j + H + near(i, 74) + off(2)) / AW), c];
   }
   function paletteAt(a, b, c) {
-    if (memoPerm.seed !== SEED) { memoPerm.seed = SEED; memoPerm.length = 0; const r = stream(1, 2, 3, 75), rest = PALETTES.map((_, n) => n).slice(1); memoPerm.push(0); while (rest.length) memoPerm.push(rest.splice(Math.floor(r() * rest.length), 1)[0]); }
-    return PALETTES[memoPerm[mod(a + 5 * b + 11 * c, PALETTES.length)]];
+    if (memoPerm.seed !== SEED) { memoPerm.seed = SEED; memoPerm.length = 0; const r = stream(1, 2, 3, 75), rest = PALETTES.map((_, n) => n).slice(1); memoPerm.push(0); while (rest.length) memoPerm.push(rest.splice(Math.floor(r() * rest.length), 1)[0]); const all = memoPerm.map(n => PALETTES[n]), first = [...all, PALETTES.blank].find(p => p.name === OPT.main) || all[0]; memoPerm.pool = [first, ...all.filter(p => p !== first)].slice(0, Math.max(1, OPT.variety)); }
+    const l = memoPerm.pool, n = l.length, step = s => s.find(v => v % n) || 0; return l[mod(a + step([5, 3, 2, 1]) * b + step([11, 7, 5, 3, 2, 1]) * c, n)]; // steps that never land on the same palette next door
   }
   // ---------- regions ----------
   const RS = 6;
@@ -61,7 +65,7 @@ const World = (() => {
   function zone(i, j, k) { if (course) return course.zone; const q = key(i, j, k); let v = memoLook.get(q); if (!v) memoLook.set(q, v = look(i, j, k)); return v; }
   function look(i, j, k) {
     const g = genome(i, j, k), home = g.name === 'Home', [a, b, c] = home ? [0, 0, 0] : area(i, j, k), q = key(a, b, c); let v = g.looks.get(q); if (v) return v;
-    const p = paletteAt(a, b, c); v = { ...g, id: g.id + '/' + a + ',' + b + ',' + c, pal: p.name, mat: palette(p, g.pats, home ? 0.99 : hash(a, b, c, 76)), sky: p.sky, weather: p.lamp, haze: 1, clear: p.clear * (g.every > 1 ? 0.88 : 1), title: home ? 'Home' : p.name + ' ' + g.name };
+    const p = paletteAt(a, b, c); v = { ...g, id: g.id + '/' + a + ',' + b + ',' + c, pal: p.name, mat: palette(p, g.pats, home || OPT.variety < 2 ? 0.99 : hash(a, b, c, 76)), sky: p.sky, weather: p.lamp, haze: 1, clear: p.clear * (g.every > 1 ? 0.88 : 1), title: home ? 'Home' : p.name + ' ' + g.name };
     g.looks.set(q, v); return v;
   }
   function genome(i, j, k) {
@@ -94,7 +98,7 @@ const World = (() => {
     else if (!i && !j && !k) d = { x: 0, z: 0, y: 0, hx: 26, hz: 26 };
     else if (shaft(i, j, k)) d = null;
     else if (!isHome(i, j, k) && mega.near(i, j, k)) d = null; // a landmark stands here
-    else if (isHome(i, j, k) || (mod(k, g.every) === 0 && h(1) < g.density)) d = { x: i * C + (h(2) * 9 | 0) - 4, z: j * C + (h(3) * 9 | 0) - 4, y: k * L + (h(4) * 11 | 0) - 5, hx: size(5), hz: size(6) };
+    else if (isHome(i, j, k) || (mod(k, g.every) === 0 && h(1) < g.density * OPT.islands)) d = { x: i * C + (h(2) * 9 | 0) - 4, z: j * C + (h(3) * 9 | 0) - 4, y: k * L + (h(4) * 11 | 0) - 5, hx: size(5), hz: size(6) };
     else d = null;
     memoDeck.set(q, d); return d;
   }
@@ -134,7 +138,7 @@ const World = (() => {
   let lint = null; // the lab sets this to collect complaints
   function maker(c, g) {
     const grow = (x, y, z, a, b, d) => { c.lo[0] = Math.min(c.lo[0], x - a); c.lo[1] = Math.min(c.lo[1], y - b); c.lo[2] = Math.min(c.lo[2], z - d); c.hi[0] = Math.max(c.hi[0], x + a); c.hi[1] = Math.max(c.hi[1], y + b); c.hi[2] = Math.max(c.hi[2], z + d); };
-    const mat = m => Array.isArray(m) ? m : typeof m === 'number' ? [m, 0] : g.mat[m] || (lint && lint.push('unknown material ' + m), g.mat.body);
+    const mat = m => Array.isArray(m) ? m : typeof m === 'number' ? [OPT.main === 'Blank' && OPT.variety < 2 && !course ? 0xe3e9f1 : m, 0] : g.mat[m] || (lint && lint.push('unknown material ' + m), g.mat.body);
     // World-space block between two corners
     function block(x0, y0, z0, x1, y1, z1, m, o = {}) {
       const [col, pat, col2] = mat(m), h = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], b = { id: nextId++, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, h, A: AXES, col, col2, pat, kind: o.kind || (o.thin ? 'tree' : ''), pow: o.pow, dir: o.dir, r: Math.hypot(h[0], h[1], h[2]) };
@@ -163,6 +167,7 @@ const World = (() => {
           if (lint && (a0 < vol.a[0] - e || a1 > vol.a[1] + e || b0 < vol.b[0] - e || b1 > vol.b[1] + e || h0 < vol.h[0] - e || h1 > vol.h[1] + e)) lint.push('outside volume');
           a0 = Math.max(a0, vol.a[0]); a1 = Math.min(a1, vol.a[1]); b0 = Math.max(b0, vol.b[0]); b1 = Math.min(b1, vol.b[1]); h0 = Math.max(h0, vol.h[0]); h1 = Math.min(h1, vol.h[1]);
           if (a1 - a0 < 0.05 || b1 - b0 < 0.05 || h1 - h0 < 0.05) return;
+          if (o.deco && !o.sign && !course && nd * 0.618 % 1 >= OPT.deco) { nd++; return; }
           if (!o.deco || o.force) for (const q of keep) if (a1 > q[0] + e && a0 < q[3] - e && b1 > q[1] + e && b0 < q[4] - e && h1 > q[2] + e && h0 < q[5] - e) { lint && lint.push('blocks a lane'); return; }
           if (o.deco ? nd++ >= CAP : nb++ >= CAP) { lint && lint.push(o.deco ? 'too much decoration' : 'too many blocks'); return; }
           const x0 = wx(a0, b0), x1 = wx(a1, b1), z0 = wz(a0, b0), z1 = wz(a1, b1);
@@ -190,7 +195,7 @@ const World = (() => {
           a0 = Math.max(a0, vol.a[0]); a1 = Math.min(a1, vol.a[1]); b0 = Math.max(b0, vol.b[0]); b1 = Math.min(b1, vol.b[1]); h1 = Math.min(h1, vol.h[1]); h0 = Math.max(h0, vol.h[0]); if (a1 <= a0 || b1 <= b0 || h1 <= h0) return;
           const x0 = wx(a0, b0), x1 = wx(a1, b1), z0 = wz(a0, b0), z1 = wz(a1, b1), d = dirOut([v[0], v[1]]);
           c.vols.push({ id: nextId++, type: 'wind', lo: [Math.min(x0, x1), f.oy + h0, Math.min(z0, z1)], hi: [Math.max(x0, x1), f.oy + h1, Math.max(z0, z1)], v: [d[0], v[2], d[1]] });
-          const n = Math.min(26, 6 + (a1 - a0) * (b1 - b0) * (h1 - h0) / 260 | 0), L2 = Math.hypot(...v) || 1; for (let m = 0; m < n; m++) { const p = [s.num(a0, a1 - 0.4), s.num(b0, b1 - 0.4), s.num(h0, h1 - 0.4)], q = v.map(x => 0.25 + Math.abs(x) / L2 * 2.4); s.deco(p[0], p[1], p[2], Math.min(a1, p[0] + q[0]), Math.min(b1, p[1] + q[1]), Math.min(h1, p[2] + q[2]), 'white'); }
+          const n = Math.min(26, 6 + (a1 - a0) * (b1 - b0) * (h1 - h0) / 260 | 0), L2 = Math.hypot(...v) || 1; for (let m = 0; m < n; m++) { const p = [s.num(a0, a1 - 0.4), s.num(b0, b1 - 0.4), s.num(h0, h1 - 0.4)], q = v.map(x => 0.25 + Math.abs(x) / L2 * 2.4); s.box(p[0], p[1], p[2], Math.min(a1, p[0] + q[0]), Math.min(b1, p[1] + q[1]), Math.min(h1, p[2] + q[2]), 'wind', { deco: true, sign: true }); }
         },
         // A small tree or plant-like clump standing on h
         tree(a, b, h, k = 1) { const t = s.int(3, 6) * k, w = s.int(3, 6) * k; s.box(a - 0.5 * k, b - 0.5 * k, h, a + 0.5 * k, b + 0.5 * k, h + t, 'wood', { thin: true }); s.box(a - w / 2, b - w / 2, h + t, a + w / 2, b + w / 2, h + t + 2 * k, 'leaf', { thin: true }); s.box(a - w / 4, b - w / 4, h + t + 2 * k, a + w / 4, b + w / 4, h + t + 3 * k, 'leaf', { thin: true }); }
@@ -250,7 +255,7 @@ const World = (() => {
     if (!D) { if (!landmark()) floats(); } else if (D.spire) spire(); else island();
     if (D) routes();
     hoops();
-    const mr = stream(i, j, k, 400); if (c.boxes.length) for (const e of g.casts.mutator) { const solid = c.boxes.slice(); let n = 0; run(e, { ...tools(mr), g, c, boxes: solid, mat: g.mat, deco: (x0, y0, z0, x1, y1, z1, m = 'leaf') => { if (n++ < 220 && x1 > x0 && y1 > y0 && z1 > z0) K.block(x0, y0, z0, x1, y1, z1, m, { deco: true }); } }); }
+    const mr = stream(i, j, k, 400); if (c.boxes.length) for (const e of g.casts.mutator) { const solid = c.boxes.slice(); let n = 0; run(e, { ...tools(mr), g, c, boxes: solid, mat: g.mat, deco: (x0, y0, z0, x1, y1, z1, m = 'leaf') => { if (n++ < 220 && n * 0.618 % 1 < OPT.deco && x1 > x0 && y1 > y0 && z1 > z0) K.block(x0, y0, z0, x1, y1, z1, m, { deco: true }); } }); }
     index(c); return c;
 
     // Hoops: strings of them that hand you from one to the next, spirals up the shafts, and the finishing touches on every hoop a stage put up
@@ -266,7 +271,7 @@ const World = (() => {
         const y0 = D0 ? D0.y + 3 : k * L - 22, y1 = k * L + (tall ? 58 : 20);
         const ok = (p, m) => Math.abs(p[0] - i * C) < 62 && Math.abs(p[2] - j * C) < 62 && p[1] > y0 && p[1] < y1 && !hit(p[0], p[1], p[2], m) && !lanes.some(q => p[0] > q[0] && p[0] < q[3] && p[1] > q[1] && p[1] < q[4] && p[2] > q[2] && p[2] < q[5])
           && !(D && D.spire && Math.abs(p[0] - D.x) < 54 && Math.abs(p[2] - D.z) < 54) && !(!D && under && Math.abs(p[0] - i * C) > 13 && Math.abs(p[2] - j * C) > 13 && p[1] < under.y + 110); // corners over an island belong to its tall stages
-        for (let q = D ? 1 : 2; q--;) if (t.chance(g.hoops)) {
+        for (let q = D ? 1 : 2; q--;) if (t.chance(g.hoops * OPT.hoops)) {
           let best = []; for (let n = 0; n < 9 && best.length < 5; n++) {
             const ground = D0 && n < 5, s = t.pick([1, -1]), ax = t.int(0, 1); let yaw = ground ? (ax ? 0 : Math.PI / 2) + (s < 0 ? Math.PI : 0) : t.num(0, 6.28), pitch = ground ? 0.12 : t.pick([-0.7, -0.35, 0, 0.3, 0.6, 1.1]);
             let p = ground ? [D0.x + (ax ? t.num(-9, 9) : s * t.num(-12, 14)), D0.y + 3.5, D0.z + (ax ? s * t.num(-12, 14) : t.num(-9, 9))] : [i * C + t.num(-55, 55), t.num(y0, y1), j * C + t.num(-55, 55)];
@@ -277,9 +282,10 @@ const World = (() => {
           if (best.length < 3) continue; const N = best.length, up = t.int(0, 2); string(best, n => n === N - 1 ? 3 : n >= N - 2 || (n + up) % 3 === 2 ? 2 : 1, 90, 3.9);
         }
         // A hoop hanging over a launch ramp, right where the throw takes you
-        for (const b of c.boxes.filter(b => b.kind === 'launch' && b.step && b.step.wide === 10)) { if (!t.chance(tall ? 0.6 : 0.25)) continue; const s = b.step, d = s.y1 > s.y0 ? 1 : -1, u = (d > 0 ? s.u1 : s.u0) + d * 6, p = [s.ax ? s.w : u, Math.max(s.y0, s.y1) + 17, s.ax ? u : s.w]; if (hit(...p, 5)) continue; const o = Math.hypot(0.3, 1); c.vols.push({ id: nextId++, type: 'hoop', x: p[0], y: p[1], z: p[2], d: [s.ax ? 0 : 0.3 * d / o, 1 / o, s.ax ? 0.3 * d / o : 0], rad: 4.6, tier: tall ? 2 : 1 }); }
+        for (const b of c.boxes.filter(b => b.kind === 'launch' && b.step && b.step.wide === 10)) { if (!t.chance((tall ? 0.6 : 0.25) * OPT.hoops)) continue; const s = b.step, d = s.y1 > s.y0 ? 1 : -1, u = (d > 0 ? s.u1 : s.u0) + d * 6, p = [s.ax ? s.w : u, Math.max(s.y0, s.y1) + 17, s.ax ? u : s.w]; if (hit(...p, 5)) continue; const o = Math.hypot(0.3, 1); c.vols.push({ id: nextId++, type: 'hoop', x: p[0], y: p[1], z: p[2], d: [s.ax ? 0 : 0.3 * d / o, 1 / o, s.ax ? 0.3 * d / o : 0], rad: 4.6, tier: tall ? 2 : 1 }); }
       }
       // Strength and looks. One ring = a push, two = strong, three = mega
+      if (OPT.hoops < 1) c.vols = c.vols.filter((v, n) => v.type !== 'hoop' || v.str || hash(i * 31 + n, j, k, 821) < OPT.hoops);
       for (const v of c.vols) if (v.type === 'hoop') {
         const p = [v.x, v.y, v.z]; if (!v.tier) { const m = Math.min(free(p, v.d, 48), free(p, v.d.map(x => -x), 48)); v.tier = m < 15 ? 1 : m < 33 ? t.pick([1, 2]) : t.pick([1, 2, 2, 3]); }
         if (!whole) { c.bare = true; continue; } // rings are only for looks
@@ -287,7 +293,7 @@ const World = (() => {
       }
       // One long spiral through the whole height of a shaft. Each cell hangs up its own stretch
       function spiral() {
-        const I = Math.floor(i / 2), J = Math.floor(j / 2), o = hash(I, J, 0, 93) * 10, cc = Math.floor((k + o) / 10), q = tools(stream(I, J, cc, 94)); if (q.chance(0.15)) return;
+        const I = Math.floor(i / 2), J = Math.floor(j / 2), o = hash(I, J, 0, 93) * 10, cc = Math.floor((k + o) / 10), q = tools(stream(I, J, cc, 94)); if (q.chance(0.15) || hash(I, J, cc, 95) >= OPT.hoops) return;
         const k0 = Math.ceil(cc * 10 - o), lo = k0 * L + 4, X = (I * 2 + 0.5) * C, Z = (J * 2 + 0.5) * C, turn = q.pick([1, -1]), a0 = q.num(0, 6.28), R0 = q.num(36, 74), R1 = q.num(0, 26), rise = q.num(8, 16), wob = q.num(0.15, 0.5), len = q.num(25, 30), N = Math.floor(9.2 * L / rise), P = [];
         let a = a0; for (let n = 0; n < N; n++) { const R = R0 + R1 * Math.sin(n * wob); P.push([X + Math.cos(a) * R, lo + n * rise, Z + Math.sin(a) * R]); a += turn * len / R; }
         P.forEach((p, n) => { if (idx(p[0]) !== i || idx(p[2]) !== j || lev(p[1]) !== k || hit(...p, 4.5)) return; c.vols.push({ id: nextId++, type: 'hoop', x: p[0], y: p[1], z: p[2], d: unit(P[Math.max(0, n - 1)], P[Math.min(N - 1, n + 1)]), rad: 4.6, tier: n === N - 1 || !n ? 3 : n % 4 === 2 ? 2 : 1, cap: 62, str: `s${I},${J},${cc}`, next: P[n + 1], prev: P[n - 1] }); });
@@ -304,7 +310,7 @@ const World = (() => {
       return true;
     }
     function floats() {
-      const r = stream(i, j, k, 200), many = shaft(i, j, k) ? 0.03 : g.floats; if (deck(i, j, k - 1) && !deck(i, j, k - 1).spire) return; // that air belongs to the island below
+      const r = stream(i, j, k, 200), many = shaft(i, j, k) ? 0.03 : g.floats * OPT.stages; if (deck(i, j, k - 1) && !deck(i, j, k - 1).spire) return; // that air belongs to the island below
       for (let n = 0; n < 4; n++) if (r() < many) { const sx = n & 1 ? 1 : -1, sz = n & 2 ? 1 : -1, s = K.stage({ ox: i * C + sx * EDGE, oy: k * L + Math.floor(r() * 13) - 6, oz: j * C + sz * EDGE, sx, sz, swap: r() < 0.5 }, { a: VOLQ, b: VOLQ, h: [-14, 24] }, stream(i, j, k, 210 + n)); const from = c.boxes.length; run(choose('float', r), s);
         // A few loose blocks drifting round it: handholds, and no two alike
         const t = tools(stream(i, j, k, 220 + n)), f = [i * C + sx * EDGE, s.vol, j * C + sz * EDGE], y0 = k * L; for (let m = t.int(1, 5); m--;) { const w = t.int(4, 14) / 2, d = t.int(4, 14) / 2, h = t.int(1, 6) / 2, X = f[0] + sx * t.num(3, 43), Z = f[2] + sz * t.num(3, 43), Y = y0 + t.num(-12, 20); if (c.boxes.some((q, o) => o >= from && Math.abs(q.x - X) < q.r + w && Math.abs(q.z - Z) < q.r + d && Math.abs(q.y - Y) < q.r + 3)) continue; K.block(X - w / 2, Y - h, Z - d / 2, X + w / 2, Y, Z + d / 2, t.pick(['top', 'alt', 'body', 'stone', 'accent'])); } }
@@ -329,7 +335,7 @@ const World = (() => {
       const open = sides.filter(o => o.use === '' || o.use === 'flat').sort((p, o) => (o.opp === 'in') * 4 + (o.use === '') - (p.opp === 'in') * 4 - (p.use === ''));
       open.slice(0, open[0] && open[0].opp === 'in' ? g.ramps : Math.min(1, g.ramps)).forEach(o => { const E = edge(D, o.ax, o.s); K.launch(o.ax, E.u, o.s, y, E.w + 6, 10, reach(o.ax, o.s)); });
       // Corner stages
-      const n = home ? 4 : T.int(g.quads[0], g.quads[1]), first = T.int(0, 3), order = [[1, 1], [-1, -1], [1, -1], [-1, 1]];
+      const n = Math.min(4, Math.round((home ? 4 : T.int(g.quads[0], g.quads[1])) * OPT.stages)), first = T.int(0, 3), order = [[1, 1], [-1, -1], [1, -1], [-1, 1]];
       for (let m = 0; m < n; m++) { const [sx, sz] = order[(first + m) % 4], S = K.stage({ ox: x + sx * EDGE, oy: y, oz: z + sz * EDGE, sx, sz, swap: T.chance(0.5) }, { a: VOLQ, b: VOLQ, h: [-14, head] }, stream(i, j, k, 600 + m), { edgeA: hx - EDGE, edgeB: hz - EDGE }); if (S) run(choose('quad', T.r), S); }
     }
     function routes() {
@@ -431,5 +437,5 @@ const World = (() => {
   // First surface under a point: {h, x, y, z (normal), box} or null
   function below(x, y, z, max) { const r = ray(x, y, z, 0, -1, 0, max); return r && { h: y - r.t, x: r.x, y: r.y, z: r.z, box: r.box }; }
   const vols = (x, y, z) => { const l = around(x, y, z); if (nearVols && !solo) return nearVols; const o = []; for (const c of l) for (const v of c.vols) o.push(v); nearVols = solo ? null : o; return o; };
-  return { load, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, reseed, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
+  return { load, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
 })();

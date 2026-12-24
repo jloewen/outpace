@@ -9,8 +9,9 @@
   let playing = false, sens = 1;
 
   // ---------- settings ----------
-  const STORE = 'driftline3', CAM = { sens: 1, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100 }; // sliders that aren't movement
-  const S = { ...CAM, fx: true, snd: true, tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
+  const STORE = 'driftline3', CAM = { sens: 1, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100,
+    variety: 24, pats: 100, area: 10, islands: 100, stages: 100, hoopN: 100, deco: 100 }; // sliders that aren't movement
+  const S = { ...CAM, fx: true, snd: true, aim: true, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
   try {
     const now = localStorage.getItem(STORE), old = JSON.parse(localStorage.getItem('driftline2') || 'null');
     if (now) Object.assign(S, JSON.parse(now));
@@ -25,21 +26,23 @@
   { const b = freshBinds(), o = S.binds || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => typeof o[a][i] === 'string' ? o[a][i] : ''); for (const a in b) if (!Array.isArray(o[a])) b[a] = b[a].map(c => Object.keys(o).some(k => k in b && Array.isArray(o[k]) && o[k].includes(c)) ? '' : c); S.binds = b; }
   // Settings, page by page: key, name, least, most, step. fx and snd are switches
   const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['fx', 'Tilt, zoom and speed effects']]],
-    ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 1.6, 0.1]]],
-    ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5]]], ['Movement'],
+    ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 1.6, 0.1], ['aim', 'Show where hoops send you']]],
+    ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5]]], ['Sandbox'],
+    ['colours', 'Colours', [['variety', 'Different colour schemes', 1, 24, 1], ['area', 'Size of each colour area', 4, 20, 1], ['pats', 'Surface patterns %', 0, 100, 5], ['deco', 'Decoration %', 0, 100, 10]]],
+    ['layout', 'Layout', [['islands', 'Islands %', 40, 140, 10], ['stages', 'Buildings and obstacles %', 0, 150, 10], ['hoopN', 'Hoops %', 0, 200, 10]]], ['Movement'],
     ['running', 'Running and air', [['run', 'Run speed', 4, 30, 0.5], ['airTurn', 'Air steering', 0.5, 8, 0.1], ['gravDown', 'Fall gravity', 16, 60, 1], ['fall', 'Top fall speed', 25, 100, 1], ['dropPush', 'Fast fall push', 0, 50, 1], ['dropPull', 'Fast fall pull', 0, 160, 5], ['dropMax', 'Fast fall top speed', 30, 120, 1]]],
     ['jumping', 'Jumping', [['jump', 'Jump power', 5, 30, 0.5], ['jumps', 'Air jumps', 0, 10, 1], ['jumpRegen', 'Air jump recharge', 0.4, 6, 0.1]]],
     ['dashing', 'Dashing', [['dash', 'Dash speed', 8, 70, 0.5], ['dashes', 'Dash charges', 1, 10, 1], ['dashRegen', 'Dash recharge', 0.4, 5, 0.1], ['boost', 'Perfect boost', 0, 60, 0.5], ['winEnd', 'Timing window end', 0.6, 1, 0.02]]],
     ['ramps', 'Slides and ramps', [['slideFric', 'Slide friction', 0, 8, 0.2], ['slideTurn', 'Slide steering', 0.5, 6, 0.1], ['launch', 'Ramp launch power', 10, 70, 1], ['launchGain', 'Ramp speed bonus', 0, 2, 0.05], ['hoop', 'Hoop strength', 0.2, 2, 0.05]]],
     ['walls', 'Walls and ledges', [['wallTime', 'Wall run time', 0.5, 6, 0.1], ['ledgeKick', 'Ledge slide boost', 0, 14, 0.5], ['crash', 'Crash speed', 12, 80, 1]]],
     ['combo', 'Combo', [['combo', 'Combo speed bonus', 0, 2, 0.1], ['comboTime', 'Combo time', 2, 12, 0.5]]]];
-  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true };  if (!S.best || typeof S.best !== 'object') S.best = {}; let run = null; // run = the level attempt in progress, or null in the sandbox
+  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true };  if (!S.best || typeof S.best !== 'object') S.best = {}; let run = null; // run = the level attempt in progress, or null in the sandbox
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
   const val = k => k in CAM ? S[k] : TUNE[k];
   function apply() {
     Object.assign(TUNE, DEF); for (const [k, , a, b] of SLIDERS) { const v = S.tune && S.tune[k]; if (!(k in CAM) && Number.isFinite(v)) TUNE[k] = Math.min(b, Math.max(a, v)); }
     for (const k in CAM) if (!Number.isFinite(S[k])) S[k] = CAM[k];
-    sens = S.sens; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx; $('fx').checked = S.fx; $('snd').checked = S.snd;
+    sens = S.sens; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; $('aim').checked = View.C.aim; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } $('fx').checked = S.fx; $('snd').checked = S.snd;
     for (const [k, , a, b] of SLIDERS) { const el = $('t-' + k); el.value = val(k); el.style.setProperty('--f', (val(k) - a) / (b - a) * 100 + '%'); $('o-' + k).textContent = +(+val(k)).toFixed(2); el.parentNode.lastChild.classList.toggle('same', Math.abs(val(k) - (k in CAM ? CAM[k] : DEF[k])) < 1e-6); } if (window.game) Sound.levels();
   }
   // Charge meters: one shape per charge, filling as it recharges
@@ -50,14 +53,34 @@
   }
   $('subs').innerHTML = SHEETS.map(s => s.length < 2 ? `<b>${s[0]}</b>` : `<button data-sheet="${s[0]}">${s[1]}</button>`).join('');
   $('tune').innerHTML = SHEETS.filter(s => s[2]).map(([id, name, rows]) => `<div class="sheet" data-of="${id}"><h3>${name}</h3>${rows.map(([k, n, a, b, s]) => a === undefined ? `<div class="set"><label for="${k}">${n}</label><input type="checkbox" id="${k}"></div>` : `<div class="set"><label for="t-${k}">${n}</label><input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}"><output id="o-${k}"></output><button class="rs" data-r="${k}" aria-label="Reset ${n}">Reset</button></div>`).join('')}<div class="row"><button data-sheetreset="${id}">Reset this page</button><button data-allreset>Reset all settings</button></div></div>`).join('');
+  // ---------- sandbox: one colour scheme or many, busy or bare ----------
+  // Name, note, then what each one sets. Everything can still be tuned below
+  const LOOKS = [['Blank', 'White and light grey. Only ramps, boosts, pads and hoops have colour', { main: 'Blank', variety: 1, pats: 20, deco: 20 }], ['One scheme', 'The same colours everywhere', { variety: 1, pats: 60, deco: 60 }], ['A few', 'Four schemes, calmer surfaces', { variety: 4, pats: 70, deco: 70 }], ['Everything', 'Every scheme, full detail', { variety: 24, pats: 100, deco: 100 }]];
+  let sandT = 0;
+  $('tune').querySelector('[data-of=colours] h3').insertAdjacentHTML('afterend', '<div class="looks" id="looks"></div><h4>Home colours</h4><div class="pals" id="pals"></div>');
+  $('tune').querySelector('[data-of=layout] h3').insertAdjacentHTML('afterend', '<p class="note">100 is the usual amount. Changing islands or buildings takes you back to the start.</p>');
+  function drawLooks() {
+    const hexed = c => '#' + c.toString(16).padStart(6, '0');
+    $('looks').innerHTML = LOOKS.map(([n, d, o], q) => `<button data-look="${q}" aria-pressed="${Object.keys(o).every(k => S[k] === o[k])}"><b>${n}</b><span>${d}</span></button>`).join('');
+    $('pals').innerHTML = [PALETTES.blank, ...PALETTES].map(p => `<button data-pal="${p.name}" aria-pressed="${S.main === p.name}"><i>${['top', 'body', 'leaf', 'accent'].map(k => `<u style="background:${hexed(p.c[k])}"></u>`).join('')}</i>${p.name}</button>`).join('');
+  }
+  $('looks').onclick = e => { const b = e.target.closest('[data-look]'); if (!b) return; e.stopPropagation(); const o = LOOKS[+b.dataset.look][2]; if (!o.main && S.main === 'Blank') S.main = 'Miami'; Object.assign(S, o); apply(); save(); $('looks').querySelector(`[data-look="${b.dataset.look}"]`).focus(); };
+  $('pals').onclick = e => { const b = e.target.closest('[data-pal]'); if (!b) return; e.stopPropagation(); S.main = b.dataset.pal; apply(); save(); $('pals').querySelector(`[data-pal="${S.main}"]`).focus(); };
+  const plan = () => ({ main: S.main, variety: Math.round(S.variety), area: Math.round(S.area), islands: S.islands / 100, stages: S.stages / 100, hoops: S.hoopN / 100, deco: S.deco / 100 });
+  // Rebuild the sandbox if a setting changed it. Colours change around you; a new layout starts you from home
+  function resand() {
+    clearTimeout(sandT); const { islands, stages } = World.opt; if (!World.setup(plan())) return; const moved = islands !== World.opt.islands || stages !== World.opt.stages;
+    if (run) { if (moved) S.at = null; return; } View.reload(); if (moved) { respawn(); S.at = null; save(); } zoneNow = ''; View.region(World.visit(player.p.x, player.p.y, player.p.z), true); View.fill(player);
+  }
   const page = n => { for (const e of document.querySelectorAll('[data-for]')) e.hidden = e.dataset.for !== n; for (const e of document.querySelectorAll('[data-page]')) e.dataset.page === n ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); $('pages').scrollTop = 0; };
   const sheet = n => { for (const e of document.querySelectorAll('[data-of]')) e.hidden = e.dataset.of !== n; for (const e of document.querySelectorAll('[data-sheet]')) e.setAttribute('aria-current', e.dataset.sheet === n); };
   $('rail').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) page(b.dataset.page); }); $('subs').onclick = e => { const b = e.target.closest('[data-sheet]'); if (b) sheet(b.dataset.sheet); }; sheet('camera');
   const unset = k => { if (k in SWITCH) S[k] = SWITCH[k]; else if (k in CAM) S[k] = CAM[k]; else delete S.tune[k]; };
-  $('tune').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r) unset(b.dataset.r); else for (const s of SHEETS) if (s[2] && (!b.dataset.sheetreset || s[0] === b.dataset.sheetreset)) for (const [k] of s[2]) unset(k); apply(); save(); };  if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) S.fx = false;
+  $('tune').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r) unset(b.dataset.r); else for (const s of SHEETS) if (s[2] && (!b.dataset.sheetreset || s[0] === b.dataset.sheetreset) && (s[0] !== 'colours' || (S.main = 'Miami'))) for (const [k] of s[2]) unset(k); apply(); save(); };  if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) S.fx = false;
   function localStorageHas() { try { return !!localStorage.getItem(STORE); } catch { return false; } }
   $('tune').oninput = e => { if (e.target.type !== 'range') return; const k = e.target.id.slice(2), v = +e.target.value; if (k in CAM) S[k] = v; else S.tune[k] = v; apply(); save(); };
   $('fx').onchange = e => { S.fx = e.target.checked; apply(); save(); };
+  $('aim').onchange = e => { S.aim = e.target.checked; apply(); save(); };
   $('snd').onchange = e => { S.snd = e.target.checked; apply(); save(); };
   apply();
 
@@ -95,11 +118,11 @@
   // If the browser refuses (it does for a second after Esc), the mouse still steers and the next click tries again
   function lock() { try { const r = canvas.requestPointerLock(); r?.catch?.(() => {}); } catch {} }
   function start() {
-    playing = true; body.classList.add('playing'); document.activeElement?.blur?.(); clear(); Sound.wake();
+    resand(); playing = true; body.classList.add('playing'); document.activeElement?.blur?.(); clear(); Sound.wake();
     lock();
   }
   function stop() { playing = false; body.classList.remove('playing'); clear(); Sound.loop(false, 0); if (!run) S.at = { ...player.safe }; save(); if (document.pointerLockElement) document.exitPointerLock(); }
-  $('go').onclick = start; $('restart').onclick = () => { run ? again() : respawn(); start(); };
+  drawLooks(); $('go').onclick = start; $('restart').onclick = () => { run ? again() : respawn(); start(); };
   $('fresh').onclick = () => { S.seed = 1 + Math.floor(Math.random() * 1e6); S.found = []; World.reseed(S.seed); View.reload(); respawn(); zoneNow = ''; save(); start(); };
   // Every key, mouse button and wheel notch arrives here as one code, e.g. KeyW, Mouse0, WheelUp
   const on = a => S.binds[a].some(c => c && keys.has(c)), bound = c => ACTIONS.find(([a]) => S.binds[a].includes(c))?.[0];
@@ -277,6 +300,7 @@
     if (Math.abs(raw - even) < even * 0.35 && Math.abs(owed) < 0.02) { const pay = Math.max(-0.05, Math.min(0.05, owed / even)) * even; dt = even + pay; } owed += raw - dt; if (Math.abs(owed) > 0.05) owed = 0;
     tick(dt); requestAnimationFrame(loop);
   }
+  if (World.setup(plan())) View.reload();
   if (S.seed !== 7) { World.reseed(S.seed); View.reload(); }
   S.mode = level(S.mode) ? S.mode : ''; { const m = S.mode; if (S.at) player.safe = { ...S.at }; if (m) enter(m); else { S.mode = ''; drawLevels(); } }
   if (!run && S.at && [S.at.x, S.at.y, S.at.z].every(Number.isFinite)) { player.reset(S.at); player.safe = { ...S.at }; prev = { ...player.p }; } // pick up where you left off

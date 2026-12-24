@@ -9,7 +9,7 @@ const View = (() => {
   const pos = V3(0, 0, 0);   // smooth player position; the figure itself may update less often
 
   // C.far = current view distance, C.limit = the most it may grow to, C.fps = how often the figure changes pose, C.pix = screen pixels per art pixel
-  const C = { yaw: 0, pitch: 0.2, idle: 9, dist: 6.4, room: 6.4, fov: 72, roll: 0, kick: 0, dip: 0, f: V3(0, 3, 20), fx: true, far: 500, limit: 900, fps: 12, pix: 3, wow: 1 };
+  const C = { yaw: 0, pitch: 0.2, idle: 9, dist: 6.4, room: 6.4, fov: 72, roll: 0, kick: 0, dip: 0, f: V3(0, 3, 20), fx: true, far: 500, limit: 900, fps: 12, pix: 3, wow: 1, aim: true, pats: 1 };
 
   // ---------- rush: how fast it should FEEL. Calm below ~18 m/s, colour building to ~66, then full rainbow by 90 ----------
   const RAINBOW = 'vec3 rain(float t){return clamp(abs(mod(t*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}\n';
@@ -73,14 +73,14 @@ const View = (() => {
   scene.add(sun, sun.target);
   // The sky slowly changes with height, so you can feel how far you've climbed or dropped. [above, horizon, below]
   const SKIES = [[0x4a9fe8, 0xdcf1f6, 0x9cc9ea], [0x5f86e4, 0xffe3cf, 0xf2b3a6], [0x4a5cc0, 0xd2c3f4, 0x8f88d6], [0x2fa3b8, 0xdaf6e6, 0x83cdc6], [0x4478d6, 0xfff1c9, 0xf1cd90]].map(a => a.map(c => new THREE.Color(c)));
-  const U = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uFar: { value: 480 }, uCam: { value: cam.position } };
+  const U = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uFar: { value: 480 }, uCam: { value: cam.position }, uPat: { value: 1 } };
   const SKYGL = 'uniform vec3 uA,uB,uG;uniform float uFar;vec3 skyCol(float h){return h>0.?mix(uB,uA,pow(min(1.,h),.65)):mix(uB,uG,pow(min(1.,-h),.6));}\n';
   // [sun colour, sun strength, sky-light strength] for each kind of weather
-  const LAMPS = { day: [0xfff0d6, 0.52, 0.66], dawn: [0xffd9c2, 0.55, 0.62], dusk: [0xffa98a, 0.5, 0.56], mist: [0xffffff, 0.28, 0.8], storm: [0xcfe0ff, 0.36, 0.58], odd: [0xfff4e6, 0.48, 0.66], gold: [0xffc877, 0.66, 0.58], night: [0xa9bcff, 0.36, 0.54], neon: [0xe4dcff, 0.44, 0.74] }; let lamp = LAMPS.day; const lampC = new THREE.Color(0xfff0d6);
+  const LAMPS = { day: [0xfff0d6, 0.52, 0.66], dawn: [0xffd9c2, 0.55, 0.62], dusk: [0xffa98a, 0.5, 0.56], mist: [0xffffff, 0.28, 0.8], storm: [0xcfe0ff, 0.36, 0.58], odd: [0xfff4e6, 0.48, 0.66], gold: [0xffc877, 0.66, 0.58], night: [0xa9bcff, 0.36, 0.54], neon: [0xe4dcff, 0.44, 0.74], plain: [0xffffff, 0.3, 0.98, 0xd3d8e2] }, under = new THREE.Color(0xa9a3c4); let lamp = LAMPS.day; const lampC = new THREE.Color(0xfff0d6);
   const tint = [new THREE.Color(), new THREE.Color(), new THREE.Color()]; let clear = 1, tintK = 0, tintTo = 0, tintNew = true;
   // Each region leans the sky toward its own colours
-  function region(z, now) { if (now) { tintNew = true; ceiling = 1e9; } C.sky = z.sky; tintTo = z.haze; clear = z.clear || 1; lamp = LAMPS[z.weather] || LAMPS.day; lampC.set(lamp[0]); }
-  function skyDrift(dt) { if (!C.sky) return; const k = tintNew ? 1 : 1 - Math.exp(-1.3 * dt); tintNew = false; tint.forEach((t, n) => t.lerp(tmpC.set(C.sky[n]), k)); tintK += (tintTo - tintK) * k; sun.color.lerp(lampC, k); sun.intensity += (lamp[1] - sun.intensity) * k; hemi.intensity += (lamp[2] - hemi.intensity) * k; [U.uA, U.uB, U.uG].forEach((u, n) => u.value.lerp(tint[n], tintK)); }
+  function region(z, now) { if (now) { tintNew = true; ceiling = 1e9; } C.sky = z.sky; tintTo = z.haze; clear = z.clear || 1; lamp = LAMPS[z.weather] || LAMPS.day; lampC.set(lamp[0]); under.setHex(lamp[3] || 0xa9a3c4); }
+  function skyDrift(dt) { if (!C.sky) return; const k = tintNew ? 1 : 1 - Math.exp(-1.3 * dt); tintNew = false; tint.forEach((t, n) => t.lerp(tmpC.set(C.sky[n]), k)); tintK += (tintTo - tintK) * k; sun.color.lerp(lampC, k); hemi.groundColor.lerp(under, k); sun.intensity += (lamp[1] - sun.intensity) * k; hemi.intensity += (lamp[2] - hemi.intensity) * k; [U.uA, U.uB, U.uG].forEach((u, n) => u.value.lerp(tint[n], tintK)); }
   const tmpC = new THREE.Color();
   function skyAt(y) { const v = y / 320, i = Math.floor(v), f = v - i, t = f * f * (3 - 2 * f), a = SKIES[((i % 5) + 5) % 5], b = SKIES[(((i + 1) % 5) + 5) % 5]; [U.uA, U.uB, U.uG].forEach((u, k) => u.value.copy(a[k]).lerp(b[k], t)); }
   const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), new THREE.ShaderMaterial({
@@ -96,7 +96,7 @@ const View = (() => {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uCam;varying vec3 vL,vR,vF;').replace('#include <project_vertex>', '#include <project_vertex>\nvL=position;' + (voxels ? 'float tg=mod(floor(color.a*255.+.5),8.);vL-=2.*vec3(mod(tg,2.),floor(tg/4.),mod(floor(tg/2.),2.))*vec3(' + World.C + '.,' + World.L + '.,' + World.C + '.);' : '') + 'vF=normal;vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvR=(modelMatrix*wq).xyz-uCam;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vR,vF;float lit=0.;float ph(vec2 p){p=mod(p,97.);return fract(sin(dot(p,vec2(12.99,78.23)))*4375.5);}\n' + SKYGL)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPat;varying vec3 vL,vR,vF;float lit=0.;float ph(vec2 p){p=mod(p,97.);return fract(sin(dot(p,vec2(12.99,78.23)))*4375.5);}\n' + SKYGL)
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + (voxels ? `
         float pd=length(vR),pk=1.-smoothstep(25.,120.,pd),pw=1.-smoothstep(90.,330.,pd),pt=0.;int pid=int(vColor.a*255./16.);vec3 vc=mod(floor(vL-vF*.02),61.);
         bool up=abs(vF.y)>.5;vec2 pu=(up?vL.xz:vec2(vL.x*abs(vF.z)+vL.z*abs(vF.x),vL.y))+.001;float grain=(floor(ph(vc.xy+vc.z*7.3)*4.)/3.-.5)*.17*pk;
@@ -115,6 +115,7 @@ const View = (() => {
         else if(pid==13){float q=ph(floor(pu/2.));pt=(q>.9?.34:(q-.5)*.2)*pw;}
         else if(pid==14)pt=(mod(floor(pu.x),2.)*.2-.1)*pk;
         else if(pid==0)pt=grain;
+        if(pid!=8)pt*=uPat;if(pid==6)lit*=uPat;
         diffuseColor.rgb*=1.+pt;` : ''))
         .replace('#include <fog_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,diffuseColor.rgb*1.05,lit);float vd=length(vR);gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vR.y/vd),1.-pow(1.-smoothstep(uFar*.1,uFar,vd),2.1));');
     }; return m;
@@ -185,7 +186,7 @@ const View = (() => {
       if (!level) sort();
       if (helper && (!level || asked)) { // most urgent last: the ground you're about to reach, then everything you can see
         const list = level ? [] : queue.slice(-48).map(q => [q[1], q[2], q[3], true, World.close(q[1], q[2], q[3], X, Y, Z)]); if (!level) { const has = new Set(list.map(q => World.key(q[0], q[1], q[2]))); for (const [i, j, k] of World.missing(pos.x + pl.v.x * 0.8, pos.y + pl.v.y * 0.8, pos.z + pl.v.z * 0.8)) { const id = World.key(i, j, k); if (has.has(id)) { const n = list.findIndex(q => q[0] === i && q[1] === j && q[2] === k), [q] = list.splice(n, 1); q[4] = true; list.push(q); } else list.push([i, j, k, !live.has(id), true]); } }
-        asked = list.length; helper.postMessage({ seed: World.seed, gen, seen, want: list, at: [pos.x, pos.y, pos.z] }); }
+        asked = list.length; helper.postMessage({ seed: World.seed, opt: World.opt, gen, seen, want: list, at: [pos.x, pos.y, pos.z] }); }
     }
     if (level) return; if (scan === 4) World.trim(pos.x, pos.y, pos.z); take(0.8); knit(0.5); if (helps && !now) return;
     const t0 = performance.now(); World.warm(pos.x + pl.v.x * 0.8, pos.y + pl.v.y * 0.8, pos.z + pl.v.z * 0.8, t0 + budget);
@@ -205,7 +206,7 @@ const View = (() => {
       } else if (slow <= budget) { tryFar = 0; if (queue.length < 90) C.far += 60; }
       ceiling += 3; C.far = Math.max(320, Math.min(C.limit, ceiling, C.far));
     }
-    U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); post.uniforms.reach.value = U.uFar.value;
+    U.uPat.value = World.course ? 1 : C.pats; U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); post.uniforms.reach.value = U.uFar.value;
   }
 
   // ---------- clouds: stacked slabs that wrap round you, and shrink away before you could mistake them for footing ----------
@@ -449,35 +450,44 @@ const View = (() => {
     let n = 0; const L = run.c.lights, from = run.gates[run.at].route - 2, to = (run.gates[run.at + 2] || run.next).route, beatL = Math.floor(clock * 12) / 12; lq.setFromAxisAngle(LUP, beatL * 2.4);
     for (let k = 0; k < L.length && n < LN; k++) { const q = L[k]; if (q.route < from || run.got.has(k)) continue; if (q.route > to) break; const near = Math.hypot(q.x - pos.x, q.y - pos.y, q.z - pos.z); if (near > 260) continue; const s = 1 + 0.18 * Math.sin(beatL * 6 - k * 0.7) + Math.max(0, near - 60) * 0.006; M.compose(lp.set(q.x, q.y, q.z), lq, ls.set(s * 0.8, s * 1.15, s * 0.8)); lights.setMatrixAt(n, M); lights.setColorAt(n++, k & 1 ? warm : cool); }
     lights.count = n; lights.instanceMatrix.needsUpdate = true; if (lights.instanceColor) lights.instanceColor.needsUpdate = true;
-  }  // ---------- hoop arrows: chevrons that stream out of every nearby hoop along the exact path it will throw you ----------
-  const AN = 420, chev = (() => { const o = []; for (const [x, z] of [[0, 0.5], [0.5, 0], [-0.5, 0], [1, -0.5], [-1, -0.5]]) o.push(new THREE.BoxGeometry(0.54, 0.3, 0.62).translate(x, 0, z).toNonIndexed().attributes.position.array); const a = new Float32Array(o.length * o[0].length); o.forEach((p, i) => a.set(p, i * p.length)); return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(a, 3)); })();
-  const arrows = new THREE.InstancedMesh(chev, new THREE.MeshBasicMaterial({ color: 0xffffff }), AN); arrows.frustumCulled = false; scene.add(arrows); const HOT = PAL.hoops.map(c => new THREE.Color(c)), WHITE = new THREE.Color(0xffffff);
-  let near = [], nearT = 0; const signs = new Map(), aP = V3(), aD = V3(), aX = V3(), aY = V3();
+  }
+  // ---------- hoop cue: only for the hoop you are heading for. A still line of beads along the way it will send you, ending in one arrowhead.
+  // Nothing scrolls, nothing turns to face you, and the side you are on is settled once, so it never swings about as you fly in ----------
+  const AN = 72, arrows = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), AN); arrows.frustumCulled = false; scene.add(arrows); const HOT = PAL.hoops.map(c => new THREE.Color(c)), WHITE = new THREE.Color(0xffffff);
+  const heads = new THREE.InstancedMesh(join([[1.7, 0], [1.1, 0.45], [0.5, 0.9]].map(([w, z]) => cut(w, w, 0.47).translate(0, 0, z))), arrows.material, 4); heads.frustumCulled = false; scene.add(heads);
+  const cue = { h: null, sg: 1, k: 0, want: null, wsg: 1, reach: 60 }, aP = V3(), aD = V3(), aX = V3(), aY = V3(); let nearT = 0, near = [];
+  const sideOf = h => (h.x - pos.x) * h.d[0] + (h.y - pos.y - 0.9) * h.d[1] + (h.z - pos.z) * h.d[2], atSpot = p => p && near.find(h => Math.abs(h.x - p[0]) + Math.abs(h.y - p[1]) + Math.abs(h.z - p[2]) < 0.1);
+  function pickCue(pl) {
+    near = World.vols(pos.x, pos.y, pos.z).filter(h => h.type === 'hoop' && h.tier); const v = pl.v, s = Math.hypot(v.x, v.y, v.z); cue.reach = Math.min(110, 50 + s * 0.8);
+    // On a string, the next hoop along is always the one
+    const just = pl.hoopT > 0 && near.find(h => h.id === pl.hoopId), on = just && atSpot(pl.hoopSg > 0 ? just.next : just.prev); if (on) { cue.want = on; cue.wsg = pl.hoopSg; return; }
+    if (s > 8) aD.set(v.x / s, v.y / s, v.z / s); else { const c = Math.cos(C.pitch); aD.set(-Math.sin(C.yaw) * c, -Math.sin(C.pitch), -Math.cos(C.yaw) * c); }
+    let best = null, low = 1e9; for (const h of near) {
+      if (just && h.id === just.id) continue; const x = h.x - pos.x, y = h.y - pos.y - 0.9, z = h.z - pos.z, d = Math.hypot(x, y, z), kept = h === cue.want, a = (x * aD.x + y * aD.y + z * aD.z) / (d || 1); if (d > cue.reach * (kept ? 1.15 : 1) || a < (kept ? 0.25 : 0.7)) continue;
+      const w = d * (2 - a) * (kept ? 0.55 : 1); if (w < low) { low = w; best = h; }
+    }
+    if (!best) { cue.want = null; return; } const q = sideOf(best); if (best !== cue.want) cue.wsg = (Math.abs(q) > 1.5 ? q : aD.x * best.d[0] + aD.y * best.d[1] + aD.z * best.d[2]) < 0 ? -1 : 1; else if (q * cue.wsg < -6) cue.wsg = -cue.wsg; cue.want = best;
+  }
   function guide(pl, dt) {
-    if ((nearT -= dt) <= 0) { // which hoops, and which way round you'd be going through them
-      nearT = 0.12; const D = h => Math.hypot(h.x - pos.x, h.y - pos.y - 0.9, h.z - pos.z); near = World.vols(pos.x, pos.y, pos.z).filter(h => h.type === 'hoop' && h.tier).map(h => [D(h), h]).filter(a => a[0] < 190).sort((a, b) => a[0] - b[0]).slice(0, 34);
-      const done = new Set(); if (signs.size > 400) signs.clear();
-      for (const [, h] of near) { // the closest hoop of a string decides for the whole string
-        const k = h.str || h.id; if (done.has(k)) continue; done.add(k); const s = (h.x - pos.x) * h.d[0] + (h.y - pos.y - 0.9) * h.d[1] + (h.z - pos.z) * h.d[2];
-        if (pl.hoopT > 0 && (h.str ? pl.hoopStr === h.str : pl.hoopId === h.id)) signs.set(k, pl.hoopSg); else if (Math.abs(s) > 1.5 || !signs.has(k)) signs.set(k, s < 0 ? -1 : 1);
+    if ((nearT -= dt) <= 0) { nearT = 0.1; if (C.aim) pickCue(pl); else cue.want = null; }
+    // The old line shrinks away before a new one grows. Along a string it simply carries on
+    if (cue.h !== cue.want || cue.sg !== cue.wsg) { if (!cue.h || cue.k <= 0 || (cue.want && cue.h.str && cue.h.str === cue.want.str && cue.sg === cue.wsg)) { cue.h = cue.want; cue.sg = cue.wsg; } else cue.k = Math.max(0, cue.k - dt * 7); } else if (cue.h) cue.k = Math.min(1, cue.k + dt * 3.5);
+    let n = 0, m = 0; const tipOf = (x, y, z, size, col) => { if (m > 3) return; aP.set(x, y, z); const d = aP.distanceTo(cam.position), k = size * Math.max(1, d / 45) * Math.min(1, Math.max(0, (d - 4) / 6)); if (k < 0.02) return; aD.normalize(); aX.set(aD.z, 0, -aD.x); if (aX.lengthSq() < 0.01) aX.set(1, 0, 0); aX.normalize(); aY.crossVectors(aD, aX); M.makeBasis(aX, aY, aD).scale(scl.set(k, k, k)).setPosition(aP); heads.setMatrixAt(m, M); heads.setColorAt(m++, tc.copy(col).lerp(WHITE, 0.3)); };
+    const bead = (x, y, z, size, col, w) => { if (n >= AN) return; const d = Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z), k = size * Math.max(1, d / 45) * Math.min(1, Math.max(0, (d - 4) / 6)); if (k < 0.02) return; M.makeScale(k, k, k).setPosition(x, y, z); arrows.setMatrixAt(n, M); arrows.setColorAt(n++, tc.copy(col).lerp(WHITE, w)); };
+    let h = cue.h; if (h && cue.k > 0) {
+      const sg = cue.sg, K = cue.k * step01(cue.reach * 1.1, cue.reach * 0.75, Math.hypot(h.x - pos.x, h.y - pos.y - 0.9, h.z - pos.z)), glow = clock * 0.9 % 1.5; // one soft gleam runs along the line now and then, so the direction reads without anything moving
+      for (let l = 0; h && l < 3; l++) {
+        const c = HOT[h.tier - 1], to = sg > 0 ? h.next : h.prev, size = K * (0.85 - l * 0.17), lit = t => 0.25 + 0.6 * Math.max(0, 1 - Math.abs(l + t - glow * 2) * 4);
+        if (to) {
+          const X = to[0] - h.x, Y = to[1] - h.y, Z = to[2] - h.z, L = Math.hypot(X, Y, Z), N = Math.max(2, Math.round(L / 3.6)); for (let q = 1; q < N; q++) { const t = q / N; if (!l && q === N - 1) { aD.set(X, Y, Z); tipOf(h.x + X * t, h.y + Y * t, h.z + Z * t, K * 1.35, c); } else bead(h.x + X * t, h.y + Y * t, h.z + Z * t, size, c, lit(t)); }
+          h = atSpot(to);
+        } else { // the throw itself: straight out, then the start of the fall
+          if (!l) { const [x, y, z] = h.d, s = 34 + h.tier * 13, T = 0.4 + h.tier * 0.1, hold = [0.18, 0.28, 0.4][h.tier - 1], N = 5 + h.tier * 2; for (let q = 1; q <= N; q++) { const u = q / N * T, g = Math.max(0, u - hold), r = s * u * sg, px = h.x + x * r, py = h.y + y * r - 13 * g * g, pz = h.z + z * r; if (q === N) { aD.set(x * sg * s, y * sg * s - 26 * g, z * sg * s); tipOf(px, py, pz, K * 1.35, c); } else bead(px, py, pz, size, c, lit(q / N)); } }
+          h = null;
+        }
       }
     }
-    let n = 0; const v = pl.v;
-    const put = (x, y, z, dx, dy, dz, size, col, w) => {
-      if (n >= AN) return; aP.set(x, y, z); const d = aP.distanceTo(cam.position); if (d < 8) return; aD.set(dx, dy, dz).normalize(); aY.subVectors(cam.position, aP).normalize(); aY.addScaledVector(aD, -aY.dot(aD)); if (aY.lengthSq() < 0.0004) aY.set(0, 1, 0.01); aY.normalize(); aX.crossVectors(aY, aD);
-      const k = size * Math.min(2, Math.max(1, d / 45)); M.makeBasis(aX, aY, aD).scale(scl.set(k, k, k)).setPosition(aP); arrows.setMatrixAt(n, M); arrows.setColorAt(n++, tc.copy(col).lerp(WHITE, w));
-    };
-    for (const [d, h] of near) {
-      const sg = signs.get(h.str || h.id) || 1, a = pl.hoopAim(h, sg), c = HOT[h.tier - 1], big = 0.75 + h.tier * 0.17;
-      if (a.to) { // on a string: an unbroken line of arrows to the next hoop
-        const X = a.to[0] - h.x, Y = a.to[1] - h.y, Z = a.to[2] - h.z, l = Math.hypot(X, Y, Z), m = Math.max(2, Math.round(l / 5)), f = (clock * 2.6) % 1;
-        for (let i = 0; i < m; i++) { const t = (i + f) / m; put(h.x + X * t, h.y + Y * t, h.z + Z * t, X, Y, Z, big, c, 0.55 * (1 - t)); }
-      } else { // the throw itself: straight out, then the arc you'd fly
-        const [x, y, z] = h.d, s = Math.max(h.tier * 16 + 16, Math.min(a.s, 75)), T = 0.42 + h.tier * 0.14, m = 4 + h.tier * 2, f = (clock * 2.6) % 1;
-        for (let i = 0; i < m; i++) { const t = (i + f) / m, u = t * T, g = Math.max(0, u - a.ride), q = s * u * sg; put(h.x + x * q, h.y + y * q - 13 * g * g, h.z + z * q, x * sg * s, y * sg * s - 26 * g, z * sg * s, big * 1.15 * Math.min(1, (1 - t) * 4), c, 0.55 * (1 - t)); }
-      }
-    }
-    arrows.count = n; arrows.visible = n > 0; if (n) arrows.instanceMatrix.needsUpdate = arrows.instanceColor.needsUpdate = true;
+    arrows.count = n; arrows.visible = n > 0; heads.count = m; heads.visible = m > 0; if (n) arrows.instanceMatrix.needsUpdate = arrows.instanceColor.needsUpdate = true; if (m) heads.instanceMatrix.needsUpdate = heads.instanceColor.needsUpdate = true;
   }
   function effects(pl, dt) {
     const f = pl.dashFrac, on = f >= 0 && !pl.dashAir; goal.visible = shrink.visible = on;
@@ -543,8 +553,8 @@ const View = (() => {
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
   function prime() {
-    const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); for (const m of [trail, wm, lights, arrows]) { m.setMatrixAt(0, M.makeScale(0.0001, 0.0001, 0.0001)); m.setColorAt(0, tc.setHex(0xffffff)); } const n = [lights.count, arrows.count]; lights.count = arrows.count = 1;
-    renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); [lights.count, arrows.count] = n; for (const o of hid) o.visible = false;
+    const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); for (const m of [trail, wm, lights, arrows, heads]) { m.setMatrixAt(0, M.makeScale(0.0001, 0.0001, 0.0001)); m.setColorAt(0, tc.setHex(0xffffff)); } const n = [lights.count, arrows.count, heads.count]; lights.count = arrows.count = heads.count = 1;
+    renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); [lights.count, arrows.count, heads.count] = n; for (const o of hid) o.visible = false;
   }
   // One-off picture of a mesh, for the stage lab
   function shoot(m, eye, at, w = 420, h = 280, fov = 60) {

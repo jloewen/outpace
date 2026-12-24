@@ -57,6 +57,9 @@ h1{font:700 44px/1 "Pixelify Sans",VT323,monospace;margin:0;color:var(--gold);te
 #subs button{text-align:left;background:var(--panel)}#subs button:hover{background:var(--raise)}#subs button[aria-current=true]{background:var(--cyan);color:var(--ink)}
 .sheet{background:var(--panel);border:4px solid var(--line);padding:18px 20px}.sheet[hidden]{display:none}.sheet h3{font:700 24px/1 "Pixelify Sans",VT323,monospace;margin:0 0 12px;color:var(--gold)}
 .set{display:grid;grid-template-columns:minmax(130px,1fr) minmax(120px,1.4fr) 56px 66px;gap:14px;align-items:center;min-height:46px;border-top:2px solid #ffffff14;font-size:22px}.set output{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+.sheet h4{font:inherit;font-size:22px;margin:0 0 8px}.note{margin:0 0 12px;color:var(--soft)}
+.looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:18px}.looks button{text-align:left;display:flex;flex-direction:column;gap:4px;padding:10px 12px;font-size:19px;line-height:1.05}.looks b{font-size:24px;font-weight:400}
+.pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-bottom:16px}.pals button{display:flex;align-items:center;gap:8px;padding:5px 8px;min-height:36px;font-size:19px;text-align:left;line-height:1}.pals i{display:grid;grid-template-columns:12px 12px;flex:none}.pals u{height:12px}.looks [aria-pressed=true],.pals [aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-1px}
 .set .rs{min-height:32px;padding:2px 8px;font-size:19px;color:var(--soft)}.set .rs.same{visibility:hidden}
 input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;margin:0;background:linear-gradient(var(--cyan),var(--cyan)) 0/var(--f,50%) 10px no-repeat,linear-gradient(var(--ink),var(--ink)) 0/100% 10px no-repeat;background-position:0 50%;cursor:pointer}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:26px;background:var(--text);box-shadow:inset 0 -4px 0 #0004}input[type=range]::-moz-range-thumb{width:14px;height:26px;border:0;border-radius:0;background:var(--text)}
@@ -110,7 +113,7 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
     <dt>Gates</dt><dd>Take them in order. A blue curtain reaches the sky and counts at any height. A yellow one counts only inside its frame. Miss one and you go back to it, 3 seconds down</dd>
     <dt>Lights</dt><dd>They mark the line through a level. Every one you touch keeps your speed up</dd>
     <dt>Ledges</dt><dd>Hold jump at an edge to grab it, then slide to shoot forward</dd>
-    <dt>Hoops</dt><dd>Follow the arrows: they show where you&rsquo;ll be thrown. More rings, more speed</dd>
+    <dt>Hoops</dt><dd>Head for one and a dotted line shows where it sends you. More rings, more speed</dd>
     <dt>Combo</dt><dd>Chain different moves to run and boost faster, up to double at 10</dd>
     <dt>Bounce pads</dt><dd>Jump right as you land to go higher. Lazy bounces fade</dd>
     <dt data-k="ledge">R</dt><dd>Back to the last solid spot, or the last gate in a level</dd>
