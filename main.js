@@ -32,7 +32,8 @@
   if (S.v < 10) S.track = 0; // eight new songs, so a song picked from the old five means nothing now
   if (S.v < 8) { S.v = 8; for (const f of Feats.LIST) if (f.was && S.feats[f.id]) S.feats[f.was.replace(' ', ':')] = 1; } // some goals give something stranger now. What they gave before stays yours
   if (S.v < 11) { S.zoom = 100; if (S.music === false) S.menuMus = false; for (const k of ['launch', 'launchGain']) delete S.tune[k]; } // scrolling used to change the saved camera distance, one switch used to cover all music, and ramps work differently now
-  S.v = 11;
+  if (S.v < 12) S.track = S.v >= 10 && ['still', 'open', 'roof', 'stair', 'light', 'tin', 'bus', 'under'][S.track - 1] || ''; // songs go by name now that players can add and delete them
+  S.v = 12;
   { const b = freshBinds(), o = S.binds || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => typeof o[a][i] === 'string' ? o[a][i] : ''); for (const a in b) if (!Array.isArray(o[a])) b[a] = b[a].map(c => Object.keys(o).some(k => k in b && Array.isArray(o[k]) && o[k].includes(c)) ? '' : c); S.binds = b; }
   // Settings, page by page: key, name, least, most, step. fx and snd are switches
   const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['zoom', 'Default camera distance (scrolling in the game is only until you next move or load)', 40, 300, 5], ['fx', 'Tilt, zoom and speed effects']]],
@@ -93,8 +94,10 @@
   $('tune').querySelector('[data-of=layout] h3').insertAdjacentHTML('afterend', '<div class="row first"><button id="fresh">New world</button><span class="note">Builds a different sandbox and starts you at its home.</span></div><p class="note">100 is the usual amount. Changing islands or buildings takes you back to the start.</p>');
   for (const id of ['running', 'jumping', 'dashing', 'stam', 'ramps', 'walls', 'combo']) $('tune').querySelector(`[data-of=${id}] h3`).insertAdjacentHTML('afterend', '<p class="note">The game is built around the usual values, and odd ones can make a level impossible. Times set with changed values are marked.</p>');
   $('t-volMus').parentNode.insertAdjacentHTML('afterend', '<h4>Track</h4><div class="pals" id="tracks"></div>');
-  function drawTracks() { $('tracks').innerHTML = ['Play them all', ...Sound.TRACKS.map(t => t.name)].map((n, k) => `<button data-track="${k}" aria-pressed="${(S.track || 0) === k}">${n}</button>`).join(''); }
-  $('tracks').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.track = +b.dataset.track; save(); drawTracks(); $('tracks').children[S.track].focus(); };
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  function drawTracks() { $('tracks').innerHTML = [['', 'Play them all'], ...Songs.all.map(t => [t.id, t.name])].map(([k, n]) => `<button data-track="${esc(k)}" aria-pressed="${(S.track || '') === k}">${esc(n)}</button>`).join(''); }
+  $('tracks').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.track = b.dataset.track; save(); drawTracks(); $('tracks').querySelector('[aria-pressed=true]').focus(); };
+  Songs.on(() => { if (S.track && !Songs.get(S.track)) { S.track = ''; save(); } drawTracks(); });
   function drawLooks() {
     const hexed = c => '#' + c.toString(16).padStart(6, '0');
     $('looks').innerHTML = LOOKS.map(([n, d, o], q) => `<button data-look="${q}" aria-pressed="${Object.keys(o).every(k => S[k] === o[k])}"><b>${n}</b><span>${d}</span></button>`).join('');
@@ -109,9 +112,9 @@
     if (run || hall) { if (moved) S.at = null; return; } View.reload(); if (moved) { respawn(); S.at = null; save(); } zoneNow = ''; View.region(World.visit(player.p.x, player.p.y, player.p.z), true); View.fill(player);
   }
   // The menu has two layers: a short first one, and a few pages behind each of its groups
-  let pageNow = 'levels', group = ''; const GROUPS = { you: ['Your runner', [['wear', 'Wardrobe'], ['slot', 'Slot prizes'], ['goals', 'Goals']]], make: ['Create', [['maker', 'Level designer'], ['replays', 'Replays']]], opts: ['Options', [['settings', 'Settings'], ['controls', 'Controls'], ['how', 'How to play'], ['wipe', 'Clear all progress']]] };
+  let pageNow = 'levels', group = ''; const GROUPS = { you: ['Your runner', [['wear', 'Wardrobe'], ['slot', 'Slot prizes'], ['goals', 'Goals']]], make: ['Create', [['maker', 'Level designer'], ['music', 'Music editor'], ['replays', 'Replays']]], opts: ['Options', [['settings', 'Settings'], ['controls', 'Controls'], ['how', 'How to play'], ['wipe', 'Clear all progress']]] };
   function drawRail() { const g = GROUPS[group], dot = S.news ? '<i class="dot" title="New"></i>' : ''; body.classList.toggle('sub', !!g); $('nav').innerHTML = g ? `<button data-back>&lsaquo; Back</button><h2>${g[0]}</h2>` + g[1].map(([k, n]) => `<button data-page="${k}"${k === pageNow ? ' aria-current="page"' : ''}>${n}${k === 'goals' ? dot : ''}</button>`).join('') : `<button data-page="levels"${pageNow === 'levels' ? ' aria-current="page"' : ''}>Levels</button>` + Object.keys(GROUPS).map(k => `<button data-group="${k}">${GROUPS[k][0]}${k === 'you' ? dot : ''}</button>`).join(''); }
-  const page = n => { const from = pageNow; pageNow = n; if (from !== n) { if (from === 'maker' && Maker.open) Maker.close(); if (from === 'wear' || from === 'slot') unpark(); } for (const g in GROUPS) if (GROUPS[g][1].some(q => q[0] === n)) group = g; if (n === 'levels') group = ''; if (n === 'slot') drawSlot(); if (n === 'goals') { drawGoals(); save(); } if (n === 'wear') { drawWear(S.wear); park({ yaw: 0, pitch: 0.1, dist: 3.4, y: 1, side: 0.27, solid: true }); View.C.show.yaw = faceYaw() + 0.35; } if (n === 'replays') drawReplays(); if (n === 'levels' && from === n) { catNow = ''; drawLevels(); } body.classList.toggle('wearing', n === 'wear'); for (const e of document.querySelectorAll('[data-for]')) e.hidden = e.dataset.for !== n; drawRail(); $('pages').scrollTop = 0; };
+  const page = n => { const from = pageNow; pageNow = n; if (from !== n) { if (from === 'maker' && Maker.open) Maker.close(); if (from === 'music') Studio.close(); if (from === 'wear' || from === 'slot') unpark(); } for (const g in GROUPS) if (GROUPS[g][1].some(q => q[0] === n)) group = g; if (n === 'levels') group = ''; if (n === 'slot') drawSlot(); if (n === 'goals') { drawGoals(); save(); } if (n === 'wear') { drawWear(S.wear); park({ yaw: 0, pitch: 0.1, dist: 3.4, y: 1, side: 0.27, solid: true }); View.C.show.yaw = faceYaw() + 0.35; } if (n === 'music') Studio.show(); if (n === 'replays') drawReplays(); if (n === 'levels' && from === n) { catNow = ''; drawLevels(); } body.classList.toggle('wearing', n === 'wear'); for (const e of document.querySelectorAll('[data-for]')) e.hidden = e.dataset.for !== n; drawRail(); $('pages').scrollTop = 0; };
   const sheet = n => { for (const e of document.querySelectorAll('[data-of]')) e.hidden = e.dataset.of !== n; for (const e of document.querySelectorAll('[data-sheet]')) e.setAttribute('aria-current', e.dataset.sheet === n); };
   $('rail').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.page) page(d.page); else if (d.group) { page(GROUPS[d.group][1][0][0]); $('nav').querySelector('[aria-current]').focus(); } else if (d.back !== undefined) home(); }); function home() { const g = group; page('levels'); $('nav').querySelector(`[data-group=${g}]`)?.focus(); }
   addEventListener('keydown', e => { if (e.code === 'Escape' && !playing && !e.defaultPrevented && !W && !body.classList.contains('done') && group && !listen) { e.preventDefault(); home(); } }); $('subs').onclick = e => { const b = e.target.closest('[data-sheet]'); if (b) sheet(b.dataset.sheet); }; sheet('camera');
@@ -273,29 +276,34 @@
     function bed(l, name, v, f, fall) { v = S.snd ? v : 0; const t = ac.currentTime, up = v > level[name]; level[name] = v; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(v, t, up ? 0.04 : fall); if (v) l.f.frequency.setTargetAtTime(f, t, 0.08); }
     function loop(sliding, s) { if (!ac) return; bed(slide, 'slide', sliding && s > 2 ? Math.min(0.26, 0.04 + s * 0.01) : 0, 500 + s * 26, 0.02); bed(wind, 'wind', Math.max(0, Math.min(0.24, (s - 24) * 0.003 + Math.max(0, s - 60) * 0.004)), 160 + s * 3 + Math.max(0, s - 60) * 14, 0.15); }
     // ---------- music: songs.js has the songs and the instruments. Here: which one plays, how fast, and which layers your speed has earned ----------
-    const TRACKS = Songs.LIST, STAY = 48; let mus, ear, hear, game, menu, lift = 0, over = 0, turn = [], change = false; // STAY: how many bars each song plays on shuffle
+    const STAY = 48; let mus, ear, hear, game, menu, desk = null, lift = 0, over = 0, turn = [], change = false; // STAY: how many bars each song plays on shuffle
     const nextTrack = () => { change = true; }; // a new level brings the next song
-    // Every song but the menu's once in a random order, then again, never the same one twice running
-    const deal = () => { if (!turn.length) { turn = TRACKS.slice(1).map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(q => q[1]); if (turn[0] === game.song) turn.push(turn.shift()); } return turn.shift(); };
+    // Every song that is in the game once in a random order, then again, never the same one twice running
+    const deal = () => { turn = turn.filter(id => Songs.get(id) && Songs.inGame(Songs.get(id))); if (!turn.length) { turn = Songs.game.map(t => [Math.random(), t.id]).sort((a, b) => a[0] - b[0]).map(q => q[1]); if (turn.length > 1 && game.song && turn[0] === game.song.id) turn.push(turn.shift()); } return Songs.get(turn.shift()); };
     // Two decks, one for the game and one for the menus, so pausing fades across and the level's song picks up where it was
-    const deck = () => { const g = ac.createGain(), band = Songs.band(ac, noise); g.gain.value = 0; band.out.connect(g).connect(mus); return { g, band, song: null, n: 0, at: 0 }; };
+    const deck = () => { const g = ac.createGain(), band = Songs.band(ac, noise); g.gain.value = 0; band.out.connect(g).connect(mus); return { g, band, song: null, n: 0, at: 0, marks: null }; };
     function run(d, on, vol, pick, fast, second) {
       const t = ac.currentTime; d.g.gain.setTargetAtTime(on ? vol : 0, t, on ? 0.4 : 0.15); if (!on) { d.at = 0; return; } if (d.at < t) d.at = t + 0.05;
-      while (d.at < t + 0.15) { if (d.n % 16 === 0 || !d.song) { const s = pick(d); if (s) { d.song = s; d.n = 0; d.band.use(s, d.at); } } const step = 15 / (d.song.bpm * (0.96 + fast * 0.08 + second * 0.05)); d.band.play(d.n++, d.at, step, fast, second); d.at += step; }
+      while (d.at < t + 0.15) { if (d.n % 16 === 0 || !d.song) { const s = pick(d); if (s) { d.song = s; d.n = 0; d.band.use(s, d.at); } } if (!d.song) { d.at = 0; return; } if (d.marks) { d.marks.push([d.at, d.n]); if (d.marks.length > 60) d.marks.shift(); } const step = 15 / (d.song.bpm * (0.96 + fast * 0.08 + second * 0.05)); d.band.play(d.n++, d.at, step, fast, second); d.at += step; }
     }
     function music(live, speed, combo, dt, duck = 1, idle = false) {
       if (!ac) return; if (!mus) { mus = ac.createGain(); mus.connect(out); ear = ac.createAnalyser(); ear.fftSize = 1024; ear.smoothingTimeConstant = 0.55; hear = new Uint8Array(512); mus.connect(ear); game = deck(); menu = deck(); }
       const on = S.snd && S.volMus > 0, vol = S.volMus / 150;
       if (live) { const k = Math.min(1, speed / 70 + combo * 0.05), q = Math.max(0, Math.min(1, (speed - 60) / 55)); lift += (k - lift) * Math.min(1, dt * (k > lift ? 1.5 : 0.3)); over += (q - over) * Math.min(1, dt * (q > over ? 1.8 : 0.45)); }
+      if (live && desk) desk.on = false; const trying = !!desk && desk.on;
       // The one chosen in Settings, or each in turn. They change over on a bar line
-      run(game, on && live && S.music, vol * duck, d => { const own = TRACKS[S.track - 1], go = own ? own !== d.song : !d.song || change || d.n >= STAY * 16; change = false; return go && (own || deal()); }, lift, over);
-      run(menu, on && idle && !live && S.menuMus, vol * 0.8, d => !d.song && TRACKS[0], 0.6, 0);
+      run(game, on && live && S.music && (S.track || Songs.game.length > 0), vol * duck, d => { const own = Songs.get(S.track), now = d.song && Songs.get(d.song.id), go = own ? own !== d.song : !d.song || now !== d.song || !Songs.inGame(now) || change || d.n >= STAY * 16; change = false; return go && (own || deal()); }, lift, over);
+      run(menu, on && idle && !live && S.menuMus && !trying && !Studio.open, vol * 0.8, d => { const m = Songs.menu; return m !== d.song && m; }, 0.6, 0); if (!Songs.menu && menu.song) { menu.song = null; menu.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); }
+      if (desk) run(desk, trying && S.snd, Math.max(S.volMus, 20) / 150, () => null, Math.min(1, desk.speed / 70), Math.max(0, Math.min(1, (desk.speed - 60) / 55)));
     }
+    // The music editor's own deck. try plays a song from the top, or swaps the one playing for a changed version without missing a beat. beat is the sixteenth you can hear now
+    const studio = { try(song, fresh, speed) { wake(); music(false, 0, 0, 0); if (!desk) { desk = deck(); desk.marks = []; } if (fresh) { desk.n = 0; desk.marks = []; if (desk.at < ac.currentTime) desk.at = 0; } desk.song = song; desk.speed = speed; desk.on = true; desk.band.use(song, ac.currentTime); }, stop() { if (desk) desk.on = false; }, set speed(v) { if (desk) desk.speed = v; }, get on() { return !!desk && desk.on; }, get silent() { return !S.snd; },
+      get beat() { if (!desk || !desk.on) return -1; let n = -1; for (const m of desk.marks) if (m[0] <= ac.currentTime) n = m[1]; return n; } };
     // How loud each pitch in the music is, low to high, 0 to 1, for the picture in the corner. False when there is nothing to hear
-    const loudest = new Float32Array(64).fill(90); function bands(L) { if (!ear || !game.at && !menu.at) return false; ear.getByteFrequencyData(hear); let any = 0; for (let k = 0; k < L.length; k++) { const a = Math.floor(1.6 ** (k * 0.46)), b = Math.max(a + 1, Math.floor(1.6 ** ((k + 1) * 0.46))); let m = 0; for (let i = a; i < b && i < 512; i++) m = Math.max(m, hear[i]); loudest[k] = Math.max(28, m, loudest[k] - 0.15); L[k] = (m / loudest[k]) ** 2.4; any += m; } return any > 0; }
-    return { wake, tone, hiss, ui, loop, level, levels, music, bands, nextTrack, TRACKS, get track() { return game && game.at ? game.song.name : menu && menu.at ? menu.song.name : null; } };
+    const loudest = new Float32Array(64).fill(90); function bands(L) { if (!ear || !game.at && !menu.at && !(desk && desk.at)) return false; ear.getByteFrequencyData(hear); let any = 0; for (let k = 0; k < L.length; k++) { const a = Math.floor(1.6 ** (k * 0.46)), b = Math.max(a + 1, Math.floor(1.6 ** ((k + 1) * 0.46))); let m = 0; for (let i = a; i < b && i < 512; i++) m = Math.max(m, hear[i]); loudest[k] = Math.max(28, m, loudest[k] - 0.15); L[k] = (m / loudest[k]) ** 2.4; any += m; } return any > 0; }
+    return { wake, tone, hiss, ui, loop, level, levels, music, bands, nextTrack, studio, get track() { return game && game.at ? game.song.name : menu && menu.at ? menu.song.name : null; } };
   })();
-  drawTracks();
+  drawTracks(); Studio.link(Sound);
   const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
 
   // Every button, switch and slider in the menus makes its sound here, wherever it lives. Pressing is one half of the click and letting go the other
@@ -410,7 +418,7 @@
     $('rStats').innerHTML = [['Top speed', Math.round(top)], ['Falls', run.falls], ...(d.open ? [] : [['Missed gates', run.misses]]), ['Best combo', bestCombo]].map(([a, b]) => `<span>${a} <b>${b}</b></span>`).join(''); { const c = comboClip && comboClip.lv === d.id && comboClip.combo === bestCombo && !comboClip.saved; $('rCombo').hidden = !c; $('rCombo').disabled = false; $('rCombo').textContent = 'Save best combo clip'; } $('rNext').hidden = !nextOf(d); drawLevels(); $($('rNext').hidden ? 'rAgain' : 'rNext').focus();
   }
   let bestCombo = 0;
-  let catNow = '', lastRun = null; const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  let catNow = '', lastRun = null;
   function drawLevels() {
     const here = S.mode || '', D = level(here), C = Levels.CATS.find(c => c[0] === catNow), won = d => { const b = bestOf(d); return b && (d.par && medal(d, b.t) || ['Finished']); };
     const GRADE = ['', 'Easy', 'Medium', 'Hard'], pipsOf = d => { const g = Levels.grade(d); return `<i class="pipsd g${g}" role="img" aria-label="${GRADE[g]}" title="${GRADE[g]}"><u></u><u></u><u></u></i>`; };

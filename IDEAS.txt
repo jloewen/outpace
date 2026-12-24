@@ -1,8 +1,15 @@
 DRIFTLINE: WHAT IS DONE AND WHAT IS LEFT
-Updated 24 December 2026, for version 3.6.
+Updated 24 December 2026, for version 3.7.
 
 
 DONE FROM "PERSON IDEAS" (your list and the clarifications are kept at the end)
+New in 3.7  Music editor, under Create. Seven parts to a song: bass, drums, haze, tune, sparkle, and
+            two new ones, stabs and texture. 109 patterns, 24 of them for the haze, and 74 sounds.
+            Draw your own pattern on the grid, change key, mood, chords and the plan of the song.
+            Echo, filter sweeps, side to side movement and more sliders for every part.
+            One list has the game's songs and yours. Rename, change or delete any of them, pick
+            which ones play in the game and which is the menu song. Deleted songs can come back.
+            Songs can be shared as a code, and codes copied from the sound lab work too.
 New in 3.6  Ramps never take speed away. A ramp gives you the same push up however fast you come,
             and you keep all the speed you brought. Speed ramps no longer wear you down either.
             Scrolling the camera in or out is only until you next load a level or go back to a
@@ -24,7 +31,7 @@ New in 3.5  Your eight songs from the sound lab replace the old music, with the 
             layers you chose: Still Water (Mine 1), Open Water (2), Rooftop Chase (3), Stairwell
             (4), First Light (5), Tin City (7), Night Bus (8), Undertow (9). Still Water plays in
             the menus and when you pause. The rest take turns in the game, or pick one under
-            Settings, Sound. Names are at the top of each song in songs.js.
+            Settings, Sound.
 New in 3.4  A quieter screen: a moving picture of the area and the music instead of the list of keys,
             a small stamina bar in pieces, see-through boxes, and readouts that take up less of
             a big window. Settings, In-game display has it all. Five new tracks, dark to
@@ -87,7 +94,9 @@ NEEDS A PERSON
     hoops, and the next thing to try is raw mouse input.
 4.  The new, scarcer stamina. Settings, Stamina has every number to try. Redline Canyon,
     Skyline Spiral and Halo Highway are the ones it makes hardest.
-5.  Listen to all eight songs in the game, the menu sounds and the Casino for a while. They were tested
+5.  Try the music editor by ear: which new sounds are good, which are dull, and whether the
+    volumes between the parts are right. They were balanced by measuring, not by listening.
+    Listen to all eight songs in the game, the menu sounds and the Casino for a while. They were tested
     for errors, not by ear. Sound has a slider for menu clicks.
 6.  The secret places. The 5 hours is worked out from how rare they are and how far
     the beam can be seen. Nobody has gone looking yet.
@@ -214,3 +223,8 @@ Asked for in version 3.6 (24 December 2026):
   prism or none, with effects. The end screen in the bottom quarter, clean, with even borders.
 - Special colours for everything you wear: glowing, patterned, moving, prismatic, holographic, shiny, matte.
   Locked at first, won by goals or gambling.
+
+Asked for in version 3.7 (24 December 2026):
+- A music editor in the game like the sound lab, in the style of the game's menus. Make songs and put them in
+  the game as main soundtracks, name them, and delete the ones that are there now.
+- Many more options for the sounds, and different patterns for the haze too.
