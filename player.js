@@ -4,6 +4,7 @@ const TUNE = {
   run: 12.5, accel: 80, stop: 62,          // ground running
   overDecay: 4,                            // how fast speed above `run` bleeds off on foot
   jump: 13, gravUp: 26, gravDown: 36, fall: 62,    // jump arc: rise soft, fall quick
+  dropPush: 16, dropPull: 70, dropMax: 85, // fast fall: the shove down when you press it, extra gravity while held, and its top speed
   apex: 0.6, coyote: 0.12, buffer: 0.13,
   airAccel: 42, airTurn: 3.4,              // steering without losing speed
   dash: 34, dashTime: 0.72, airDash: 36, airDashTime: 0.5, // speed of the burst; it eases back to a little over what you came in with
@@ -59,7 +60,7 @@ class Player {
     this.dashT = -1; this.dashAir = false; this.dashSpd = 0; this.dir = { x: 0, z: -1 }; this.dashCd = 0;
     this.slide = false; this.slideCd = 0; this.slideMin = 0;
     this.wall = null; this.wallT = 0; this.wallAge = 9; this.wallRun = 0; this.wallLock = 0; this.wallHops = 0; this.lastWall = null; this.fat = 1; this.pre = { x: 0, z: 0 };
-    this.man = null; this.hang = null; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0;
+    this.man = null; this.hang = null; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false;
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get dashFrac() { return this.dashT < 0 ? -1 : this.dashT / (this.dashAir ? TUNE.airDashTime : TUNE.dashTime); }
@@ -90,10 +91,10 @@ class Player {
   // Boosts stay full up to 40 m/s, then thin out.
   gain(b) { const m = this.mult; return b * m * Math.min(1, Math.sqrt(40 * m / Math.max(1, this.speed))); }
 
-  // i: {x,z} world-space wish direction (length 0..1), jumpP/dashP/slideP = pressed this tick, jump/slide = held
+  // i: {x,z} world-space wish direction (length 0..1), jumpP/dashP/slideP/dropP = pressed this tick, jump/slide/drop = held
   step(i, dt) {
     const T = TUNE, v = this.v, len = Math.hypot(i.x, i.z); let wl = Math.min(1, len), wx = wl ? i.x / len : 0, wz = wl ? i.z / len : 0;
-    this.inp = i;
+    this.inp = i; this.drop = false;
     this.buf = i.jumpP ? T.buffer : this.buf - dt;
     this.tap = i.slideP ? 0.17 : this.tap - dt;
     for (const k of ['coy', 'wallT', 'wallLock', 'slideCd', 'slideMin', 'dashCd', 'ledgeT', 'ledgeLock', 'stamHold', 'getup', 'stripT']) this[k] -= dt;
@@ -114,7 +115,7 @@ class Player {
     if (i.dashP && this.dashT < 0 && this.dashCd <= 0) {
       if (this.dashC < 1) this.emit('empty', 'dash');
       else {
-        this.dashC -= 1; this.dashT = 0; this.dashAir = !this.ground && this.coy <= 0;
+        this.dashC -= 1; this.dashT = 0; this.dashAir = !this.ground && this.coy <= 0; this.sink = !!i.drop;
         this.dir = wl ? { x: wx, z: wz } : this.speed > 1 ? { x: v.x / this.speed, z: v.z / this.speed } : { ...this.dir };
         // Dashing with your momentum builds on it; dashing against it doesn't
         let along = v.x * this.dir.x + v.z * this.dir.z; if (this.corner && along > -0.2 * this.speed && along < this.speed * 0.96) { along = this.speed * 0.96; this.score("corner", 0.8, "Corner cut"); }
@@ -127,13 +128,13 @@ class Player {
       if (wl) { const t = Math.min(1, 2.5 * dt); this.dir.x += (wx - this.dir.x) * t; this.dir.z += (wz - this.dir.z) * t; const l = Math.hypot(this.dir.x, this.dir.z) || 1; this.dir.x /= l; this.dir.z /= l; }
       { const f = Math.max(0, Math.min(1, (this.dashFrac - 0.7) / 0.3)); this.setH(this.dir.x, this.dir.z, this.dashSpd + (this.dashOut - this.dashSpd) * f); }
       if (this.ground) v.y = -(v.x * this.n.x + v.z * this.n.z) / this.n.y;
-      else if (this.dashAir) v.y = 0;
+      else if (this.dashAir && !this.sink) v.y = 0;
       // Slow dashes settle back toward a run; fast ones keep nearly everything
       if (this.dashFrac >= 1) { this.endDash(); this.setH(this.dir.x, this.dir.z, Math.max(this.top, this.dashOut - 3)); }
       else if (i.slide && this.ground && this.dashT > 0.12) { this.endDash(); this.startSlide(0); }
     }
 
-    this.ride -= dt; this.shield -= dt; if (this.ground || i.jumpP || i.dashP || i.slideP) this.ride = 0; const riding = this.ride > 0;
+    this.ride -= dt; this.shield -= dt; if (this.ground || i.jumpP || i.dashP || i.slideP || i.dropP) this.ride = 0; const riding = this.ride > 0; this.dropStep(i, riding);
 
     // ---- ground / air control ----
     if (this.ground && i.slideP && this.ledgeT > 0) this.ledgeBoost(wl ? wx : v.x, wl ? wz : v.z);
@@ -149,18 +150,19 @@ class Player {
 
     // ---- jumps and ledges ----
     if (this.buf > 0) this.tryJump(wx, wz, wl);
-    if (!riding && !this.hang && !this.ground && i.jump && v.y < 7 && this.dashT < 0 && this.ledgeTry(wx, wz, wl)) return;
+    if (!riding && !this.hang && !this.ground && !this.drop && i.jump && v.y < 7 && this.dashT < 0 && this.ledgeTry(wx, wz, wl)) return;
     if (this.hang) return;
 
     // ---- gravity ----
-    if (!this.ground && !riding && !this.jet && !(this.dashT >= 0 && this.dashAir)) {
+    if (!this.ground && !riding && !this.jet && !(this.dashT >= 0 && this.dashAir && !this.sink)) {
       let g = v.y > 0 ? T.gravUp : T.gravDown;
       if (Math.abs(v.y) < 2.5 && i.jump) g *= T.apex;
       if (this.rising && !i.jump && v.y > 3) g *= 2.4;   // short hop on early release
       if (this.wallRun > 0) g *= T.wallGrav;
       if (this.dashT >= 0) g *= 0.5;
       if (this.heavy > 0) { g += 85 * this.heavy; if (this.speed > 42) this.setH(v.x, v.z, this.speed * (1 - 0.45 * this.heavy * dt)); } // far off the line of a level
-      v.y = Math.max(-T.fall, v.y - g * dt);
+      if (this.drop) g += T.dropPull; const most = this.drop ? Math.max(T.fall, T.dropMax) : this.deep ? Math.max(T.fall, -v.y - 60 * dt) : T.fall; if (most <= T.fall) this.deep = false; // let go and you ease back to a normal fall
+      v.y = Math.max(-most, v.y - g * dt);
       if (v.y <= 0) this.rising = false;
     }
     if (this.speed > T.maxSpeed * this.roof) this.setH(v.x, v.z, T.maxSpeed * this.roof);
@@ -178,6 +180,14 @@ class Player {
   }
 
   // ---------- flow, in the levels ----------
+  // Fast fall. The press shoves you down at once, holding keeps pulling. Sideways speed and steering are left alone.
+  // A jump, pad, lip or hoop always gets to finish its rise first, unless you press again
+  dropStep(i, riding) {
+    const T = TUNE, v = this.v; if (!i.drop || i.dropP || v.y <= 0) this.dropLock = false;
+    this.drop = !!(i.drop || i.dropP) && !this.ground && !this.jet && !riding && !this.dropLock; if (!this.drop) return;
+    this.dove = true; this.deep = true; this.sink = true; this.wallRun = 0; this.rising = false;
+    if (i.dropP) { if (v.y > -T.dropPush) v.y = Math.max(v.y - T.dropPush, -T.dropPush); this.emit('drop'); }
+  }
   // Speed ramps take you up at the speed you bring, if it is enough. On corners a dash turns all your speed the way you point. Shafts turn a hard hit into height.
   flow(dt) {
     const p = this.p, v = this.v, s = this.speed; this.corner = false; this.soft = false; this.slowT -= dt;
@@ -257,7 +267,7 @@ class Player {
       const t = s0 / (s0 - s1); if (Math.hypot(...A.map((v, n) => v + (B[n] - v) * t)) > h.rad + 0.5) continue;
       const sg = s1 > s0 ? 1 : -1, { dir: [x, y, z], to, s, ride } = this.hoopAim(h, sg), v = this.v; this.hoopSg = sg; this.hoopStr = h.str || null; if (World.course) this.carry = Math.max(this.carry, this.speed);
       this.hoopId = h.id; this.hoopT = 1.5; this.chain++; this.dashC = Math.min(T.dashes, this.dashC + 1); this.jumpC = Math.min(T.jumps, this.jumpC + 1); this.endDash();
-      v.x = x * s; v.z = z * s; if (!this.ground || to || y > 0.2) { v.y = y * s; this.ground = false; this.jumped = true; this.slide = false; this.coy = 0; this.rising = false; this.wallRun = 0; this.wallT = 0; this.airT = 0; this.ride = ride; }
+      v.x = x * s; v.z = z * s; if (!this.ground || to || y > 0.2) { v.y = y * s; this.dropLock = true; this.ground = false; this.jumped = true; this.slide = false; this.coy = 0; this.rising = false; this.wallRun = 0; this.wallT = 0; this.airT = 0; this.ride = ride; }
       this.shield = Math.max(0, this.ride) + 2; this.emit('hoop', h.tier); return;
     }
   }
@@ -304,7 +314,7 @@ class Player {
   airMove(wx, wz, wl, dt) {
     const T = TUNE, v = this.v, s = this.speed;
     // Long falls drift gently toward the next island, so you never drop forever
-    if (v.y < -34 && this.airT > 1 && this.dashT < 0) {
+    if (v.y < -34 && this.airT > 1 && this.dashT < 0 && !this.drop) {
       const c = World.catcher(this.p, -v.y, wx * wl, wz * wl); // leans toward wherever you're pushing
       if (c) { const d = Math.hypot(c.x, c.z), w = Math.min(34, d / Math.max(0.2, c.t * 0.75)), X = d > 0.5 ? c.x / d * w : wx * 8, Z = d > 0.5 ? c.z / d * w : wz * 8, k = Math.min(1, 55 * dt / (Math.hypot(X - v.x, Z - v.z) || 1)); v.x += (X - v.x) * k; v.z += (Z - v.z) * k; return; }
     }
@@ -317,7 +327,7 @@ class Player {
   }
   wallMove(wx, wz, wl, dt) {
     const T = TUNE, v = this.v, w = this.wall;
-    if (!w || this.wallT <= 0 || this.wallLock > 0 || !wl) { this.wallRun = 0; return; }
+    if (!w || this.drop || this.wallT <= 0 || this.wallLock > 0 || !wl) { this.wallRun = 0; return; }
     const d = v.x * w.x + v.z * w.z, tx = v.x - w.x * d, tz = v.z - w.z * d, ts = Math.hypot(tx, tz);
     const ok = ts > 5 && (tx * wx + tz * wz) / ts > 0.3 && wx * w.x + wz * w.z < 0.5 && v.y < 9 && this.stam > 0;
     if (!ok) { this.wallRun = 0; return; }
@@ -368,7 +378,7 @@ class Player {
     this.crash = null; this.endDash(); this.leave(); this.slide = false; this.wallLock = 0.2; this.wallT = 0; this.wallRun = 0;
     this.emit(good ? 'perfect' : 'walljump', 'wall'); return true;
   }
-  leave() { this.ground = false; this.coy = 0; this.buf = 0; this.rising = true; this.jumped = true; }
+  leave() { this.ground = false; this.coy = 0; this.buf = 0; this.rising = true; this.jumped = true; this.dropLock = true; this.dove = false; }
 
   land(n, impact) {
     this.lastWall = null; this.fat = 1; this.wallHops = 0; this.wallRun = 0; this.wallT = 0;
@@ -395,7 +405,7 @@ class Player {
     this.state = 'hang'; this.emit('grab'); return true;
   }
   hangStep(dt, wx, wz, wl) {
-    const h = this.hang, p = this.p, k = Math.min(1, 28 * dt), away = wl ? wx * h.n.x + wz * h.n.z : 0; h.t += dt;
+    if (this.inp.dropP) { this.hang = null; this.ledgeLock = 0.4; this.state = 'air'; return; } const h = this.hang, p = this.p, k = Math.min(1, 28 * dt), away = wl ? wx * h.n.x + wz * h.n.z : 0; h.t += dt;
     p.x += (h.x - p.x) * k; p.y += (h.y - p.y) * k; p.z += (h.z - p.z) * k;
     if (this.tap > 0) this.pullUp(true);
     else if (this.buf > 0 && h.t > 0.06) {
@@ -450,7 +460,7 @@ class Player {
 
   move(wx, wz, wl, dt) {
     const p = this.p, v = this.v, was = this.ground, jumped = this.jumped; this.jumped = false;
-    const pre = { x: v.x, z: v.z }, vy0 = v.y; let ground = false, wall = null, bounced = null, strip = null;
+    const pre = { x: v.x, z: v.z }; let vy0 = v.y, ground = false, wall = null, bounced = null, strip = null;
     p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
     const touchGround = (x, y, z) => {
       const d = v.x * x + v.y * y + v.z * z; if (d > 0.5 && !was) return false;
@@ -488,7 +498,8 @@ class Player {
       });
     // A tired pad stops bouncing and is just floor until you've rested or done something skilful
     if (bounced && bounced.kind === 'pad' && this.buf <= 0 && Math.max(bounced.pow || 27, -vy0 * TUNE.bounce) * TUNE.bounceTired ** this.padN < 8) { bounced = null; if (v.y < 0) v.y = 0; touchGround(0, 1, 0); }
-    if (bounced) {
+    // Falling faster is for catching ramps, so pads and lips pay what a normal fall would
+    if (bounced) { vy0 = Math.max(vy0, -TUNE.fall); this.dropLock = true; this.dove = false;
       const lip = bounced.kind === 'launch', s = Math.hypot(pre.x, vy0, pre.z), h = Math.hypot(pre.x, pre.z);
       if (lip) { // speed becomes height; only a share carries on forward, so you stay near where you launched
         v.y = Math.min(150, (TUNE.launch + TUNE.launchGain * s) * (bounced.pow || 1)); this.setH(pre.x, pre.z, Math.min(h, 12 + h * 0.15)); this.chain++; const w = World.course && World.vols(p.x, p.y, p.z).find(w => w.type === "aim" && p.x > w.lo[0] && p.x < w.hi[0] && p.y > w.lo[1] && p.y < w.hi[1] && p.z > w.lo[2] && p.z < w.hi[2]); if (w) this.aimed(w, h);
@@ -521,6 +532,8 @@ class Player {
     }
     this.ground = ground;
     if (strip && ground && strip.dir) { const [x, z] = strip.dir, s = Math.max(this.speed, (strip.pow || 26) * this.mult); this.setH(v.x * 0.2 + x * s, v.z * 0.2 + z * s, Math.min(TUNE.maxSpeed * this.roof, s + 30 * dt)); if (this.dashT >= 0) { this.dashSpd = Math.max(this.dashSpd, s); this.dashOut = Math.max(this.dashOut, s); this.dir = { x, z }; } if (this.stripId !== strip.id || this.stripT < 0) { this.emit('boost'); } this.stripId = strip.id; this.stripT = 0.5; }
+    // A fast fall never costs you the speed you came in with, even onto a rise
+    if (ground && !was && this.dove) { const h = Math.hypot(pre.x, pre.z), n = this.n; this.dove = false; if (!wall && n.y >= TUNE.steep && h > this.speed) { this.setH(pre.x, pre.z, h); v.y = -(v.x * n.x + v.z * n.z) / n.y; } }
     if (ground && !was) this.land(this.n, -vy0);
     if (wall) {
       if (this.wallT <= 0 && !ground) { this.wallAge = 0; this.pre = pre; }

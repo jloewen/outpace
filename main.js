@@ -1,9 +1,9 @@
 // Input, sound, HUD, settings, game loop.
 {
   const $ = id => document.getElementById(id), body = document.body, player = new Player(), canvas = View.renderer.domElement;
-  const keys = new Set(), press = { jump: false, dash: false, slide: false }, hold = { jump: false, dash: false, slide: false };
+  const keys = new Set(), press = { jump: false, dash: false, slide: false, drop: false }, hold = { jump: false, dash: false, slide: false, drop: false };
   // Action, name, default bindings (two slots each)
-  const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', ''], ['dash', 'Dash', 'ShiftLeft', 'Mouse0'], ['slide', 'Slide', 'KeyC', 'Mouse2'],
+  const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', ''], ['dash', 'Dash', 'ShiftLeft', 'Mouse0'], ['slide', 'Slide', 'KeyC', 'Mouse2'], ['drop', 'Fast fall', 'KeyE', 'Mouse1'],
     ['ledge', 'Back to last ledge or gate', 'KeyR', ''], ['again', 'Restart level', 'KeyT', ''], ['menu', 'Open menu', '', ''], ['lookL', 'Look left', 'ArrowLeft', ''], ['lookR', 'Look right', 'ArrowRight', ''], ['lookU', 'Look up', 'ArrowUp', ''], ['lookD', 'Look down', 'ArrowDown', '']];
   const freshBinds = () => Object.fromEntries(ACTIONS.map(([a, , x, y]) => [a, [x, y]]));
   let playing = false, sens = 1;
@@ -22,12 +22,12 @@
   if (S.map !== 2) { S.map = 2; S.at = null; S.found = []; } // the world was rebuilt, so old places are gone. Controls and sliders stay
   if (S.v !== 3) { S.v = 3; S.tune = { ...S.tune }; for (const k of ['dash', 'boost']) delete S.tune[k]; } // new defaults for these two win once over old sliders
   if (!Array.isArray(S.found)) S.found = [];
-  { const b = freshBinds(), o = S.binds || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => typeof o[a][i] === 'string' ? o[a][i] : ''); S.binds = b; }
+  { const b = freshBinds(), o = S.binds || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => typeof o[a][i] === 'string' ? o[a][i] : ''); for (const a in b) if (!Array.isArray(o[a])) b[a] = b[a].map(c => Object.keys(o).some(k => k in b && Array.isArray(o[k]) && o[k].includes(c)) ? '' : c); S.binds = b; }
   // Settings, page by page: key, name, least, most, step. fx and snd are switches
   const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['fx', 'Tilt, zoom and speed effects']]],
     ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 1.6, 0.1]]],
     ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5]]], ['Movement'],
-    ['running', 'Running and air', [['run', 'Run speed', 4, 30, 0.5], ['airTurn', 'Air steering', 0.5, 8, 0.1], ['gravDown', 'Fall gravity', 16, 60, 1], ['fall', 'Top fall speed', 25, 100, 1]]],
+    ['running', 'Running and air', [['run', 'Run speed', 4, 30, 0.5], ['airTurn', 'Air steering', 0.5, 8, 0.1], ['gravDown', 'Fall gravity', 16, 60, 1], ['fall', 'Top fall speed', 25, 100, 1], ['dropPush', 'Fast fall push', 0, 50, 1], ['dropPull', 'Fast fall pull', 0, 160, 5], ['dropMax', 'Fast fall top speed', 30, 120, 1]]],
     ['jumping', 'Jumping', [['jump', 'Jump power', 5, 30, 0.5], ['jumps', 'Air jumps', 0, 10, 1], ['jumpRegen', 'Air jump recharge', 0.4, 6, 0.1]]],
     ['dashing', 'Dashing', [['dash', 'Dash speed', 8, 70, 0.5], ['dashes', 'Dash charges', 1, 10, 1], ['dashRegen', 'Dash recharge', 0.4, 5, 0.1], ['boost', 'Perfect boost', 0, 60, 0.5], ['winEnd', 'Timing window end', 0.6, 1, 0.02]]],
     ['ramps', 'Slides and ramps', [['slideFric', 'Slide friction', 0, 8, 0.2], ['slideTurn', 'Slide steering', 0.5, 6, 0.1], ['launch', 'Ramp launch power', 10, 70, 1], ['launchGain', 'Ramp speed bonus', 0, 2, 0.05], ['hoop', 'Hoop strength', 0.2, 2, 0.05]]],
@@ -70,7 +70,7 @@
     $('binds').innerHTML = ACTIONS.map(([a, n]) => `<span>${n}</span>` + [0, 1].map(i => { const c = S.binds[a][i], l = listen && listen[0] === a && listen[1] === i; return `<div class="slot"><button data-a="${a}" data-i="${i}" class="${l ? 'wait' : c ? '' : 'none'}" aria-label="${n}, ${i ? 'second' : 'first'} binding: ${label(c)}">${l ? 'Press…' : label(c)}</button>${c && !l ? `<button class="x" data-x="${a}" data-i="${i}" aria-label="Clear ${label(c)} from ${n}">×</button>` : ''}</div>`; }).join('')).join('');
     $('bindNote').textContent = note || (listen ? 'Press a key, a mouse button or the wheel. Esc cancels.' : 'Click a box, then press what you want there. Esc always opens the menu.');
     for (const e of document.querySelectorAll('[data-k]')) e.textContent = e.dataset.k === 'move' ? ['fwd', 'left', 'back', 'right'].map(a => label(S.binds[a].find(Boolean))).join(' ').replace(/^(\w) (\w) (\w) (\w)$/, '$1$2$3$4') : names(e.dataset.k);
-    $('keys').textContent = [['dash', 'dash'], ['slide', 'slide'], ['jump', 'jump'], ['ledge', run ? 'last gate' : 'last ledge'], ...(run ? [['again', 'restart']] : [])].map(([a, n]) => label(S.binds[a].find(Boolean)) + ' ' + n).join('   ') + '   Esc menu';
+    $('keys').textContent = [['dash', 'dash'], ['slide', 'slide'], ['drop', 'fall faster'], ['jump', 'jump'], ['ledge', run ? 'last gate' : 'last ledge'], ...(run ? [['again', 'restart']] : [])].map(([a, n]) => label(S.binds[a].find(Boolean)) + ' ' + n).join('   ') + '   Esc menu';
   }
   function capture(c) {
     const [a, i] = listen; listen = null; let note = '';
@@ -129,7 +129,7 @@
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!g || !playing) return null;
     const dz = v => Math.abs(v) < 0.16 ? 0 : v, b = i => !!g.buttons[i]?.pressed;
     View.look(dz(g.axes[2]) * 3.2 * dt * sens, dz(g.axes[3]) * 2.2 * dt * sens);
-    for (const [a, on] of [['jump', b(0)], ['dash', b(2) || b(5)], ['slide', b(1) || b(6)]]) { if (on && !padWas[a]) down(a); if (!on && padWas[a]) hold[a] = false; padWas[a] = on; }
+    for (const [a, on] of [['jump', b(0)], ['dash', b(2) || b(5)], ['slide', b(1) || b(6)], ['drop', b(3) || b(4)]]) { if (on && !padWas[a]) down(a); if (!on && padWas[a]) hold[a] = false; padWas[a] = on; }
     return [dz(g.axes[0]), dz(g.axes[1])];
   }
   function wish(dt) {
@@ -187,7 +187,7 @@
       const n = SCALE[Math.min(7, player.chain - 1)] || 523; Sound.tone(n, n, 0.35, 0.22, 'triangle'); Sound.tone(n * 1.5, n * 1.5, 0.45, 0.16, 'triangle', 0.06); Sound.hiss(700, 3000, 0.4, 0.4);
       say(({ dash: 'Perfect', wall: 'Perfect kick', land: 'Clean landing', ledge: 'Ledge slide', pad: 'Perfect bounce' })[d] + (player.chain > 1 ? ' ×' + player.chain : ''), '#ffc62b');
     } else if (e === 'miss') { say(d); Sound.tone(260, 180, 0.12, 0.12); }
-    else if (e === 'dash') Sound.hiss(500, 1900, 0.28, 0.4);
+    else if (e === 'dash') Sound.hiss(500, 1900, 0.28, 0.4); else if (e === 'drop') Sound.hiss(1500, 320, 0.2, 0.3);
     else if (e === 'jump' || e === 'walljump') Sound.tone(220, 390, 0.11, 0.13);
     else if (e === 'airjump') Sound.tone(330, 620, 0.13, 0.13); else if (e === 'pad') Sound.tone(180, 760, 0.3, 0.25);
     else if (e === 'land') Sound.tone(120, 55, 0.12, Math.min(0.4, d * 0.02)); else if (e === 'mantle') Sound.hiss(900, 500, 0.12, 0.25);
@@ -256,7 +256,7 @@
     const w = playing ? wish(dt) : { x: 0, z: 0 }; acc += dt;
     while (acc >= DT) {
       acc -= DT; prev = { ...player.p };
-      player.step({ x: w.x, z: w.z, jump: hold.jump, slide: hold.slide, jumpP: press.jump, dashP: press.dash, slideP: press.slide }, DT); press.jump = press.dash = press.slide = false; if (run && playing) { bestCombo = run.going ? Math.max(bestCombo, Math.floor(player.combo)) : 0; run.step(prev, player, DT); }
+      player.step({ x: w.x, z: w.z, jump: hold.jump, slide: hold.slide, jumpP: press.jump, dashP: press.dash, slideP: press.slide, drop: hold.drop, dropP: press.drop }, DT); press.jump = press.dash = press.slide = press.drop = false; if (run && playing) { bestCombo = run.going ? Math.max(bestCombo, Math.floor(player.combo)) : 0; run.step(prev, player, DT); }
       if (Math.hypot(player.p.x - prev.x, player.p.y - prev.y, player.p.z - prev.z) > 6) prev = { ...player.p };
     }
     const a = acc / DT, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); View.frame(player, m('x'), m('y'), m('z'), dt);

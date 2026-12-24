@@ -272,6 +272,7 @@ const View = (() => {
     apex: [P({ ...AIR, lean: 16, bend: 8, La: 45, Lo: 62, Le: 40, Ra: 30, Ro: 70, Re: 40, Lh: 78, Lk: 105, Rh: 40, Rk: 98 })],
     fall: [P({ ...AIR, lean: 8, La: 14, Lo: 104, Le: 22, Ra: -8, Ro: 122, Re: 30, Lh: 42, Lk: 55, Rh: -8, Rk: 42 }), P({ ...AIR, lean: 8, La: -8, Lo: 122, Le: 30, Ra: 14, Ro: 104, Re: 22, Lh: 36, Lk: 48, Rh: -14, Rk: 52 })],
     dive: [P({ ...AIR, lean: 4, bend: 10, La: 165, Lo: 28, Le: 15, Ra: 158, Ro: 32, Re: 20, Lh: 40, Lk: 22, Rh: 14, Rk: 28, sq: 1.08 }), P({ ...AIR, lean: 4, bend: 10, La: 156, Lo: 36, Le: 22, Ra: 168, Ro: 26, Re: 12, Lh: 36, Lk: 26, Rh: 18, Rk: 22, sq: 1.08 })],
+    drop: [P({ ...AIR, lean: 2, bend: -4, La: 172, Lo: 16, Le: 6, Ra: 172, Ro: 16, Re: 6, Lh: 6, Lk: 4, Rh: 26, Rk: 48, nod: 16, sq: 1.12 }), P({ ...AIR, lean: 5, bend: -4, La: 164, Lo: 22, Le: 12, Ra: 164, Ro: 22, Re: 12, Lh: 8, Lk: 8, Rh: 30, Rk: 56, nod: 16, sq: 1.1 })], // feet first, arms streaming up
     tuck: [P({ ...AIR, lean: 38, bend: 32, La: 75, Le: 95, Ra: 75, Re: 95, Lh: 118, Lk: 132, Rh: 112, Rk: 128, nod: 25 })],
     land: [P({ lean: 42, bend: 22, La: -35, Lo: 42, Le: 20, Ra: -35, Ro: 42, Re: 20, Lh: 82, Lk: 128, Rh: 62, Rk: 122, sq: 0.84 }), P({ lean: 26, bend: 14, La: -15, Lo: 30, Le: 30, Ra: -15, Ro: 30, Re: 30, Lh: 48, Lk: 78, Rh: 30, Rk: 72, sq: 0.95 })],
     dash: [P({ lean: 62, bend: 8, La: -72, Lo: 14, Le: 4, Ra: -84, Ro: 14, Re: 4, Lh: 74, Lk: 62, Rh: -52, Rk: 8, nod: -48, sq: 0.9 }), P({ lean: 54, bend: 10, La: -80, Lo: 20, Le: 8, Ra: -68, Ro: 20, Re: 8, Lh: 58, Lk: 40, Rh: -44, Rk: 26, nod: -42 })],
@@ -308,6 +309,7 @@ const View = (() => {
     if (st === 'slide') return loop(POSE.slide, 2);
     if (st === 'wall') { const p = runPose(stride | 0, Math.min(s, 15)), side = Math.sign(pl.wall.x * Math.cos(face) - pl.wall.z * Math.sin(face)); p.y = HIP - 0.04; p.roll = -26 * side; p[side > 0 ? 'Lo' : 'Ro'] = 78; p[side > 0 ? 'Le' : 'Re'] = 22; return p; }
     if (st === 'air') {
+      if (pl.drop) return loop(POSE.drop);
       if (flip > 0.12) return POSE.tuck[0];
       if (act === 'kick' && actB < C.fps * 0.22) return POSE.kick[0];
       if (vy > 7.5) return POSE.launch[0]; if (vy > 3) return POSE.rise[0]; if (vy > -4) return POSE.apex[0];
@@ -525,6 +527,7 @@ const View = (() => {
 
   function event(e, d, pl) {
     if (e === 'perfect') { burst(PAL.yellow, 4.5, d === 'wall' ? pl.wall : null); puff(12, 5); C.kick = 13; if (d === 'dash' || d === 'wall') { flip = 1; flipDir = d === 'wall' ? -1 : 1; } held = 1; }
+    else if (e === 'drop') { puff(5, 3, 1.6); flip = 0; held = 1; }
     else if (e === 'dash') { burst(0xffffff, 2.2); C.kick = 6; puff(5, 3); held = 1; }
     else if (e === 'land') { C.dip = C.fx ? Math.min(0.5, d * 0.016) : 0; puff(Math.min(10, d / 2.5 | 0), 2.5); if (d > 9) play('land'); }
     else if (e === 'airjump') { burst(0xffffff, 1.8); flip = 1; flipDir = 1; held = 1; } else if (e === 'walljump') { burst(PAL.coral, 2, pl.wall); play('kick'); }
