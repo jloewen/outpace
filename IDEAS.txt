@@ -1,8 +1,13 @@
 DRIFTLINE: WHAT IS DONE AND WHAT IS LEFT
-Updated 24 December 2026, for version 3.4.
+Updated 24 December 2026, for version 3.5.
 
 
 DONE FROM "PERSON IDEAS" (your list and the clarifications are kept at the end)
+New in 3.5  Your eight songs from the sound lab replace the old music, with the bass, drums and
+            layers you chose: Still Water (Mine 1), Open Water (2), Rooftop Chase (3), Stairwell
+            (4), First Light (5), Tin City (7), Night Bus (8), Undertow (9). Still Water plays in
+            the menus and when you pause. The rest take turns in the game, or pick one under
+            Settings, Sound. Names are at the top of each song in songs.js.
 New in 3.4  A quieter screen: a moving picture of the area and the music instead of the list of keys,
             a small stamina bar in pieces, see-through boxes, and readouts that take up less of
             a big window. Settings, In-game display has it all. Five new tracks, dark to
@@ -46,7 +51,7 @@ Coins       Earned by beating levels, more for harder levels and better medals.
 Sandbox     Six secret places with a beam of light. One is close to impossible.
 Menu        Submenus, a way back to the level list, and it grows with the screen.
 Settings    Dev mode (everything unlocked, unlimited coins) and a menu size slider.
-Music       Jungle at 188 beats a minute. More of the break the faster you go.
+Music       Drum and bass, 155 to 174 beats a minute. More layers the faster you go.
 
 
 NEEDS A PERSON
@@ -59,7 +64,7 @@ NEEDS A PERSON
     hoops, and the next thing to try is raw mouse input.
 4.  The new, scarcer stamina. Settings, Stamina has every number to try. Redline Canyon,
     Skyline Spiral and Halo Highway are the ones it makes hardest.
-5.  Listen to all five tracks, the menu sounds and the Casino for a while. They were tested
+5.  Listen to all eight songs in the game, the menu sounds and the Casino for a while. They were tested
     for errors, not by ear. Sound has a slider for menu clicks.
 6.  The secret places. The 5 hours is worked out from how rare they are and how far
     the beam can be seen. Nobody has gone looking yet.
@@ -170,3 +175,8 @@ Asked for in version 3.4 (24 December 2026):
   drums, slow dark ambience, more layers the faster you go.
 - Five different tracks in that style, from eerie and dark to light and summery, some more jungle and
   some more atmospheric, with different drums, basslines and tempos.
+
+Asked for in version 3.5 (24 December 2026):
+- The bass was too crunchy and every song sounded alike. A separate sound lab to pick and shape basslines,
+  drums and layers, with deep, clean bass that thumps as it hits.
+- Put the eight songs made there in the game, the first one for the menus and pause, and name them.
