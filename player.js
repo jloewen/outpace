@@ -31,7 +31,7 @@ const TUNE = {
 // A handful of points held together by sticks. Good enough to flop.
 class Ragdoll {
   constructor(p, v, face) {
-    const c = Math.cos(face), s = Math.sin(face), w = [0, 1, 2].map(() => (Math.random() - 0.5) * 16);
+    const c = Math.cos(face), s = Math.sin(face), w = [7, 3, -4]; // the same spin every time, so the same crash always ends the same way
     const L = [[0, 1.62], [0.13, 1.3], [-0.13, 1.3], [0.2, 0.7], [-0.2, 0.7], [0.075, 0.9], [-0.075, 0.9], [0.1, 0.06], [-0.1, 0.06], [0.17, 1], [-0.17, 1], [0.09, 0.48], [-0.09, 0.48]]; // head, shoulders, hands, hips, feet, elbows, knees
     this.q = L.map(([x, y]) => {
       const X = x * c, Z = -x * s, Y = y - 0.9, k = 1 / 120;
@@ -467,7 +467,7 @@ class Player {
   }
   ragStep(i, dt) {
     const r = this.rag, p = this.p; r.step(dt); p.x = r.c.x; p.y = r.c.y - 0.2; p.z = r.c.z; this.v = { ...r.v };
-    if (!((r.t > 1.4 && r.speed < 1.2) || r.t > 3.5 || (i.jumpP && r.t > 0.8))) return;
+    if (World.course ? r.t < 1.1 : !((r.t > 1.2 && r.speed < 1.2) || r.t > 2.4 || (i.jumpP && r.t > 0.8))) return; // on the clock, every crash costs the same
     const g = World.below(p.x, p.y + 1, p.z, 3), keep = this.v; if (g) p.y = g.h;
     this.rag = null; this.v = g ? { x: 0, y: 0, z: 0 } : { x: keep.x, y: Math.max(-40, keep.y), z: keep.z }; this.n = { x: 0, y: 1, z: 0 }; this.ground = !!g; this.buf = 0; this.getup = 0.35; this.land(this.n, 0); this.state = g ? 'run' : 'air'; this.emit('getup');
   }

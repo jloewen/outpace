@@ -144,5 +144,7 @@ const Levels = (() => {
   const CATS = [['run', 'Running', 'Rhythm, short jumps and keeping your feet moving', ['harbour']], ['dash', 'Dashing', 'Long gaps and timed dash jumps', ['redline']], ['slide', 'Sliding', 'Slopes, bends and holding on to speed', ['whiteout', 'haul']], ['wall', 'Wall running', 'Wall runs, wall jumps and chaining them', ['meltdown']], ['climb', 'Climbing', 'Ledges, towers and finding the way up', ['elevator']], ['fall', 'Falling', 'Dropping fast and steering on the way down', ['drop']], ['hoop', 'Hoops', 'Flying from ring to ring', ['halo']], ['bounce', 'Bouncing', 'Pads, timing and height', ['bounce']], ['wind', 'Wind', 'Streams, updrafts and gliding', ['wind']], ['route', 'Routes', 'Pick your own way through', ['playhouse']]];
   for (const c of CATS) c.levels = () => list.filter(d => c[3].includes(d.id)).concat(list.filter(d => d.cat === c[0]));
   const order = () => CATS.flatMap(c => c.levels()), catOf = d => CATS.find(c => c.levels().includes(d));
-  return { list, add, ready, CATS, order, catOf };
+  // Layout numbers. Raise a level's number when its shape changes: older times and replays are then marked instead of compared
+  const REV = {}, rev = d => d && d.mine ? 1 : REV[d && d.id] || 1;
+  return { list, add, ready, CATS, order, catOf, rev };
 })();

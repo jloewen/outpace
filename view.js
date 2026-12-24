@@ -13,7 +13,7 @@ const View = (() => {
 
   // ---------- rush: how fast it should FEEL. Calm below ~18 m/s, colour building to ~66, then full rainbow by 90 ----------
   const RAINBOW = 'vec3 rain(float t){return clamp(abs(mod(t*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}\n';
-  const H = { next: 82, raw: 0, s: 0, heat: 0, prism: 0, col: new THREE.Color(0x20263d) }, HU = { hT: { value: 0 }, hP: { value: 0 }, hC: { value: H.col }, hA: { value: 0 }, hD: { value: new THREE.Vector3(0, 0, 1) } };
+  const H = { next: 82, raw: 0, s: 0, heat: 0, prism: 0, col: new THREE.Color(0x20263d) }, HU = { hT: { value: 0 }, hP: { value: 0 }, hC: { value: H.col }, hA: { value: 0 }, hW: { value: 0.5 }, hD: { value: new THREE.Vector3(0, 0, 1) } };
   const RAMP = [[16, 0x20263d], [29, 0x2f7bff], [42, 0x8f45ff], [54, 0xff3da0], [66, 0xffa41c], [80, 0xfff0a0]].map(([s, c]) => [s, new THREE.Color(c)]), step01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const rushOf = pl => pl.rag || pl.crash ? 0 : Math.hypot(pl.v.x, pl.v.y < 0 ? pl.v.y * 0.7 : pl.v.y, pl.v.z); // plain falling counts for less
   const BARRIER = 82;
@@ -21,7 +21,7 @@ const View = (() => {
     H.raw = rushOf(pl); H.s += (H.raw - H.s) * (1 - Math.exp(-(H.raw > H.s ? 9 : 2) * dt)); H.heat = step01(18, 72, H.s); H.prism = step01(70, 90, H.s); H.press = H.next ? step01(H.next - 15, H.next - 1, H.raw) : 0;
     let n = 1; while (n < RAMP.length - 1 && H.s > RAMP[n][0]) n++; const [a, b] = [RAMP[n - 1], RAMP[n]]; H.col.copy(a[1]).lerp(b[1], Math.min(1, Math.max(0, (H.s - a[0]) / (b[0] - a[0]))));
     HU.hT.value = (HU.hT.value + dt) % 600; HU.hP.value = H.prism; HU.hA.value = step01(19, 40, H.s); if (H.raw > 3) HU.hD.value.set(pl.v.x, pl.v.y, pl.v.z).normalize();
-    const k = C.fx ? C.wow : 0; PU.heat.value = step01(34, 84, H.s) * k; PU.prism.value = H.prism * k; PU.tm.value = HU.hT.value; wave += dt / 0.7; PU.wave.value.set(wave * 1.5, wave < 1 ? (1 - wave) * k : 0);
+    const k = C.fx ? C.wow : 0, h = k * 0.5; HU.hW.value = C.wow * 0.5; PU.heat.value = step01(34, 84, H.s) * h; PU.prism.value = H.prism * h; // the wide view and the shock wave say it best, so the rest runs at half PU.tm.value = HU.hT.value; wave += dt / 0.7; PU.wave.value.set(wave * 1.5, wave < 1 ? (1 - wave) * k : 0);
   }
   let wave = 9;
 
@@ -259,7 +259,7 @@ const View = (() => {
   const parts = []; root.traverse(o => { if (o.isMesh && (o.material === ink || o.material === coral)) parts.push(o); });
   const GHOSTS = 5, SHELLS = 3, auraM = new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: HU,
     vertexShader: 'uniform float hT,hA,hP;uniform vec3 hD;varying vec3 q;varying float sh;void main(){sh=float(gl_InstanceID);vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);float back=max(0.,-dot(n,hD)),t=floor(hT*14.),f=.6+.4*sin(w.x*9.+w.y*13.+w.z*9.+t*2.4+sh);w.xyz+=n*(.035+.055*sh)*(hA+1.6*hP)*(.75+.25*f)-hD*back*back*f*(.25+.45*sh)*(hA*.5+1.3*hP);q=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: RAINBOW + 'uniform float hT,hA,hP;uniform vec3 hC;varying vec3 q;varying float sh;void main(){vec3 c=mix(hC*1.25+.05,rain(q.y*.55+sh*.17-hT*.8),hP);gl_FragColor=vec4(c,hA*(sh<.5?.85:sh<1.5?.42+.2*hP:.2+.2*hP));}' });
+    fragmentShader: RAINBOW + 'uniform float hT,hA,hP,hW;uniform vec3 hC;varying vec3 q;varying float sh;void main(){vec3 c=mix(hC*1.25+.05,rain(q.y*.55+sh*.17-hT*.8),hP);gl_FragColor=vec4(c,hW*hA*(sh<.5?.85:sh<1.5?.42+.2*hP:.2+.2*hP));}' });
   const ghostM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...HU, now: { value: 0 } },
     vertexShader: 'uniform float now;varying float age,z;void main(){age=mod(now-float(gl_InstanceID)+' + GHOSTS + '.,' + GHOSTS + '.)/' + GHOSTS + '.;vec4 m=viewMatrix*instanceMatrix*vec4(position,1.);z=-m.z;gl_Position=projectionMatrix*m;}',
     fragmentShader: RAINBOW + 'uniform float hT,hA,hP;uniform vec3 hC;varying float age,z;void main(){vec3 c=mix(hC,rain(age*.9-hT*.6),hP);gl_FragColor=vec4(c,(1.-age)*.6*smoothstep(3.,8.,z)*max(hP,hA*.35));}' });
@@ -392,7 +392,7 @@ const View = (() => {
     const s = Math.hypot(pl.v.x, pl.v.y, pl.v.z), go = pl.rag ? 0 : s;
     trailW += ((go > 16 ? Math.min(1, (go - 16) / 12) : 0) - trailW) * Math.min(1, 8 * dt); trailT += dt; if (trailT > 0.022) { trailT = 0; for (let i = TN - 1; i > 0; i--) tp[i].copy(tp[i - 1]); tp[0].set(pos.x, pos.y + (pl.ground ? 0.2 : 0.8), pos.z); }
     trail.visible = trailW > 0.03; if (trail.visible) { tp.forEach((p, i) => { const k = i < 2 || p.distanceTo(cam.position) < 4.5 ? 0.0001 : (0.15 + 0.12 * H.prism) * trailW * (1 - i / TN); trail.setColorAt(i, tc.copy(H.col).lerp(tc2.setHSL((((clock * 0.8 - i * 0.06) % 1) + 1) % 1, 1, 0.55), H.prism)); M.makeScale(k, k, k).setPosition(p); trail.setMatrixAt(i, M); }); trail.instanceMatrix.needsUpdate = trail.instanceColor.needsUpdate = true; }
-    const f = C.fx ? Math.min(1, Math.max(0, (go - 28) / 40)) : 0; wm.visible = f > 0.02; if (!wm.visible) return; wm.material.opacity = 0.42 * f + 0.3 * H.prism;
+    const f = C.fx ? Math.min(1, Math.max(0, (go - 28) / 40)) : 0; wm.visible = f > 0.02; if (!wm.visible) return; wm.material.opacity = (0.42 * f + 0.3 * H.prism) * Math.min(1, C.wow * 0.6);
     dirV.set(pl.v.x / s, pl.v.y / s, pl.v.z / s); side1.set(dirV.z + 0.001, 0, -dirV.x).normalize(); side2.crossVectors(dirV, side1); qw.setFromUnitVectors(FWD, dirV);
     wind.forEach((p, i) => {
       rel.subVectors(p, pos); const al = rel.dot(dirV);
@@ -439,7 +439,7 @@ const View = (() => {
     shock.forEach((m, n) => { const t = boomT / (0.5 + n * 0.12), e = 1 - (1 - Math.min(1, t)) ** 3; m.visible = C.wow > 0 && t < 1; m.position.copy(boomAt).addScaledVector(gone, n ? 0.72 : 0.6); m.quaternion.copy(boomQ); m.scale.setScalar(0.6 + e * (7 + n * 4 + boomN * 2)); m.material.opacity = (1 - t) ** 2 * 0.9; });
     vapor.visible = C.wow > 0 && (b < 1 || H.press > 0.02); if (!vapor.visible) return;
     if (b < 1) { const e = 1 - (1 - b) ** 3; vapor.quaternion.copy(boomQ); vapor.position.copy(boomAt).addScaledVector(gone, 1 - 0.55 * e); vapor.scale.set(1.1 + e * 4.4, 0.9 - e * 0.5, 1.1 + e * 4.4); VU.pw.value = (1 - b) ** 1.4 * 1.1; VU.boom.value = 1; }
-    else { const k = H.press, j = 1 + Math.sin(clock * 47) * 0.05 * k; dirV.set(pl.v.x, pl.v.y, pl.v.z).normalize(); vapor.quaternion.setFromUnitVectors(UP, dirV); vapor.position.copy(pos); vapor.position.y += 0.9; vapor.scale.set((0.55 + 0.55 * k) * j, 1.25 - 0.35 * k, (0.55 + 0.55 * k) * j); VU.pw.value = k * 0.9; VU.boom.value = 0; }
+    else { const k = H.press, j = 1 + Math.sin(clock * 47) * 0.05 * k; dirV.set(pl.v.x, pl.v.y, pl.v.z).normalize(); vapor.quaternion.setFromUnitVectors(UP, dirV); vapor.position.copy(pos); vapor.position.y += 0.9; vapor.scale.set((0.55 + 0.55 * k) * j, 1.25 - 0.35 * k, (0.55 + 0.55 * k) * j); VU.pw.value = k * 0.9 * Math.min(1, 0.3 + C.wow * 0.35); VU.boom.value = 0; }
   }
   function barrier(n, pl) {
     wave = 0; H.next = 0; H.press = 0; C.kick = 26 + n * 8; C.dist += 3 + n; C.jolt = 1; boomN = n; dirV.set(pl.v.x, pl.v.y, pl.v.z).normalize(); boomT = 0; boomAt.copy(pos); boomAt.y += 0.9; boomQ.setFromUnitVectors(UP, dirV); printM.uniforms.tint.value.setHex([0x35c8ff, 0xb45cff, 0xff4fb4][n]); shock[0].material.color.copy(printM.uniforms.tint.value);
@@ -512,8 +512,7 @@ const View = (() => {
   }
 
   // ---------- camera ----------
-  // Trails behind on a soft spring, widens with speed, never passes through geometry,
-  // and only turns by itself after the mouse has been still for a while.
+  // Trails behind on a soft spring, widens with speed, never passes through geometry.
   function look(dx, dy) { C.yaw -= dx; C.pitch = Math.max(-0.95, Math.min(1.25, C.pitch + dy)); if (dx || dy) C.idle = 0; }
   // Menu pages that show something off park the camera themselves: { yaw, pitch, dist, x, y, z (from the runner), side (how far right of centre it sits) }
   let aside = false;
@@ -523,13 +522,9 @@ const View = (() => {
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(1); sun.target.position.copy(pos); sun.position.copy(pos).addScaledVector(SUN, 160);
   }
   function camera(pl, dt) {
-    if (C.show) return parked(C.show); if (aside) { aside = false; cam.clearViewOffset(); cam.fov = 0; }    const p = pos, s = pl.speed, sp = Math.hypot(s, pl.v.y), fast = sp > 12 && !pl.rag ? 1 - Math.exp(-(sp - 12) / 34) : 0, e = r => 1 - Math.exp(-r * dt);
-    C.idle += dt;
-    if (C.idle > 1.4 && (s > 5 || Math.abs(pl.v.y) > 22) && !pl.rag) {
-      const ramp = Math.min(1, (C.idle - 1.4) / 1.2), d = angDelta(Math.atan2(-pl.v.x, -pl.v.z), C.yaw);
-      if (C.auto && Math.abs(d) < 2.4 && s > 5) C.yaw += d * e(1.5 * ramp); // off unless asked for: the view is yours
-      const slope = pl.ground ? Math.atan2(pl.v.y, s) : (pl.v.y < 0 ? Math.max(-1.1, pl.v.y * 0.02) : Math.min(0.85, Math.max(0, pl.v.y - 14) * 0.02)) // look where you are falling, or where a launch is taking you; C.pitch += (0.2 - slope * 0.55 - C.pitch) * e(1.1 * ramp);
-    }
+    if (C.show) return parked(C.show); if (aside) { aside = false; cam.clearViewOffset(); cam.fov = 0; }
+    const p = pos, s = pl.speed, sp = Math.hypot(s, pl.v.y), fast = sp > 12 && !pl.rag ? 1 - Math.exp(-(sp - 12) / 34) : 0, e = r => 1 - Math.exp(-r * dt);
+    C.idle += dt; // the view is yours: nothing here turns it except a string of hoops
     if (pl.ride > 0 && C.idle > 0.2) { if (s > 5) C.yaw += angDelta(Math.atan2(-pl.v.x, -pl.v.z), C.yaw) * e(5); C.pitch += (0.2 - Math.atan2(pl.v.y, s) * 0.6 - C.pitch) * e(4); } // on a string of hoops, look where it's taking you
     if (C.f.distanceTo(p) > 40) { C.f.copy(p).setY(p.y + 1.5); C.was = null; }
     const was = C.was || (C.was = V3().copy(p)), chase = (k, r, up) => { const q = Math.exp(-r * dt), v = dt > 0 ? (p[k] - was[k]) / dt : 0; C.f[k] = p[k] + up + (C.f[k] - was[k] - up) * q - v / r * (1 - q); }; chase('x', 17 + s * 0.6, 0); chase('z', 17 + s * 0.6, 0); // stiffer when fast, so the runner never escapes the frame
@@ -565,8 +560,8 @@ const View = (() => {
     else if (e === 'impact') { burst(0xffffff, 3, pl.wall); puff(10, 5, 1); C.kick = -8; held = 1; }
     else if (e === 'crash') { puff(26, 7, 1); held = 1; } else if (e === 'grab' || e === 'getup') { puff(4, 1.5, e === 'grab' ? 1.6 : 0); held = 1; }
   }
-  function frame(pl, x, y, z, dt) {
-    clock += dt; pos.set(x, y, z); rush(pl, dt); stream(pl, 3.5); adapt(dt); animate(pl, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); aura(); effects(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
+  function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
+    clock += dt; pos.set(x, y, z); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); aura(); effects(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
     camera(pl, dt); renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); renderer.shadowMap.autoUpdate = true;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
