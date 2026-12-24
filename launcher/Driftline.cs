@@ -50,11 +50,12 @@ static class Driftline
     static void Play(string engine, string url, bool windowed)
     {
         string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name, "Window");
-        var p = Process.Start(new ProcessStartInfo(engine, "--app=" + url + " --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-background-mode --force_high_performance_gpu " + (windowed ? "--window-size=1280,800" : "--start-fullscreen")) { UseShellExecute = false });
-        string me = Application.ExecutablePath; Icon big = Icon.ExtractAssociatedIcon(me), small = new Icon(big, 16, 16); var dressed = new HashSet<IntPtr>(); var clock = Stopwatch.StartNew(); long seen = 0; bool any = false;
+        var p = Process.Start(new ProcessStartInfo(engine, "--app=" + url + " --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-background-mode --force_high_performance_gpu --edge-skip-compat-layer-relaunch " + (windowed ? "--window-size=1280,800" : "--start-fullscreen")) { UseShellExecute = false });
+        string me = Application.ExecutablePath; Icon big = Icon.ExtractAssociatedIcon(me), small = new Icon(big, 16, 16); var dressed = new HashSet<IntPtr>(); var clock = Stopwatch.StartNew(); long seen = 0; bool any = false, ours = true;
         // Dress the window as Driftline, then wait for it to go away
-        while (!p.HasExited)
+        while (true)
         {
+            if (p.HasExited) { var next = any ? null : Heir(); if (next == null) { if (any || clock.ElapsedMilliseconds > 15000) break; Thread.Sleep(50); continue; } p = next; ours = false; }
             var mine = Windows(p.Id); foreach (var w in mine)
             {
                 if (dressed.Add(w)) Brand(w, me);
@@ -65,8 +66,14 @@ static class Driftline
             Thread.Sleep(any ? 400 : 30);
         }
         // Give it time to save, then make sure nothing is left running. Only the copy started above, never the player's own browser
-        try { if (!p.WaitForExit(8000)) p.Kill(); } catch (Exception) { }
+        try { if (!p.WaitForExit(8000) && ours) p.Kill(); } catch (Exception) { }
         GC.KeepAlive(big); GC.KeepAlive(small);
+    }
+
+    // The engine sometimes hands over to another process of its own as it starts. Follow the game's window there
+    static Process Heir()
+    {
+        IntPtr w = FindWindow("Chrome_WidgetWin_1", Name); uint pid; if (w == IntPtr.Zero) return null; GetWindowThreadProcessId(w, out pid); try { return Process.GetProcessById((int)pid); } catch (ArgumentException) { return null; }
     }
 
     static List<IntPtr> Windows(int pid)
