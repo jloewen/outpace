@@ -150,6 +150,6 @@ const Levels = (() => {
   for (const c of CATS) c.levels = () => list.filter(d => c[3].includes(d.id) || d.cat === c[0]).sort((a, b) => hard(a) - hard(b));
   const order = () => CATS.flatMap(c => c.levels()), catOf = d => CATS.find(c => c.levels().includes(d));
   // Layout numbers. Raise a level's number when its shape changes: older times and replays are then marked instead of compared
-  const REV = { piano: 2, leaves: 2, rooftops: 2, toadstools: 2, domino: 2, train: 2, meteor: 2, morning: 2, stones: 3, bridge: 2, sugar: 2, coaster: 2, pinball: 2, drain: 3, pipeline: 2, aqueduct: 2, bamboo: 2, shelves: 2, orbit: 2, firefly: 2, drums: 2, jelly: 2, moonwalk: 2, popcorn: 2, hurricane: 2, abbey: 2, sandstorm: 2, crossroads: 2, fleet: 2, dragon: 2, snake: 2, canyon: 2, clock: 2, cake: 2, bean: 2, works: 4 }, rev = d => d && d.mine ? 1 : (REV[d && d.id] || 1) + 1; // + 1: version 3 changed how everything moves
+  const REV = { piano: 2, leaves: 2, rooftops: 2, toadstools: 2, domino: 2, train: 2, meteor: 2, morning: 2, stones: 3, bridge: 2, sugar: 2, coaster: 2, pinball: 2, drain: 3, pipeline: 2, aqueduct: 2, bamboo: 2, shelves: 2, orbit: 2, firefly: 2, drums: 2, jelly: 2, moonwalk: 2, popcorn: 2, hurricane: 2, abbey: 2, sandstorm: 2, crossroads: 2, fleet: 2, dragon: 2, snake: 2, canyon: 2, clock: 2, cake: 2, bean: 2, works: 4 }, rev = d => d && d.mine ? 1 : (REV[d && d.id] || 1) + 2; // + 1: version 3 changed how everything moves. + 1: version 3.2 made stamina scarce
   return { list, add, ready, CATS, order, catOf, rev, grade, HARD };
 })();

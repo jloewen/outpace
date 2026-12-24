@@ -19,7 +19,7 @@
     } });
 
   // ---------- 7. Redline Canyon: no floor, only walls ----------
-  add({ id: 'redline', par: 36, name: 'Redline Canyon', pal: 'Martian', pats: ['strata', 'strata', 'blotch', 'stripe', 'strata'], seed: 77, clear: 1, fall: 34, lamp: 'dawn',
+  add({ id: 'redline', par: 45, name: 'Redline Canyon', pal: 'Martian', pats: ['strata', 'strata', 'blotch', 'stripe', 'strata'], seed: 77, clear: 1, fall: 34, lamp: 'dawn',
     build(S) {
       const sides = (a0, L, w = 24) => { for (const s of [-1, 1]) { let a = a0; while (a < L) { const l = Math.min(L - a, S.int(18, 34)), d = w + S.int(0, 9), t = S.int(26, 58); const lo = s > 0 ? d : -d - 26, hi = s > 0 ? d + 26 : -d; S.box(a, lo, -90, a + l, hi, 0 + S.int(-14, 4), 'body'); S.box(a, s > 0 ? lo + 4 : lo, 4 - 18, a + l, s > 0 ? hi : hi - 4, t, S.pick(['stone', 'alt', 'body'])); S.box(a, s > 0 ? lo + 2 : lo, t, a + l, s > 0 ? hi : hi - 2, t + 3, 'top'); a += l; } } };
       const ledge = (a0, a1, w = 6, h = 0, b = 0) => { S.box(a0, b - w, h - 3, a1, b + w, h, 'top'); S.box(a0 + 1, b - w + 1, h - 60, a1 - 1, b + w - 1, h - 3, 'body'); };
@@ -38,7 +38,7 @@
     } });
 
   // ---------- 8. Bounce House: pads, pipes and big square blocks ----------
-  add({ id: 'bounce', par: 32, name: 'Bounce House', pal: 'Cartridge', pats: ['tile', 'brick', 'checker', 'plain', 'dots'], seed: 88, sea: -50, clear: 1.1, fall: 46,
+  add({ id: 'bounce', par: 36, name: 'Bounce House', pal: 'Cartridge', pats: ['tile', 'brick', 'checker', 'plain', 'dots'], seed: 88, sea: -50, clear: 1.1, fall: 46,
     build(S) {
       const pipe = (a, b, w, h, m = 'accent') => { S.box(a - w, b - w, S.low - 1, a + w, b + w, h - 3, m); S.box(a - w - 0.8, b - w - 0.8, h - 3, a + w + 0.8, b + w + 0.8, h, m); };
       const block = (a, b, h, s = 4, m = 'glow') => { S.box(a - s / 2, b - s / 2, h, a + s / 2, b + s / 2, h + s, m); };
