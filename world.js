@@ -88,22 +88,26 @@ const World = (() => {
 
   const mega = Mega.bind(stream, tools, C, L, isHome);
   // ---------- decks: one island per cell, or a storey of an endless tower ----------
-  function isSpire(i, j) { const q = i * 8192 + j; let v = memoCol.get(q); if (v === undefined) { const n = (a, b) => hash(a, b, 0, 90) < 0.075; v = (i === 1 && j === 0) || (Math.abs(i) + Math.abs(j) > 1 && n(i, j) && !n(i - 1, j) && !(i === 2 && j === 0)); memoCol.set(q, v); } return v; }
+  // Towers stand 3 to 7 storeys tall, then stop: open air, and further up something else. spireAt = { k0, n } for the tower a level belongs to, or null
+  function column(i, j) { const q = i * 8192 + j; let v = memoCol.get(q); if (v === undefined) { const n = (a, b) => hash(a, b, 0, 90) < 0.11; v = (i === 1 && j === 0) || (Math.abs(i) + Math.abs(j) > 1 && n(i, j) && !n(i - 1, j) && !(i === 2 && j === 0)); memoCol.set(q, v); } return v; }
+  const TALLEST = 7, EVERY = 15;
+  function spireAt(i, j, k) { if (!column(i, j)) return null; const home = i === 1 && j === 0, c = home ? 0 : Math.floor((k + Math.floor(hash(i, j, 0, 97) * EVERY)) / EVERY); if (home) { if (k >= -2 && k < 4) return { k0: -2, n: 6 }; if (k > -20 && k < 20) return null; } const c2 = Math.floor((k + Math.floor(hash(i, j, 0, 97) * EVERY)) / EVERY), k0 = c2 * EVERY - Math.floor(hash(i, j, 0, 97) * EVERY) + 2 + Math.floor(hash(i, j, c2, 98) * 4), n = 3 + Math.floor(hash(i, j, c2, 99) * (TALLEST - 2)); return hash(i, j, c2, 96) < 0.7 && k >= k0 && k < k0 + n ? { k0, n } : null; }
+  const isSpire = (i, j, k) => !!spireAt(i, j, k), byRoof = (i, j, k) => isSpire(i, j, k - 1) || isSpire(i, j, k - 2) || isSpire(i, j, k + 1); // room to stand on the roof, and nothing jammed under the foot
   // Shafts of open air, 256 m across and most of 500 m tall, wander through the world. Nothing but sky and the odd hoop
   const shaft = (i, j, k) => { const c = Math.floor((k + hash(Math.floor(i / 2), Math.floor(j / 2), 0, 93) * 10) / 10); return !isHome(i, j, k) && !isHome(i - 1, j, k) && !isHome(i + 1, j, k) && !isHome(i, j - 1, k) && !isHome(i, j + 1, k) && hash(Math.floor(i / 2), Math.floor(j / 2), c, 91) < 0.13; };
   function deck(i, j, k) {
     const q = key(i, j, k); let d = memoDeck.get(q); if (d !== undefined) return d;
     const h = s => hash(i, j, k, s), g = zone(i, j, k), size = s => g.deck[0] + Math.floor(h(s) * (g.deck[1] - g.deck[0] + 1));
-    if (isSpire(i, j)) d = { x: i * C, z: j * C, y: k * L, hx: 34, hz: 24, spire: true };
+    if (isSpire(i, j, k)) d = { x: i * C, z: j * C, y: k * L, hx: 34, hz: 24, spire: true };
     else if (!i && !j && !k) d = { x: 0, z: 0, y: 0, hx: 26, hz: 26 };
-    else if (shaft(i, j, k)) d = null;
+    else if (shaft(i, j, k) || (!isHome(i, j, k) && byRoof(i, j, k))) d = null;
     else if (!isHome(i, j, k) && mega.near(i, j, k)) d = null; // a landmark stands here
     else if (isHome(i, j, k) || (mod(k, g.every) === 0 && h(1) < g.density * OPT.islands)) d = { x: i * C + (h(2) * 9 | 0) - 4, z: j * C + (h(3) * 9 | 0) - 4, y: k * L + (h(4) * 11 | 0) - 5, hx: size(5), hz: size(6) };
     else d = null;
     memoDeck.set(q, d); return d;
   }
   // Clear air above a deck, before the next thing that could be there
-  const full = (i, j, k) => !!deck(i, j, k) || (!isSpire(i, j) && !!mega.near(i, j, k)), above = (i, j, k) => full(i, j, k + 1) ? 24 : full(i, j, k + 2) ? 68 : 110;
+  const full = (i, j, k) => !!deck(i, j, k) || (!isSpire(i, j, k) && !!mega.near(i, j, k)), above = (i, j, k) => full(i, j, k + 1) ? 24 : full(i, j, k + 2) ? 68 : 110;
   // Where a route meets a deck. ax 0 = along x, 1 = along z. u = position along the route, w = across it.
   function edge(d, ax, side) {
     if (!d) return null;
@@ -234,7 +238,7 @@ const World = (() => {
   function load(def) {
     course = null; cells.clear(); nearKey = null; if (!def) return null;
     const pal = [...PALETTES, PALETTES.play].find(p => p.name === def.pal), z = { id: "level:" + def.id, name: def.name, title: def.name, pal: def.pal, mat: palette(pal, def.pats, 0.99), sky: def.sky || pal.sky, weather: def.lamp || pal.lamp, haze: 1, clear: def.clear || pal.clear, hard: 0.5, lift: 1 };
-    const all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, K = maker(all, z), info = def.make(K, all, z), map = new Map();
+    const all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, K = maker(all, z); if (def.prepare && !def.ready) def.prepare(); const info = def.make(K, all, z), map = new Map();
     for (const v of all.vols) if (v.type === "hoop") rings(K, v);
     const home = (x, y, zz) => { const i = idx(x), j = idx(zz), k = lev(y), q = key(i, j, k); let c = map.get(q); if (!c) map.set(q, c = { i, j, k, q, z, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); return c; };
     for (const kind of ["boxes", "deco"]) for (const b of all[kind]) { const c = home(b.x, b.y, b.z); c[kind].push(b); [b.x, b.y, b.z].forEach((v, a) => { const e = Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2] + 0.1; c.lo[a] = Math.min(c.lo[a], v - e); c.hi[a] = Math.max(c.hi[a], v + e); }); }
@@ -316,12 +320,15 @@ const World = (() => {
         const t = tools(stream(i, j, k, 220 + n)), f = [i * C + sx * EDGE, s.vol, j * C + sz * EDGE], y0 = k * L; for (let m = t.int(1, 5); m--;) { const w = t.int(4, 14) / 2, d = t.int(4, 14) / 2, h = t.int(1, 6) / 2, X = f[0] + sx * t.num(3, 43), Z = f[2] + sz * t.num(3, 43), Y = y0 + t.num(-12, 20); if (c.boxes.some((q, o) => o >= from && Math.abs(q.x - X) < q.r + w && Math.abs(q.z - Z) < q.r + d && Math.abs(q.y - Y) < q.r + 3)) continue; K.block(X - w / 2, Y - h, Z - d / 2, X + w / 2, Y, Z + d / 2, t.pick(['top', 'alt', 'body', 'stone', 'accent'])); } }
     }
     function spire() {
-      const { x, y, z } = D, two = Math.floor(k / 2), r = stream(i, j, two, 300), lanes = [[-50, 0.5, 0, 50, 11.5, 8.5], [-50, 0.5, 24, 50, 11.5, 32.5]];
+      const { x, y, z } = D, at = spireAt(i, j, k), up = k - at.k0, last = up === at.n - 1, two = Math.floor(k / 2), r = stream(i, j, at.k0, 300), lanes = [[-50, 0.5, 0, 50, 11.5, 8.5], [-50, 0.5, 24, 50, 11.5, 32.5]];
       K.block(x - 24, y - 1, z + 1, x + 24, y, z + 11, 'top'); K.block(x - 24, y + 23, z + 1, x + 24, y + 24, z + 11, 'top'); // floors of the two through-tunnels
       K.block(x - 34, y - 2, z - 24, x - 24, y, z + 24, 'top'); K.block(x + 24, y + 22, z - 24, x + 34, y + 24, z + 24, 'top'); // landing decks
-      if (!sideUse(i, j, k, 0, 1)) K.launch(0, x + 24, 1, y, z + 6, 10, g.lift); if (!sideUse(i, j, k + 1, 0, -1)) K.launch(0, x - 24, -1, y + 24, z + 6, 10, g.lift);
+      // What the free balconies hold changes from floor to floor: a launch ramp at most once a side, then pads, hoops, plain ledges
+      const off = Math.floor(hash(i, j, at.k0, 301) * 3); for (const [s, h, q] of [[1, 0, up + off], [-1, 24, up + off + 1]]) { if (sideUse(i, j, s > 0 ? k : k + 1, 0, s > 0 ? 1 : -1)) continue; const X = x + s * 24, turn = q % 3; if (up < 3 && turn === 0) K.launch(0, X, s, y + h, z + 6, 10, g.lift); else if (turn === 1) { const a = X + s * (s > 0 === (h > 0) ? 5 : 14); K.block(a - 4, y + h - 2, z + 2, a + 4, y + h, z + 10, 'alt'); K.block(a - 2.5, y + h, z + 3.5, a + 2.5, y + h + 0.5, z + 8.5, 'up', { kind: 'pad', pow: Math.sqrt(52 * (22 + 6 * (q % 4))) }); } else if (turn === 2) c.vols.push({ id: nextId++, type: 'hoop', x: X + s * 20, y: y + h + 7, z: z + 6, d: [s, 0, 0], rad: 4.4, tier: 1 + q % 2 }); }
+      if (last) { K.block(x - 26, y + L - 1, z - 18, x + 26, y + L, z + 18, 'top'); K.block(x - 27, y + L - 2.4, z - 19, x + 27, y + L - 1, z + 19, 'accent'); for (const [a, b] of [[-23, -15], [23, -15], [-23, 15], [23, 15]]) K.block(x + a - 2, y + L, z + b - 2, x + a + 2, y + L + 5 + hash(i, j, k, 302 + a) * 9, z + b + 2, 'body'); if (hash(i, j, k, 305) < 0.5) K.launch(0, x + 4, 1, y + L, z, 10, Math.max(1.2, g.lift)); else { K.block(x - 3, y + L, z - 3, x + 3, y + L + 0.6, z + 3, 'up', { kind: 'pad', pow: Math.sqrt(52 * 46) }); } }
       const s = K.stage({ ox: x, oy: y, oz: z, sx: 1, sz: 1, swap: false }, { a: [-34, 34], b: [-50, 50], h: [0, L] }, stream(i, j, k, 310), { storey: mod(k, 2), style: hash(i, j, two, 320) }, lanes);
-      if (LIB.tower.length) run(draw(LIB.tower, e => weight(e, g), r), s);
+      // No style twice in one tower
+      if (LIB.tower.length) { const pool = LIB.tower.slice(); let e; const g0 = zone(i, j, at.k0); for (let n = 0; n <= up; n++) { e = draw(pool, q => weight(q, g0), r); pool.splice(pool.indexOf(e), 1); } run(e, s); }
     }
     function island() {
       const { x, y, z, hx, hz } = D, home = !i && !j && !k, head = Math.min(above(i, j, k), 110), sides = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([ax, s]) => ({ ax, s, use: sideUse(i, j, k, ax, s) }));

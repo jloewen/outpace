@@ -1,6 +1,6 @@
 # Driftline
 
-A third-person parkour game that runs in the browser: eleven timed levels and an endless sandbox. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 61 timed levels in ten categories, an endless sandbox, a level designer, replays and a wardrobe. Built with Three.js, no build step.
 
 ## Play it locally
 
@@ -22,10 +22,21 @@ Any other static file server works too. The game loads Three.js and its fonts fr
 | `main.js` | Input, settings, menu, sound, game loop |
 | `player.js` | Movement |
 | `run.js` | Level timer, gates, the line of lights |
-| `levels.js`, `lv_a.js`, `lv_b.js`, `lv_c.js` | Level building tools and the eleven levels |
+| `levels.js`, `lv_a.js`, `lv_b.js`, `lv_c.js` | Level building tools, the menu categories and the eleven hand-built levels |
+| `kit.js` | Blocks, styles and scenery that levels are made from |
+| `lv_d.js` | Fifty levels made from those blocks, one line of text each |
+| `maker.js` | Level designer |
+| `replay.js` | Recording, packing and playing back runs |
+| `wear.js` | Hats, scarves, colours and the wardrobe page |
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |
 | `palettes.js` | Colours |
 | `world.js`, `mega.js`, `st_*.js` | The endless sandbox |
-| `bot.js`, `test.js`, `lab*.js`, `audit.js`, `perf.js`, `tour*.js` | Development and testing only |
+| `bot.js`, `test.js`, `pool.js`, `lab*.js`, `audit.js`, `perf.js`, `tour*.js` | Development and testing only |
+| `IDEAS.txt` | What could be added, changed or cut next |
+
+## Making a level
+Open Level designer in the menu. Pick a style, add blocks, and change each one with its sliders while the real level is rebuilt beside you. Your levels are saved in the browser. Copy level code turns one into text you can send to someone, and Paste a level code adds it at the other end.
+
+Built-in levels use the same blocks. One line in `lv_d.js` is one level: `gaps n5 g12 | slide L120 D36 >` means five platforms 12 m apart, a gate, a 120 m slide dropping 36 m, and a right-hand corner.

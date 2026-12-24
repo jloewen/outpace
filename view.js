@@ -218,11 +218,11 @@ const View = (() => {
   }
 
   // ---------- runner: a stickman cut from square blocks, flat coloured like a sprite ----------
-  const lam = c => new THREE.MeshLambertMaterial({ color: c }), ink = lam(0x262d4a), coral = lam(0xff6f57), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lam = c => new THREE.MeshLambertMaterial({ color: c }), ink = lam(0x262d4a), coral = lam(0xff6f57), white = new THREE.MeshBasicMaterial({ color: 0xffffff }), hatM = new THREE.MeshLambertMaterial({ vertexColors: true });
   // Three flat tones by which way a face points, nothing smooth. At speed the whole figure takes on colour, then turns into a rainbow hologram
-  for (const m of [ink, coral]) m.onBeforeCompile = s => {
+  for (const m of [ink, coral, hatM]) m.onBeforeCompile = s => {
     Object.assign(s.uniforms, HU); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float hT,hP,hA;uniform vec3 hC;' + RAINBOW)
-      .replace('#include <dithering_fragment>', 'vec3 fn=normalize(vNormal);float tone=fn.y>.6?1.7:abs(fn.x)>.6?.72:1.;gl_FragColor.rgb=diffuse*tone;float rim=tone>1.5?.75:tone<.8?.15:.4;gl_FragColor.rgb=mix(gl_FragColor.rgb,hC*(.45+rim*.9),hA*' + (m === ink ? '.8' : '.35') + ');float band=floor(vViewPosition.y*8.)/8.;vec3 holo=rain(rim*.4+band*.45-floor(hT*10.)*.07);holo=holo*holo*.85+.12+rim*.25;gl_FragColor.rgb=mix(gl_FragColor.rgb,holo,hP);');
+      .replace('#include <dithering_fragment>', 'vec3 fn=normalize(vNormal);float tone=fn.y>.6?1.7:abs(fn.x)>.6?.72:1.;gl_FragColor.rgb=diffuseColor.rgb*tone;float rim=tone>1.5?.75:tone<.8?.15:.4;gl_FragColor.rgb=mix(gl_FragColor.rgb,hC*(.45+rim*.9),hA*' + (m === ink ? '.8' : '.35') + ');float band=floor(vViewPosition.y*8.)/8.;vec3 holo=rain(rim*.4+band*.45-floor(hT*10.)*.07);holo=holo*holo*.85+.12+rim*.25;gl_FragColor.rgb=mix(gl_FragColor.rgb,holo,hP);');
   };
   const joint = (parent, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); parent.add(o); return o; };
   const mesh = (parent, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = m !== white; parent.add(o); return o; };
@@ -239,6 +239,14 @@ const View = (() => {
   // Head: a pixel circle in every direction, made of three crossed slabs and a core
   { const u = 0.115, o = mesh(head, join([cut(u * 5, u * 3, u * 3), cut(u * 3, u * 5, u * 3), cut(u * 3, u * 3, u * 5), cut(u * 4.2, u * 4.2, u * 4.2)]), ink, 0, 0.27, 0); o.userData.shell = puffed(u * 4.4, u * 4.4, u * 4.4); }
   const eyes = [-0.1, 0.1].map(x => mesh(head, cut(0.1, 0.13, 0.1), white, x, 0.28, 0.27));
+  // Hat: every block of it in one mesh, so any hat costs a single draw
+  const hat = mesh(head, new THREE.BufferGeometry(), hatM, 0, 0.5575, 0); hat.visible = false; hat.scale.setScalar(0.05);
+  let outfit = Wear.DEF;
+  function wear(w) {
+    outfit = w = Wear.clean(w); ink.color.setHex(w.body); coral.color.setHex(w.trim); white.color.setHex(w.eye); const B = Wear.boxes(w.hat, w.h1, w.h2); hat.visible = B.length > 0; hat.geometry.dispose();
+    if (B.length) { const g = join(B.map(([x, y, z, a, h, d]) => cut(a, h, d).translate(x, y, z))), c = new Float32Array(B.length * 108), k = new THREE.Color(); B.forEach((b, i) => { k.setHex(b[6]); for (let v = 0; v < 36; v++) c.set([k.r, k.g, k.b], (i * 36 + v) * 3); }); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); hat.geometry = g; }
+    scarf.cut(w);
+  }
   // Two square bars per limb, overlapping at the joint
   function limb(parent, x, y, a, b, r) {
     const u = joint(parent, x, y, 0), l = joint(u, 0, -a, 0), e = joint(l, 0, -b, 0);
@@ -357,21 +365,23 @@ const View = (() => {
   }
   // Scarf tails: the one soft thing on the figure, so speed and direction read from behind
   const scarf = (() => {
-    const N = 7, tails = [0.07, -0.07].map(x => ({ x, p: Array.from({ length: N }, () => V3(0, 0, 0)) })), d = V3();
-    const m = new THREE.InstancedMesh(cut(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xff6f57 }), N * 2); m.frustumCulled = false; scene.add(m);
+    let N = 7, wide = 0.105, grow = -0.006, tails = []; const d = V3(), MOST = 48, k = new THREE.Color();
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), MOST); m.frustumCulled = false; for (let i = 0; i < MOST; i++) m.setColorAt(i, k); scene.add(m);
+    function shape(w) { const [, T, n, a, b, gap] = Wear.CUTS[w.cut]; N = n; wide = a; grow = b; tails = Array.from({ length: T }, (_, q) => ({ x: ((T - 1) / 2 - q) * gap, p: Array.from({ length: N }, (_, i) => V3(pos.x, pos.y + 1.3 - i * 0.1, pos.z)) })); m.count = T * N; m.visible = T > 0; for (let q = 0; q < T; q++) for (let i = 0; i < N; i++) m.setColorAt(q * N + i, k.setHex(Wear.segment(w, i, q, N))); m.instanceColor.needsUpdate = true; }
     function update(dt, pl) {
       const s = pl.rag ? 0 : Math.min(1, pl.speed / 14); m.position.copy(pos); const floor = pl.rag ? Math.min(...pl.rag.q.map(p => p.y)) : pl.ground ? pos.y + 0.06 : -1e9; // moves in step with the body, and lies on the ground with it
       tails.forEach((t, n) => {
-        const L = n ? 0.085 : 0.115; neck.localToWorld(t.p[0].set(t.x, 0.02, -0.13));
+        const L = tails.length === 2 && n ? 0.085 : 0.115; neck.localToWorld(t.p[0].set(t.x, 0.02, -0.13));
         for (let i = 1; i < N; i++) {
           const p = t.p[i], q = t.p[i - 1]; p.y -= (1 - s * 0.8) * 3 * dt; p.y += Math.sin(beat * 1.9 - i * 1.1 + n * 2) * 0.05 * (0.25 + s); p.x += Math.cos(beat * 1.4 - i + n) * 0.025 * s;
           d.subVectors(p, q); const l = d.length() || 1; p.copy(q).addScaledVector(d, L / l); if (p.y < floor) p.y = floor;
         }
-        t.p.forEach((p, i) => { const w = 0.105 - i * 0.006; m.setMatrixAt(n * N + i, M.makeScale(w, w, w).setPosition(p.x - pos.x, p.y - pos.y, p.z - pos.z)); });
+        t.p.forEach((p, i) => { const w = Math.max(0.02, wide + i * grow); m.setMatrixAt(n * N + i, M.makeScale(w, Math.max(w, 0.1), Math.max(w, 0.1)).setPosition(p.x - pos.x, p.y - pos.y, p.z - pos.z)); });
       }); m.instanceMatrix.needsUpdate = true;
     }
-    return { mesh: m, update };
+    return { mesh: m, update, cut: shape };
   })();
+  wear(outfit);
 
   // ---------- speed trail (a string of cubes) + wind streaks ----------
   const TN = 40, tp = Array.from({ length: TN }, () => V3(0, 0, 0)), cube = new THREE.BoxGeometry(1, 1, 1);
@@ -505,8 +515,15 @@ const View = (() => {
   // Trails behind on a soft spring, widens with speed, never passes through geometry,
   // and only turns by itself after the mouse has been still for a while.
   function look(dx, dy) { C.yaw -= dx; C.pitch = Math.max(-0.95, Math.min(1.25, C.pitch + dy)); if (dx || dy) C.idle = 0; }
+  // Menu pages that show something off park the camera themselves: { yaw, pitch, dist, x, y, z (from the runner), side (how far right of centre it sits) }
+  let aside = false;
+  function parked(s) {
+    const cp = Math.cos(s.pitch), dx = Math.sin(s.yaw) * cp, dy = Math.sin(s.pitch), dz = Math.cos(s.yaw) * cp, x = pos.x + (s.x || 0), y = pos.y + (s.y || 0), z = pos.z + (s.z || 0); let R = s.dist; if (s.solid) { const h = World.ray(x, y, z, dx, dy, dz, R + 0.3, true); if (h) R = Math.max(1.2, h.t - 0.3); }
+    cam.position.set(x + dx * R, y + dy * R, z + dz * R); cam.rotation.set(-s.pitch, s.yaw, 0, 'YXZ'); cam.fov = C.fov = s.fov || 50; const W = target.width, Hh = target.height; cam.setViewOffset(W, Hh, -Math.round(W * (s.side || 0)), 0, W, Hh); aside = true; C.f.copy(pos); C.f.y += 1.6; C.was = null; root.visible = s.runner !== false;
+    sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(1); sun.target.position.copy(pos); sun.position.copy(pos).addScaledVector(SUN, 160);
+  }
   function camera(pl, dt) {
-    const p = pos, s = pl.speed, sp = Math.hypot(s, pl.v.y), fast = sp > 12 && !pl.rag ? 1 - Math.exp(-(sp - 12) / 34) : 0, e = r => 1 - Math.exp(-r * dt);
+    if (C.show) return parked(C.show); if (aside) { aside = false; cam.clearViewOffset(); cam.fov = 0; }    const p = pos, s = pl.speed, sp = Math.hypot(s, pl.v.y), fast = sp > 12 && !pl.rag ? 1 - Math.exp(-(sp - 12) / 34) : 0, e = r => 1 - Math.exp(-r * dt);
     C.idle += dt;
     if (C.idle > 1.4 && (s > 5 || Math.abs(pl.v.y) > 22) && !pl.rag) {
       const ramp = Math.min(1, (C.idle - 1.4) / 1.2), d = angDelta(Math.atan2(-pl.v.x, -pl.v.z), C.yaw);
@@ -564,5 +581,5 @@ const View = (() => {
     renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); const url = renderer.domElement.toDataURL(); if (m) scene.remove(m); root.visible = true; for (const o of keep) o.visible = true; return url;
   }
   pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250, true); prime(); // enough to stand in before the first frame
-  return { fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  return { wear, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();

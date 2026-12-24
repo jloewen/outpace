@@ -1,4 +1,4 @@
-// The toolkit the ten levels are built with. The levels themselves live in lv_a.js, lv_b.js and lv_c.js.
+// The toolkit the levels are built with. The first eleven live in lv_a.js, lv_b.js and lv_c.js; the rest are put together from blocks (kit.js) in lv_d.js.
 // A level is laid like track: a cursor walks forward, every section builds in its own frame (a = forward, b = right, h = up)
 // and then moves the cursor on. Along the way it records gates to pass and the route a runner would take.
 const Levels = (() => {
@@ -6,15 +6,15 @@ const Levels = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   function site(K, all, z, def) {
-    let seed = def.seed | 0; const r = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    let seed = def.seed | 0; const alts = [], r = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const f = { x: 0, y: 0, z: 0, d: 0 }, later = [], gates = [], route = [], keep = []; let strings = 0;
     const zone3 = (...e) => { const p = S.at(e[0], e[1], e[2]), q = S.at(e[3], e[4], e[5]); return { lo: p.map((v, n) => Math.min(v, q[n])), hi: p.map((v, n) => Math.max(v, q[n])) }; };
     const S = {
-      ...World.tools(r), P, f, gates, route, keep, clamp,
+      ...World.tools(r), P, f, gates, route, keep, clamp, alts, dry: def.dry, reseed(v) { seed = v | 0; }, // alts = other ways past the same stretch: { at: route index where it leaves, r: points }
       at(a, b, h) { const F = DIR[f.d]; return [f.x + F[0] * a - F[1] * b, f.y + h, f.z + F[1] * a + F[0] * b]; },
       dir(a, b, h) { const F = DIR[f.d]; return [F[0] * a - F[1] * b, h, F[1] * a + F[0] * b]; },
       get yaw() { const F = DIR[f.d]; return Math.atan2(-F[0], -F[1]); },
-      get low() { return (def.sea ?? -200) - f.y; }, // how far down the ground, sea or lava is from here
+      get low() { return (def.sea ?? def.low ?? -200) - f.y; }, // how far down the ground, sea or lava is from here
       // ---------- blocks ----------
       box(a0, b0, h0, a1, b1, h1, m = 'body', o = {}) {
         const p = S.at(a0, b0, h0), q = S.at(a1, b1, h1), lo = p.map((v, n) => Math.min(v, q[n])), hi = p.map((v, n) => Math.max(v, q[n])), n = lo.map((v, k) => Math.max(1, Math.ceil((hi[k] - v) / 90))); if (hi.some((v, k) => v - lo[k] < 0.05)) return;
@@ -102,7 +102,7 @@ const Levels = (() => {
       gate(kind = 'check', o = {}) {
         const w = o.w || 9, len = o.len || 14, m = kind === 'check' ? 'glow' : 'white', n = gates.length, c = S.at(6, 0, 0), k = kind === 'finish' ? 1.35 : 1;
         const thrown = v => v.type === 'aim' ? Math.hypot(v.to[0] - c[0], v.to[2] - c[2]) : v.type === 'hoop' ? Math.hypot(v.x - c[0], v.z - c[2]) : v.type === 'stream' || v.type === 'rush' ? Math.hypot((v.lo[0] + v.hi[0]) / 2 - c[0], (v.lo[2] + v.hi[2]) / 2 - c[2]) - 30 : 1e9;
-        const tall = n > 0 && (o.tall ?? def.sky ?? all.vols.some(v => thrown(v) < 100)), W = tall ? o.side || 20 : w + 2, up = tall ? o.up || 400 : 14 * k - 4;
+        const tall = n > 0 && (o.tall ?? def.tall ?? def.sky ?? all.vols.some(v => thrown(v) < 100)), W = tall ? o.side || 20 : w + 2, up = tall ? o.up || 400 : 14 * k - 4;
         if (!o.bare) S.box(0, -w, -2, len, w, 0, o.m || 'top');
         gates.push({ kind, tall, p: S.at(6, 0, 4), stand: S.at(3, 0, 0.05), near: true, n: S.dir(1, 0, 0), side: W + 1, up, yaw: S.yaw, route: route.length }); S.way(2, 0, 0); S.way(6, 0, 0);
         const c1 = kind === 'check' ? m : 'white', c2 = kind === 'check' ? 'white' : 'dark', H = tall ? Math.min(up, 60) : 12 * k, step = tall ? 4 : 2 * k, r = tall ? 1.6 : 0.9;
@@ -130,15 +130,19 @@ const Levels = (() => {
       if (S.seaOf) { const xs = route.map(p => p[0]), zs = route.map(p => p[2]), { m, tile, pad } = S.seaOf, y = def.sea; for (let x = Math.min(...xs) - pad; x < Math.max(...xs) + pad; x += tile) for (let zz = Math.min(...zs) - pad; zz < Math.max(...zs) + pad; zz += tile) K.block(x, y - 3, zz, x + tile, y, zz + tile, m); }
       if (def.open) gates.forEach(g => { g.dead = -8; }); else
       // Falling this far below the stretch you're on sends you back to the last gate
-      gates.forEach((g, n) => { const e = gates[Math.min(n + 1, gates.length - 1)]; let lo = Infinity; for (let k = Math.max(0, g.route - 1); k <= Math.min(route.length - 1, e.route + 1); k++) lo = Math.min(lo, route[k][1]); g.dead = Math.max(lo - (def.fall || 42), def.sea !== undefined ? def.sea + 1.2 : -1e9); });
+      gates.forEach((g, n) => { const e = gates[Math.min(n + 1, gates.length - 1)]; let lo = Infinity; for (let k = Math.max(0, g.route - 1); k <= Math.min(route.length - 1, e.route + 1); k++) lo = Math.min(lo, route[k][1]); for (const w of alts) if (w.at >= g.route - 1 && w.at <= e.route) for (const p of w.r) lo = Math.min(lo, p[1]); g.dead = Math.max(lo - (def.fall || 42), def.sea !== undefined ? def.sea + 1.2 : -1e9); });
       let len = 0; for (let n = 1; n < route.length; n++) len += Math.hypot(...route[n].map((v, k) => v - route[n - 1][k]));
       // Lights along the line, wherever the level isn't already leading you by the hand
       const lights = [], busy = q => gates.some(g => Math.hypot(g.p[0] - q[0], g.p[2] - q[2]) < 5 && Math.abs(g.p[1] - q[1]) < 9) || all.vols.some(v => v.type === 'hoop' ? Math.hypot(v.x - q[0], v.y - q[1], v.z - q[2]) < 12 : (v.type === 'stream' || v.type === 'rush' || v.type === 'wind') && q.every((x, n) => x > v.lo[n] - 1 && x < v.hi[n] + 1));
-      if (!def.free) route.forEach((q, n) => { const l = lights[lights.length - 1]; if (n < 2 || (l && Math.hypot(l.x - q[0], l.y - q[1] - 1.1, l.z - q[2]) < 9) || busy(q)) return; lights.push({ x: q[0], y: q[1] + 1.1, z: q[2], route: n }); });
-      return { def, gates, route, lights, length: Math.round(len) };
+      if (!def.free) route.forEach((q, n) => { const l = lights[lights.length - 1]; if (n < 2 || (l && Math.hypot(l.x - q[0], l.y - q[1] - 1.1, l.z - q[2]) < 9) || busy(q)) return; lights.push({ x: q[0], y: q[1] + 1.1, z: q[2], route: n }); }); if (alts.length) { for (const w of alts) { let l = null; for (const q of w.r) if (!busy(q) && !(l && Math.hypot(l[0] - q[0], l[1] - q[1], l[2] - q[2]) < 9)) { l = q; lights.push({ x: q[0], y: q[1] + 1.1, z: q[2], route: w.at }); } } lights.sort((p, q) => p.route - q.route); }
+      return { def, gates, route, alts, lights, length: Math.round(len) };
     };
     return S;
   }
-  const add = def => { def.make = (K, all, z) => { const S = site(K, all, z, def); def.build(S); return S.finish(); }; list.push(def); };
-  return { list, add };
+  const ready = def => { def.make = (K, all, z) => { const S = site(K, all, z, def); def.build(S); return S.finish(); }; return def; }, add = def => { list.push(ready(def)); };
+  // The menu's categories: id, name, what it practises, and which of the eleven hand-built levels leads it
+  const CATS = [['run', 'Running', 'Rhythm, short jumps and keeping your feet moving', ['harbour']], ['dash', 'Dashing', 'Long gaps and timed dash jumps', ['redline']], ['slide', 'Sliding', 'Slopes, bends and holding on to speed', ['whiteout', 'haul']], ['wall', 'Wall running', 'Wall runs, wall jumps and chaining them', ['meltdown']], ['climb', 'Climbing', 'Ledges, towers and finding the way up', ['elevator']], ['fall', 'Falling', 'Dropping fast and steering on the way down', ['drop']], ['hoop', 'Hoops', 'Flying from ring to ring', ['halo']], ['bounce', 'Bouncing', 'Pads, timing and height', ['bounce']], ['wind', 'Wind', 'Streams, updrafts and gliding', ['wind']], ['route', 'Routes', 'Pick your own way through', ['playhouse']]];
+  for (const c of CATS) c.levels = () => list.filter(d => c[3].includes(d.id)).concat(list.filter(d => d.cat === c[0]));
+  const order = () => CATS.flatMap(c => c.levels()), catOf = d => CATS.find(c => c.levels().includes(d));
+  return { list, add, ready, CATS, order, catOf };
 })();

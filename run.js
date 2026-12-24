@@ -40,6 +40,7 @@ class Run {
     }
     if (this.c.def.free || this.tickN++ % 6) return; const R = this.c.route; let best = 1e9, top = 0;
     for (let k = Math.max(1, g0 - 2); k < Math.min(R.length, g1 + 4); k++) { const p = R[k - 1], q = R[k], dx = q[0] - p[0], dz = q[2] - p[2], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((b.x - p[0]) * dx + (b.z - p[2]) * dz) / l2)), d = Math.hypot(p[0] + dx * t - b.x, p[2] + dz * t - b.z); if (d < best) { best = d; top = Math.max(this.top[k - 1], this.top[k]); } }
+    for (const w of this.c.alts || []) if (w.at >= g0 - 2 && w.at <= g1 + 4) for (let k = 1; k < w.r.length; k++) { const p = w.r[k - 1], q = w.r[k], dx = q[0] - p[0], dz = q[2] - p[2], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((b.x - p[0]) * dx + (b.z - p[2]) * dz) / l2)), d = Math.hypot(p[0] + dx * t - b.x, p[2] + dz * t - b.z); if (d < best) { best = d; top = Math.max(top, p[1], q[1]); } } // the other lanes of a split count just as much
     this.high = b.y - top; const over = Math.max(0, this.high - Run.LID) / 18, side = Math.max(0, best - 42) / 25; player.heavy = player.carry > 0 && player.airT < 3 ? 0 : Math.min(1, Math.max(over, side));
   }
 }

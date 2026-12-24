@@ -10,13 +10,13 @@ const TUNE = {
   dash: 34, dashTime: 0.72, airDash: 36, airDashTime: 0.5, // speed of the burst; it eases back to a little over what you came in with
   winStart: 0.52, winEnd: 0.82,            // perfect dash-jump window, as a fraction of the dash
   boost: 30, boostUp: 15,                // what a perfect dash jump pays
-  dashes: 4, dashRegen: 1.8,               // dash charges, seconds per charge
-  jumps: 4, jumpRegen: 2.2,                // air-jump charges, seconds per charge
+  dashes: 3, dashRegen: 0.8, dashRegenAir: 4,   // dash charges, seconds per charge with your feet on the ground, and in the air
+  jumps: 3, jumpRegen: 0.7, jumpRegenAir: 4.5,  // the same for air jumps
   wallTime: 2.4, wallCost: 0.1, stamRegen: 1.8, // stamina: seconds of wall run in a full bar, share per extra wall jump, seconds to refill
   slideFric: 1.6, slideGrav: 30, slideUp: 0.5, slideDrag: 0.0006, slideTurn: 3, slideKick: 3,
   landPay: 11, landWin: 0.09,               // clean landing: the most it pays, and how long before touchdown you may press slide
   landSlope: 10,                           // the most forward speed a fall onto a slope can turn into
-  wallOut: 9.5, wallUp: 13, wallGrav: 0.2,
+  wallOut: 11.5, wallUp: 15, wallGrav: 0.2, wallBoost: 6, // wall jump: away from the wall, up, and speed added the way you were going (more if timed well)
   hoop: 1, hoopAdd: [10, 18, 30], hoopMin: [32, 48, 66], // hoop strength: speed added and least speed you leave with, for one, two and three rings
   crash: 27, crashGrace: 0.14,             // head-on speed that floors you, and the time you get to jump out of it
   ledgeKick: 6,                            // slide off a ledge grab
@@ -104,8 +104,8 @@ class Player {
     if (i.slideP) { if (this.cleanCd <= 0) { this.clean = T.landWin; this.cleanV = -v.y; } else this.clean = 0; this.cleanCd = 0.35; }
     for (const k of ['coy', 'wallT', 'wallLock', 'slideCd', 'slideMin', 'dashCd', 'ledgeT', 'ledgeLock', 'stamHold', 'getup', 'stripT']) this[k] -= dt;
     this.wallAge += dt; this.comboStep(dt);
-    if (this.dashT < 0) this.dashC = Math.min(T.dashes, this.dashC + dt / T.dashRegen);
-    this.jumpC = Math.min(T.jumps, this.jumpC + dt / T.jumpRegen * (this.ground ? 1.6 : 1));
+    if (this.dashT < 0) this.dashC = Math.min(T.dashes, this.dashC + dt / (this.ground ? T.dashRegen : T.dashRegenAir));
+    this.jumpC = Math.min(T.jumps, this.jumpC + dt / (this.ground ? T.jumpRegen : T.jumpRegenAir));
     if (this.stamHold <= 0) this.stam = Math.min(1, this.stam + dt / T.stamRegen);
 
     if (this.rag) return this.ragStep(i, dt);
@@ -317,6 +317,7 @@ class Player {
   slideMove(wx, wz, wl, dt) {
     const T = TUNE, v = this.v, n = this.n;
     if (wl) this.steer(wx, wz, T.slideTurn, dt);
+    if (wl && this.speed < 5 && this.blockedAbove()) { v.x += wx * 30 * dt; v.z += wz * 30 * dt; } // never stuck under something low: you shuffle on
     v.y = -(v.x * n.x + v.z * n.z) / n.y;
     const sg = T.slideGrav * (v.y > 0 ? T.slideUp : 1) * dt; // climbing costs less than falling gives
     v.x += sg * n.y * n.x; v.z += sg * n.y * n.z; v.y -= sg * (1 - n.y * n.y);
@@ -383,7 +384,7 @@ class Player {
     const good = !!this.crash || this.wallAge < 0.15, src = good ? this.pre : v, d = src.x * w.x + src.z * w.z;
     this.fat = this.lastWall === w.key ? Math.max(0.35, this.fat * 0.82) : 1; this.lastWall = w.key;
     let x = src.x - w.x * d, z = src.z - w.z * d;
-    if (good) { const t = Math.hypot(x, z); if (t > 2) { x *= (t + 3) / t; z *= (t + 3) / t; } this.chain++; }
+    { const t = Math.hypot(x, z), k = t > 2 ? (t + this.gain(T.wallBoost * (good ? 1.6 : 1)) * this.fat) / t : 1; x *= k; z *= k; if (good) this.chain++; } // the same wall over and over gives less and less
     // A well-timed kick turns head-on speed into rebound instead of a crash
     const out = T.wallOut + (good ? Math.max(0, -d - 10) * 0.7 : 0);
     v.x = x + w.x * out; v.z = z + w.z * out; v.y = (T.wallUp + (good ? 1.5 : 0)) * this.fat;
