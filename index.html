@@ -14,19 +14,13 @@ canvas{display:block;position:fixed;inset:0}
 .playing .hud{opacity:1}
 #keys,#stats{background:#24335ad9;color:#fff!important;padding:8px 14px;line-height:1.1}
 #meter{left:50%;bottom:26px;transform:translateX(-50%);width:min(430px,calc(100vw - 24px));display:grid;grid-template-columns:1fr 104px 1fr;gap:8px 12px;align-items:end;background:#24335ad9;color:#fff;padding:12px 18px 14px;font-size:19px;line-height:1}
-.box{display:flex;flex-direction:column;gap:7px;align-items:center}
-.pips{display:flex;justify-content:center;width:100%;gap:8px;height:26px}
-.pips i{flex:0 1 22px;min-width:8px;background:#ffffff2e;transition:background .15s}
-.pips b{display:block;width:100%;height:100%;background:#9fb4e6;transform-origin:bottom}
-.pips .full b{background:#fff}.pips .full{animation:pop .22s}
-#jumps i{clip-path:polygon(33% 0,67% 0,67% 25%,100% 25%,100% 60%,67% 60%,67% 100%,33% 100%,33% 60%,0 60%,0 25%,33% 25%)}
-#dashes i{clip-path:polygon(0 0,50% 0,50% 25%,100% 25%,100% 75%,50% 75%,50% 100%,0 100%)}
-#dashes.hot b,#dashes.hot i{background:#ffc62b}
-#stamBox{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
-#stamBar{height:9px;background:#ffffff2e;overflow:hidden}#stam{height:100%;background:#7fe0a0;transform-origin:left}
+#stamBox{grid-column:1/-1;text-align:center}
+#stamBar{--n:3;position:relative;height:18px;margin-top:6px;background:#ffffff2e;overflow:hidden}#stam{height:100%;background:#7fe0a0;transform-origin:left}
+#stamBar::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 4px),#161c3a calc(100%/var(--n) - 4px) calc(100%/var(--n)))}
+#stamBox.low #stam{background:#ff8a72}#stamBox.hot #stam{background:#ffc62b}
 .empty{animation:no .3s;color:#ff9c8a}
 @keyframes pop{50%{transform:scale(1.3)}}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-#speed{font-size:48px;line-height:1;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
+#speed{grid-column:1/-1;font-size:48px;line-height:1;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
 #call{left:50%;top:27%;transform:translateX(-50%);font-family:"Pixelify Sans",VT323,monospace;font-size:44px;color:#fff;text-shadow:0 3px 0 #24335a55;white-space:nowrap}
 #combo{left:50%;top:16px;transform:translateX(-50%);width:200px;text-align:center;color:var(--c,#fff);background:#24335ad9;padding:8px 16px 12px;opacity:0!important;line-height:1}
 .playing #combo.on{opacity:1!important}
@@ -73,7 +67,7 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
 #run{right:24px;top:20px;background:#161c3ae6;color:#fff;padding:12px 16px;text-align:right;border:4px solid var(--line)}#runT{font-size:42px;line-height:1;font-variant-numeric:tabular-nums}#runG{font-size:24px;display:flex;justify-content:space-between;gap:18px;margin-top:8px}#runG b{font-weight:400;color:var(--gold)}#gPips{display:flex;gap:3px;margin:6px 0 4px;min-width:210px}#gPips i{flex:1;height:10px;background:#ffffff26}#gPips i.ok{background:var(--gold)}#gPips i.now{background:var(--cyan)}#runN{font-size:20px;color:var(--soft)}#runD{font-size:26px;line-height:1.1}#runD:empty{display:none}#runD.up{color:#7fe0a0}#runD.down{color:#ff9c8a}
 #tip{left:50%;bottom:178px;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 32px));background:#161c3ae6;border:4px solid var(--gold);color:#fff;padding:10px 18px;font-size:25px;line-height:1.1;text-align:center}#tip:empty{display:none}#tip b{font-weight:400;color:var(--gold)}.watch #tip{display:none}
 #toast{position:fixed;left:24px;top:74px;background:var(--gold);color:var(--ink);padding:10px 16px;font-size:23px;line-height:1.1;white-space:pre-line;transform:translateX(-120%);visibility:hidden;transition:transform .25s steps(5),visibility .25s}#toast.on{transform:none;visibility:visible}
-#fpsNow{right:24px;bottom:16px;font-size:22px}#jumpBox,#dashBox,#stamBox{transition:opacity .4s}#snapHelp{display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#161c3ae6;color:#fff;padding:8px 16px;font-size:22px}.photo #snapHelp{display:block}.photo .hud{visibility:hidden}
+#fpsNow{right:24px;bottom:16px;font-size:22px}#stamBox{transition:opacity .4s}#snapHelp{display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#161c3ae6;color:#fff;padding:8px 16px;font-size:22px}.photo #snapHelp{display:block}.photo .hud{visibility:hidden}
 .pipsd{flex:none;display:inline-flex;gap:3px}.pipsd u{width:9px;height:9px;background:#ffffff30}.pipsd.g1 u:nth-child(-n+1){background:#7fe0a0}.pipsd.g2 u:nth-child(-n+2){background:#ffd23f}.pipsd.g3 u{background:#ff8a72}
 .shut{color:var(--soft)}.shut img{opacity:.28}.shut small{font-size:15px}.goals{display:grid;gap:6px}.goals div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;background:var(--panel);padding:8px 12px}.goals b{font-weight:400;font-size:22px}.goals span{grid-row:2;grid-column:1/-1;color:var(--soft);font-size:19px}.goals em{font-style:normal;color:var(--soft);font-size:19px}.goals .got{box-shadow:inset 6px 0 0 var(--gold)}.goals .got em{color:var(--gold)}
 .open #runG,.open #gPips{display:none}#runG.hit b{animation:hit .3s steps(4)}
@@ -105,9 +99,7 @@ input[type=text],select,textarea{font:21px/1.2 VT323,ui-monospace,monospace;back
 <div class="hud" id="fpsNow" hidden></div>
 <div id="snapHelp">Photo mode. Click to keep the picture, P to carry on</div>
 <div class="hud" id="meter">
-  <div class="box" id="jumpBox"><div class="pips" id="jumps"></div>Air jumps</div>
   <div id="speed">0</div>
-  <div class="box" id="dashBox"><div class="pips" id="dashes"></div>Dashes</div>
   <div id="stamBox">Stamina<div id="stamBar"><div id="stam"></div></div></div>
 </div>
 <div class="hud" id="keys">Shift dash &nbsp; C slide &nbsp; Space jump &nbsp; R last ledge &nbsp; Esc menu</div>

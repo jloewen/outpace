@@ -44,3 +44,53 @@ NEEDS A SERVER
 
 THINGS I WOULD NOT DO
 A speed limit, a camera that turns itself, enemies, or a pile of extra levels.
+
+
+Person Ideas:
+More momentum based, limit dash usage at certain speeds or nerf it all together
+make prism effect kick in much higher speed
+boot refills at checkpoints! Make maybe half a dash given? 
+make it just stamina - combine air jumps and dash.
+incentivize wall jumps and combo moves more than just dashing
+you can skip dropper on meltdown
+sliding ones should make you have to slide
+    bobsleigh/pinball checkpoints too high
+    rollercoaster is better, more space between checkpoints
+    sugar rush is easy
+all times are easy
+climb levels are stupid, need rework
+    -rework to be a lot less vertical, and more about climbing using speed  much slower and less steep
+allow skins to be more visible under effects
+bounce pads should send you higher, more spacing between bounce pads in general
+ramps shouldn't ever slow you down, their angles should be less steep iof cosmetics behind achievements, make only rare achievements pop up if player gets it, make more sublte notification. 
+rare achievements can also be for the sandbox if a player finds specific hidden areas that have a low percentage chanmce of spawning .01% or somethin
+allow dev mode that unlocks everything
+make runner wardrobe tab tidier, move color pallet to top
+make music more drum and bass, specifically jungle
+back button in menu to go back to level select
+scale some menu UI with screen size, feels small on my larger monitor 
+clean up main menu more so it consists of 1 more layer of submenus
+add currency for beating levels, you can use that currency to gamble in a slot machine. roughly half the items you can unlock with achievements, the other half by gambling. certain items are exceedinly rare
+double cosmetic count at least
+add achievement tracker to view what still needs to be unlocked.  some achievements should be labeled as "??????" if it is a secret, others will tell you what you need to do to unlock somehting. save the secret ones for maybe only 5-10 if that.
+adjust all levels to account for terrain and momentum ideas i just put out there.n general unless its a map that goes upward after being after to gain speed. disable ramp boost unless it gives you more speed than it curently gives you going off of it 
+vertical vents absolutely kill momentum, feels off
+    make more distance between wind currents and next platform, keep player momentum and just lift player with a little force. make effect a little more powerful and make the length of that chunk go longer so althrough it doesn't raise you much at first, by the time you've blasted through it its given you substantial height. work this category and climbing categories in the same ways, maybe combine
+
+
+Clarified 24 December 2026:
+- Half of the cosmetics sit behind achievements, the other half behind the slot machine.
+- Levels need not all go downhill, but give a steeper stretch to gain speed before a vertical ramp.
+- One stamina bar for air jumps and dashes. Dashing is allowed at any speed. Tune how much stamina
+  there is and how much a combo refills. Boosting straight through a map is not the intended way.
+- A checkpoint gives back half a dash. No automatic recharge, except in the sandbox.
+- Replace and rebuild ALL climbing and wind levels as one category of gradual climbs
+  (one a gentle spiral, one a long straight rise, and so on).
+- Sliding levels: make players slide down and hit slopes. One ramp plus an air dash must not carry
+  you over the hard parts (Sugar Rush, Bobsleigh, Pinball). Roller Coaster is the good example:
+  checkpoints far apart, thin track, precise landings.
+- Medals: about 10% tighter overall, gold 10 to 15% harder and actually hard to get. Silver and
+  bronze closer to gold; bronze still easy, silver slightly harder.
+- Secret sandbox areas: easy to spot from far away (a beacon), rare enough that seeing all of them
+  takes about 5 hours.
+- Coins start at zero for everyone. Dev mode gives unlimited coins and every cosmetic.

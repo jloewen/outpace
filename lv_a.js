@@ -18,58 +18,6 @@
       S.sea([0x3aa6d8, P.blotch, 0x3aa6d8]);
     } });
 
-  // ---------- 2. Skyline Elevator: up and across three sunset towers ----------
-  add({ id: 'elevator', par: 48, name: 'Skyline Elevator', pal: 'Miami', free: true, pats: ['voxel', 'window', 'voxel', 'glow', 'panel'], seed: 22, sea: -60, clear: 1.05, fall: 60,
-    build(S) {
-      const LEN = 130, R = 30, LANE = 18.5, W = 9.25, TOP = 62, towers = [];
-      // Build something as if the cursor stood b to the side
-      const lane = (b, fn) => { const F = { ...S.f }, p = S.at(0, b, 0); S.f.x = p[0]; S.f.z = p[2]; fn(); Object.assign(S.f, F); };
-      const deck = (a0, a1, h, w = W, m = 'top') => S.box(a0, -w, h - 2, a1, w, h, m);
-      // One way up each: from the floor at 0 to a deck that starts at TOP, H higher
-      const ways = {
-        pad(H) { deck(0, 46, 0); S.pad(36, 0, 0.3, H + 8, 11); S.way(28, 0, 0); S.way(36, 0, 0.3); S.way(48, 0, H * 0.7); S.way(58, 0, H + 5); },
-        launch(H) { deck(0, 22, 0); S.launch(20, 0, 0, 12, 0.92 + (H - 34) * 0.012); S.aim(33, 0, 3, 43, [73, 0, H], true); S.way(52, 0, H + 5); },
-        wind(H) { deck(0, 44, 0); S.wind(43, -8, -4, 60, 8, H + 7, [0, 0, 36]); S.box(43, -8.5, -6, 60, 8.5, -5, 'glass'); for (const a of [43, 59]) for (const s of [-1, 1]) S.box(a, s * 8.5 - 0.5, -5, a + 1, s * 8.5 + 0.5, H - 3, 'white', { thin: true }); S.way(42, 0, 0); S.way(51, 0, 3); S.way(51, 0, H); S.way(58, 0, H + 4); },
-        kick(H) { deck(0, TOP, 0); S.wall(44, -5, 0, 61, -4, H + 7); S.wall(44, 4, 0, 61, 5, H + 4); S.box(43, -8, 0, 61, -5, H + 9, 'body'); S.box(43, 5, 0, 61, 8, H + 6, 'body'); S.shaft(52, 4, H); S.way(58, 0, H + 1); S.box(TOP + 0.3, -7, 0, TOP + 5, 7, H - 2, 'stone'); },
-        hoops(H) { deck(0, 46, 0); S.pad(39, 0, 0.3, H + 8, 8); S.hoops([[24, 0, 2.6], [35, 1, 9], [45, 0, H * 0.42], [52, -2, H * 0.74], [58, 0, H + 5], [70, 0, H + 6]], { cap: n => n === 5 ? 24 : 46, tier: n => n === 0 ? 2 : 1 }); },
-        ledges(H) { deck(0, 16, 0); const n = Math.ceil(H / 3.4); for (let q = 1; q <= n; q++) { const a = 11 + q * 51 / n, b = 4.5 * Math.sin(q * 0.6), h = H * q / n; S.box(a, b - 4.5, h - 1.6, a + 51 / n - 0.2, b + 4.5, h, q & 1 ? 'alt' : 'leaf'); S.way(a + 2, b, h); } },
-        pads(H) { deck(0, 24, 0); for (let q = 0; q < 3; q++) { const a = 29 + q * 11, h = q * H / 3 + 0.3, b = q & 1 ? 3 : -3; S.pad(a, b, h, q === 2 ? H / 3 + 8 : H / 3 + 5, 8); S.box(a - 1, b - 1, h - 14, a + 1, b + 1, h - 1.5, 'white', { thin: true }); S.way(a, b, h); S.way(a + 5, 0, h + H / 3 + 4); } },
-        // Down first: the slide gives you the speed, the lip turns it into height
-        dip(H) { deck(0, 6, 0); S.slide(6, 0, 26, -11, { w: 14, lip: 0.1, run: 0.4, n: 8 }); S.launch(26, 0, -11, 14, 1); S.aim(39, 0, -8, 48, [74, 0, H], true); S.way(56, 0, H + 5); }
-      };
-      // A storey: the main way straight ahead, another beside it on the tower side, and far out on the open side a ramp only speed can climb
-      const storey = (mid, alt, H, out) => {
-        const n = S.route.length, runs = []; const take = fn => { fn(); runs.push(S.route.splice(n)); };
-        take(() => ways[mid](H)); take(() => lane(-out * LANE, () => { S.way(4, 0, 0); ways[alt](H); S.way(TOP + 8, 0, H); }));
-        take(() => lane(out * LANE, () => { deck(0, 42, 0); S.way(4, 0, 0); S.boost(8, -5, 20, 5, 0, 38); S.rush(40, 104, H, -7, 7, { min: 32, lip: 0.2 }); deck(103.5, LEN, H); S.way(108, 0, H); }));
-        const b0 = Math.min(W, -out * (LANE + W)), b1 = Math.max(-W, -out * (LANE + W)), lo = Math.min(b0, b1, -W), hi = Math.max(b0, b1, W); S.box(TOP, lo, H - 2, LEN, hi, H, 'top'); S.box(TOP + 6, lo + 2, H - 8, LEN - 2, hi - 2, H - 2, 'body');
-        for (const b of [0, -out * LANE]) { S.wall(TOP - 0.4, b - 9, 0.5, TOP + 0.6, b + 9, H - 2.2); S.soft(TOP - 14, b - 9, 1, TOP + 1, b + 9, H + 5); }
-        S.box(LEN * 0.6, lo - 0.5, H - 1.4, LEN, lo, H - 0.4, 'accent'); S.box(LEN * 0.6, hi, H - 1.4, LEN, hi + 0.5, H - 0.4, 'accent'); S.boost(104, -4, 118, 4, H, 36); // speed for the bend, and for the next ramp
-        const pick = Levels.way || 0; runs.forEach((r, k) => { if (k !== pick) S.keep.push(...r); }); S.route.push(...runs[pick]); S.way(LEN - 24, 0, H); S.go(LEN, 0, H);
-      };
-      const check = () => S.gate('check', { stay: true, bare: true, tall: true, side: 38, up: 110 });
-      const tower = (turn, list, last) => { towers.push({ p: S.at(LEN / 2, turn * (LEN / 2 + R), 0), y: S.f.y }); list.forEach(([mid, alt, H], n) => { if (n || towers.length > 1) check(); storey(mid, alt, H, -turn); if (!last || n < list.length - 1) S.curve(turn, R, { wi: turn < 0 ? 10 : 10, wo: 28, off: 0, deep: 5, under: 'white', legs: false }); }); towers[towers.length - 1].top = S.f.y; };
-      // Across to the next tower: down a long slide, off the lip, through the hoops
-      const leap = D => { check(); S.box(0, -28, -2, 12, 28, 0, 'top'); S.slide(12, 0, 112, -D, { w: 16, rail: true }); S.box(112, -10, -D - 2, 138, 10, -D, 'top'); S.boost(116, -5, 126, 5, -D, 40); S.launch(136, 0, -D, 12, 0.9); S.aim(150, 0, -D + 3, 159, [168, 0, -D + 34]); S.hoops([[168, 0, -D + 35], [192, 9, -D + 39], [216, -9, -D + 39], [240, 0, -D + 30]], { cap: 52, tier: n => n === 0 ? 2 : 1, rad: 5 }); const h = -D + 18; S.box(250, -20, h - 2, 304, 20, h, 'top'); S.box(254, -17, h - 9, 300, 17, h - 2, 'body'); S.way(262, 0, h); S.go(304, 0, h); };
-      // Or carried over by the wind
-      const ride = (L, up) => {
-        check(); S.box(0, -28, -2, 14, 28, 0, 'top'); S.way(12, 0, 0); const mid = a => { const t = S.clamp((a - 14) / L, 0, 1); return [10 * Math.sin(t * Math.PI * 2), 5 + up * t]; }, gates = [];
-        for (let q = 0; q < 5; q++) { const a = 14 + L * (q + 0.6) / 5, [b, h] = mid(a), s = q & 1 ? 1 : -1; gates.push({ a, b: b + s * 4, h }); S.way(a, b, h - 0.9); for (const e of [-1, 1]) S.deco(a, b + e * 17 - 1, h - 14, a + 2, b + e * 17 + 1, h + 14, 'leaf'); S.deco(a, b - 18, h + 14, a + 2, b + 18, h + 16, 'accent'); for (const e of [-1, 1]) { S.deco(a, b + s * 4 + e * 3.4 - 0.3, h - 3.7, a + 0.6, b + s * 4 + e * 3.4 + 0.3, h + 3.7, 'hoop2'); S.deco(a, b + s * 4 - 3.4, h + e * 3.4 - 0.3, a + 0.6, b + s * 4 + 3.4, h + e * 3.4 + 0.3, 'hoop2'); } }
-        S.stream(14, 14 + L, mid, gates); for (let k = 0; k < L / 4; k++) { const a = 14 + S.num(0, L - 6), [b, h] = mid(a), x = b + S.num(-10, 10), y = h + S.num(-6, 8); S.deco(a, x, y, a + 5, x + 0.2, y + 0.2, 'white'); }
-        S.box(L + 18, -22, up - 2, L + 74, 22, up, 'top'); S.box(L + 22, -18, up - 9, L + 70, 18, up - 2, 'body'); S.way(L + 32, 0, up); S.go(L + 74, 0, up);
-      };
-      S.gate('start', { stay: true, bare: true });
-      tower(-1, [['pad', 'ledges', 36], ['launch', 'wind', 38], ['hoops', 'kick', 42], ['wind', 'pads', 42]]); leap(30);
-      tower(1, [['dip', 'ledges', 40], ['pad', 'kick', 42], ['pads', 'hoops', 45], ['launch', 'wind', 44]]); ride(210, 26);
-      tower(-1, [['wind', 'kick', 44], ['dip', 'hoops', 46], ['ledges', 'launch', 44], ['pad', 'wind', 48]], true);
-      S.gate('finish', { stay: true, w: 9, len: 30, tall: true, side: 29, up: 60 }); S.box(0, -28, -2, 34, 28, 0, 'top');
-      // The towers themselves, in stacked blocks that step in and out, never past the ledges
-      const keep = { ...S.f }; Object.assign(S.f, { x: 0, y: 0, z: 0, d: 0 });
-      towers.forEach((T, m) => { Object.assign(S.f, { x: T.p[0], z: T.p[2] }); let y = -60, q = m; while (y < T.top + 24) { const h = S.int(24, 44), w = [58, 53, 60, 50][q % 4]; S.box(-w, -w, y, w, w, y + h, ['body', 'alt', 'body', 'stone'][q % 4]); S.box(-w - 0.8, -w - 0.8, y + h - 1.5, w + 0.8, w + 0.8, y + h, q & 1 ? 'accent' : 'leaf'); y += h; q++; } S.box(-26, -26, y, 26, 26, y + 40, 'alt'); S.box(-1.5, -1.5, y + 40, 1.5, 1.5, y + 80, 'accent', { thin: true }); });
-      Object.assign(S.f, { x: towers[1].p[0], z: towers[1].p[2] }); for (let n = 0; n < 60; n++) { const a = n * 2.4, d = 210 + (n * 67) % 520, w = 14 + (n * 7) % 12, h = 60 + (n * 131) % 420; S.far(Math.cos(a) * d * 0.7, Math.sin(a) * d * 1.4, 0, w, s => { s.box(-w, -w, -60, w, w, h, n % 3 ? 'body' : 'alt'); s.box(-w - 0.8, -w - 0.8, h - 3, w + 0.8, w + 0.8, h, n % 2 ? 'accent' : 'leaf'); s.box(-w * 0.5, -w * 0.5, h, w * 0.5, w * 0.5, h + 18, 'alt'); }); }
-      Object.assign(S.f, keep); S.sea([0x6a4fd0, P.checker, 0x6a4fd0]);
-    } });
-
   // ---------- 3. Terminal Drop: a kilometre down, in and out of six wells ----------
   add({ id: 'drop', par: 66, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
     build(S) {

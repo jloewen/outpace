@@ -17,12 +17,13 @@
     if (now) Object.assign(S, JSON.parse(now));
     else if (old) { // settings from the flat version: keep them, but never below the new defaults for what was turned up, and with the new charge counts
       S.sens = old.sens || 1; S.fps = old.fps || 12; S.fx = old.fx !== false; S.snd = old.snd !== false; S.tune = { ...old.tune };
-      for (const k of ['run', 'jump', 'dash', 'boost', 'crash']) if (S.tune[k] < DEF[k]) delete S.tune[k]; for (const k of ['dashes', 'jumps']) delete S.tune[k];
+      for (const k of ['run', 'jump', 'dash', 'boost', 'crash']) if (S.tune[k] < DEF[k]) delete S.tune[k]; 
     }
   } catch {}
   if (S.map !== 2) { S.map = 2; S.at = null; S.found = []; } // the world was rebuilt, so old places are gone. Controls and sliders stay
   if (!(S.v >= 3)) { S.v = 3; S.tune = { ...S.tune }; for (const k of ['dash', 'boost']) delete S.tune[k]; } // new defaults for these two win once over old sliders
   if (S.v < 4) { S.v = 4; for (const k of ['jumps', 'dashes', 'jumpRegen', 'dashRegen']) delete S.tune[k]; } // three of each, and quicker with your feet down
+  if (S.v < 6) { S.v = 6; for (const k of ['jumps', 'dashes', 'jumpRegen', 'jumpRegenAir', 'dashRegen', 'dashRegenAir', 'boost', 'launch', 'launchGain', 'wallBoost']) delete S.tune[k]; } // one stamina bar now
   if (!Array.isArray(S.found)) S.found = []; if (!S.feats || typeof S.feats !== 'object') S.feats = {};
   if (S.v < 5) { S.v = 5; if (S.variety === 24) S.variety = 32; const w = S.wear || {}; for (const [k, v] of [['hat', w.hat], ['cut', w.cut], ['pat', w.pat]]) if (v) S.feats[k + ':' + v] = 1; } // whatever you were wearing when goals came in stays yours
   { const b = freshBinds(), o = S.binds || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => typeof o[a][i] === 'string' ? o[a][i] : ''); for (const a in b) if (!Array.isArray(o[a])) b[a] = b[a].map(c => Object.keys(o).some(k => k in b && Array.isArray(o[k]) && o[k].includes(c)) ? '' : c); S.binds = b; }
@@ -33,8 +34,9 @@
     ['colours', 'Colours', [['variety', 'Different colour schemes', 1, 32, 1], ['area', 'Size of each colour area', 4, 20, 1], ['pats', 'Surface patterns %', 0, 100, 5], ['deco', 'Decoration %', 0, 100, 10]]],
     ['layout', 'Layout', [['islands', 'Islands %', 40, 140, 10], ['stages', 'Buildings and obstacles %', 0, 150, 10], ['hoopN', 'Hoops %', 0, 200, 10]]], ['Advanced'],
     ['running', 'Running and air', [['run', 'Run speed', 4, 30, 0.5], ['airTurn', 'Air steering', 0.5, 8, 0.1], ['gravDown', 'Fall gravity', 16, 60, 1], ['fall', 'Top fall speed', 25, 100, 1], ['dropPush', 'Fast fall push', 0, 50, 1], ['dropPull', 'Fast fall pull', 0, 160, 5], ['dropMax', 'Fast fall top speed', 30, 120, 1]]],
-    ['jumping', 'Jumping', [['jump', 'Jump power', 5, 30, 0.5], ['jumps', 'Air jumps', 0, 10, 1], ['jumpRegen', 'Recharge on the ground (seconds)', 0.2, 6, 0.1], ['jumpRegenAir', 'Recharge in the air (seconds)', 0.4, 12, 0.1]]],
-    ['dashing', 'Dashing', [['dash', 'Dash speed', 8, 70, 0.5], ['dashes', 'Dash charges', 1, 10, 1], ['dashRegen', 'Recharge on the ground (seconds)', 0.2, 6, 0.1], ['dashRegenAir', 'Recharge in the air (seconds)', 0.4, 12, 0.1], ['boost', 'Perfect boost', 0, 60, 0.5], ['winEnd', 'Timing window end', 0.6, 1, 0.02]]],
+    ['jumping', 'Jumping', [['jump', 'Jump power', 5, 30, 0.5], ['jumpCost', 'Air jump cost', 0, 3, 0.1]]],
+    ['dashing', 'Dashing', [['dash', 'Dash speed', 8, 70, 0.5], ['dashCost', 'Dash cost', 0, 3, 0.1], ['boost', 'Perfect boost', 0, 60, 0.5], ['winEnd', 'Timing window end', 0.6, 1, 0.02]]],
+    ['stam', 'Stamina', [['stamina', 'Size of the bar, in dashes', 1, 10, 0.5], ['refill', 'Won back by a fresh move', 0, 2, 0.05], ['gateRefill', 'Won back at a checkpoint', 0, 3, 0.1], ['stamRegen', 'Sandbox recharge on the ground (seconds)', 0.2, 8, 0.1], ['stamRegenAir', 'Sandbox recharge in the air (seconds)', 0.4, 12, 0.1]]],
     ['ramps', 'Slides and ramps', [['landPay', 'Clean landing boost', 0, 20, 0.5], ['landWin', 'Clean landing timing (seconds)', 0.03, 0.25, 0.01], ['landSlope', 'Speed from landing on slopes', 0, 30, 1], ['slideFric', 'Slide friction', 0, 8, 0.2], ['slideTurn', 'Slide steering', 0.5, 6, 0.1], ['launch', 'Ramp launch power', 10, 70, 1], ['launchGain', 'Ramp speed bonus', 0, 2, 0.05], ['hoop', 'Hoop strength', 0.2, 2, 0.05]]],
     ['walls', 'Walls and ledges', [['wallTime', 'Wall run time', 0.5, 6, 0.1], ['wallBoost', 'Wall jump speed boost', 0, 20, 0.5], ['wallUp', 'Wall jump height', 6, 26, 0.5], ['wallOut', 'Wall jump push', 4, 22, 0.5], ['ledgeKick', 'Ledge slide boost', 0, 14, 0.5], ['crash', 'Crash speed', 12, 80, 1]]],
     ['combo', 'Combo', [['combo', 'Combo speed bonus', 0, 2, 0.1], ['comboTime', 'Combo time', 2, 12, 0.5]]]];
@@ -48,11 +50,9 @@
     sens = S.sens; View.C.zoom = S.zoom / 100; View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.still ? 0 : S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx && !S.still; body.classList.toggle('nodim', !S.dim); $('fpsNow').hidden = !S.rate; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
     for (const [k, , a, b] of SLIDERS) { const el = $('t-' + k); el.value = val(k); el.style.setProperty('--f', (val(k) - a) / (b - a) * 100 + '%'); $('o-' + k).textContent = +(+val(k)).toFixed(2); el.parentNode.lastChild.classList.toggle('same', Math.abs(val(k) - (k in CAM ? CAM[k] : DEF[k])) < 1e-6); } if (window.game) Sound.levels();
   }
-  // Charge meters: one shape per charge, filling as it recharges
-  let jumpPips = [], dashPips = [];
+  // The stamina bar has a mark for every dash it holds
   function makePips() {
-    for (const [id, n] of [['jumps', TUNE.jumps], ['dashes', TUNE.dashes]]) if ($(id).children.length !== n) $(id).innerHTML = '<i><b></b></i>'.repeat(n);
-    jumpPips = [...$('jumps').children]; dashPips = [...$('dashes').children];
+    $('stamBar').style.setProperty('--n', TUNE.stamina / Math.max(0.1, TUNE.dashCost));
   }
   $('subs').innerHTML = SHEETS.map(s => s.length < 2 ? `<b>${s[0]}</b>` : `<button data-sheet="${s[0]}">${s[1]}</button>`).join('');
   $('tune').innerHTML = SHEETS.filter(s => s[2]).map(([id, name, rows]) => `<div class="sheet" data-of="${id}"><h3>${name}</h3>${rows.map(([k, n, a, b, s]) => a === undefined ? `<div class="set"><label for="${k}">${n}</label><input type="checkbox" id="${k}"></div>` : `<div class="set"><label for="t-${k}">${n}</label><input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}"><output id="o-${k}"></output><button class="rs" data-r="${k}" aria-label="Reset ${n}">Reset</button></div>`).join('')}<div class="row"><button data-sheetreset="${id}">Reset this page</button><button data-allreset>Reset all settings</button></div></div>`).join('');
@@ -62,7 +62,7 @@
   let sandT = 0;
   $('tune').querySelector('[data-of=colours] h3').insertAdjacentHTML('afterend', '<div class="looks" id="looks"></div><h4>Home colours</h4><div class="pals" id="pals"></div>');
   $('tune').querySelector('[data-of=layout] h3').insertAdjacentHTML('afterend', '<p class="note">100 is the usual amount. Changing islands or buildings takes you back to the start.</p>');
-  for (const id of ['running', 'jumping', 'dashing', 'ramps', 'walls', 'combo']) $('tune').querySelector(`[data-of=${id}] h3`).insertAdjacentHTML('afterend', '<p class="note">The game is built around the usual values, and odd ones can make a level impossible. Times set with changed values are marked.</p>');
+  for (const id of ['running', 'jumping', 'dashing', 'stam', 'ramps', 'walls', 'combo']) $('tune').querySelector(`[data-of=${id}] h3`).insertAdjacentHTML('afterend', '<p class="note">The game is built around the usual values, and odd ones can make a level impossible. Times set with changed values are marked.</p>');
   function drawLooks() {
     const hexed = c => '#' + c.toString(16).padStart(6, '0');
     $('looks').innerHTML = LOOKS.map(([n, d, o], q) => `<button data-look="${q}" aria-pressed="${Object.keys(o).every(k => S[k] === o[k])}"><b>${n}</b><span>${d}</span></button>`).join('');
@@ -253,7 +253,7 @@
     else if (e === 'airjump') Sound.tone(330, 620, 0.13, 0.13); else if (e === 'pad') Sound.tone(180, 760, 0.3, 0.25);
     else if (e === 'land') Sound.tone(120, 55, 0.12, Math.min(0.4, d * 0.02)); else if (e === 'mantle') Sound.hiss(900, 500, 0.12, 0.25);
     else if (e === 'grab') Sound.tone(190, 240, 0.08, 0.2, 'square');
-    else if (e === 'empty') { const g = $({ jump: 'jumpBox', dash: 'dashBox', stam: 'stamBox' }[d]); g.classList.remove('empty'); void g.offsetWidth; g.classList.add('empty'); Sound.tone(150, 110, 0.1, 0.12, 'square'); }
+    else if (e === 'empty') { const g = $('stamBox'); g.classList.remove('empty'); void g.offsetWidth; g.classList.add('empty'); Sound.tone(150, 110, 0.1, 0.12, 'square'); }
     else if (e === 'impact') { Sound.tone(150, 40, 0.18, 0.5); Sound.hiss(1400, 200, 0.18, 0.6); }
     else if (e === 'crash') { say(['Bonk', 'Splat', 'Ouch', 'Crunch'][Math.random() * 4 | 0], '#ff7f68'); [0, 0.1, 0.2, 0.3].forEach((w, i) => Sound.tone(420 - i * 80, 300 - i * 60, 0.1, 0.12, 'square', w)); }
     else if (e === 'getup') Sound.tone(240, 420, 0.12, 0.1, 'square');
@@ -371,7 +371,6 @@
     zoneT -= dt; if (zoneT > 0) return; zoneT = 0.25; const z = World.visit(player.p.x, player.p.y, player.p.z); if (z.id === zoneNow || player.rag) return; zoneNow = z.id; View.region(z); const fresh = !S.found.includes(z.id);
     if (fresh) { S.found.push(z.id); if (S.found.length > 4000) S.found.shift(); save(); } const el = $('zone'); el.textContent = z.title; el.dataset.new = fresh ? 'New zone' : 'Been here'; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   }
-  const fill = (pips, v, id) => pips.forEach((el, i) => { const f = Math.min(1, Math.max(0, v - i)); el.classList.toggle('full', f >= 1); put(id + i + '/' + pips.length, f.toFixed(2), x => { el.firstChild.style.transform = `scaleY(${x})`; }); });
 
   // ---------- loop: fixed 120 Hz physics, drawn at display rate ----------
   const DT = 1 / 120; let last = performance.now(), acc = 0, prev = { ...player.p }, shown = 0, stepD = 0, bedT = 0, bedWas = false;
@@ -379,7 +378,7 @@
     // The menu stops the world. If you were standing about, the runner keeps breathing
     let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (shot) { vdt = 0; View.C.near = S.zoom / 100; } else if (playing) sim(dt); else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who); if (grabShot) develop(); Sound.music(playing && !shot, Math.hypot(player.v.x, player.v.y, player.v.z), player.combo, dt); if (S.rate && (rateT += dt, ++rateN, rateT > 0.5)) { text('fpsNow', Math.round(rateN / rateT) + ' fps'); rateT = rateN = 0; }
   }
-  let rateT = 0, rateN = 0; const quiet = { jumpBox: 0, dashBox: 0, stamBox: 0 }, dim = (id, full, dt) => { quiet[id] = full ? quiet[id] + dt : 0; css(id, 'opacity', S.dim && quiet[id] > 1.2 ? '0.3' : '1'); }; // what is full steps back
+  let rateT = 0, rateN = 0; const quiet = { stamBox: 0 }, dim = (id, full, dt) => { quiet[id] = full ? quiet[id] + dt : 0; css(id, 'opacity', S.dim && quiet[id] > 1.2 ? '0.3' : '1'); }; // what is full steps back
   const calm = Object.assign(Object.create(player), { v: { x: 0, y: 0, z: 0 }, inp: {}, state: 'run', ground: true, dashT: -1, getup: 0, wallRun: 0, ride: 0, hoopT: 0, wall: null, rag: null, crash: null, hang: null, man: null, slide: false, drop: false });
   function sim(dt) {
     const w = wish(dt); acc += dt;
@@ -392,7 +391,7 @@
   function draw(dt, vdt, who) {
     const live = playing || !!W, a = playing ? acc / DT : 1, p = player.p, m = k => prev[k] + (p[k] - prev[k]) * a; View.course(run); if (W && run) World.clock(run.t); View.C.late = playing ? 1 - a : 0; { const g = run && !W && !frozen && S.ghost !== false && run.going && !run.done && rivalOf; if (g) Replay.show(g, Replay.when(g, run.t - (1 - a) * DT), rivalP, null, null); View.C.rival = g ? rivalP : null; } View.frame(who, m('x'), m('y'), m('z'), vdt, dt);
     const s = Math.hypot(player.v.x, player.v.y, player.v.z); shown += (s - shown) * Math.min(1, 12 * dt);
-    text('speed', Math.round(shown)); fill(jumpPips, player.jumpC, 'j'); fill(dashPips, player.dashC, 'd'); $('dashes').classList.toggle('hot', player.inWindow); css('stam', 'transform', `scaleX(${player.stam.toFixed(3)})`); dim('jumpBox', player.jumpC >= TUNE.jumps, dt); dim('dashBox', player.dashC >= TUNE.dashes, dt); dim('stamBox', player.stam >= 1, dt);
+    text('speed', Math.round(shown)); $('stamBox').classList.toggle('hot', player.inWindow); $('stamBox').classList.toggle('low', player.stam < TUNE.dashCost - 1e-6); css('stam', 'transform', `scaleX(${(player.stam / TUNE.stamina).toFixed(3)})`); dim('stamBox', player.stam >= TUNE.stamina - 0.01, dt);
     if (playing && !player.rag) { top = Math.max(top, s); if (!run) explore(dt); if (!tuned()) Feats.step(player, s, dt, run ? undefined : S.found.length); } runHud(); text('stats', `Height ${Math.round(player.p.y)} m\nTop speed ${Math.round(top)}\nZones found ${S.found.length}`);
     if (live) barriers(); comboHud(dt); const hot = View.H.heat, sp = $('speed'); const tone = View.H.s > 18 ? '#' + View.H.col.clone().lerp(WHITE, 0.45).getHexString() : '#fff'; css('speed', 'color', tone); sp.classList.toggle('prism', View.H.prism > 0.5); css('speed', 'transform', `scale(${(1 + hot * 0.25 * Math.min(1, S.wow)).toFixed(2)})`);
     callT -= dt; css('call', 'opacity', callT > 0 && live ? Math.min(1, callT * 4).toFixed(2) : '0');
