@@ -1,5 +1,5 @@
-DRIFTLINE IDEAS
-Updated 25 December 2026, version 3.18
+OUTPACE IDEAS
+Updated 25 December 2026, version 3.19
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -123,6 +123,12 @@ Write good, bad or a few words after each.
   b4. Ceilings, long enough:
   b5. Belts, trains and swaying decks, fun or annoying:
 
+  New in 3.19:
+  e1. The starting screen: do the maps turn too fast, too slow or just right:
+  e2. The hologram: too solid, too faint, or right:
+  e3. The wipes between maps, any that annoy you:
+  e4. Settings on the starting screen, is one missing or one too many:
+
   New in 3.18:
   d1. Blocky numbers, good everywhere or hard to read somewhere (Settings, Look has the clean ones):
   d2. The new level pictures, which look best and which look wrong:
@@ -239,6 +245,9 @@ NEW: AFTER 3.18
 [ ] 130 * M  Place your own ramps, hoops and special blocks in the sandbox and keep them.
 [ ] 131  +S  Slow motion parts in a replay: mark a stretch and it plays slower there.
 [ ] 132  +S  A world of the day: the same new sandbox for everyone.
+[ ] 133 *+S  Your own levels on the starting screen too. It is built to take them.
+[ ] 134  +S  Choose which maps show on the starting screen, or keep one favourite.
+[ ] 135  +S  A song of its own for the starting screen.
 
 NEW: MAKING THINGS
 [ ] 90 * S  Share a level as a link. Today it is a code to paste.
@@ -278,6 +287,7 @@ I would not add: enemies, a speed limit, real money.
 ==================================================
 DONE SO FAR
 ==================================================
+Start      Maps turning with replays on them, a hologram of your runner, Play and quick settings
 Moves      Slides, wall runs, dash boosts, ledges, hoops, bunny hops, rails, drifts, one stamina bar
 Tricks     22 to choose from, three at a time
 Levels     65 in six categories, medals, rivals, ghosts, replays, a finish scene, 5 colourings each

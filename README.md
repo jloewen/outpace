@@ -1,12 +1,12 @@
-# Driftline
+# OutPace
 
 A third-person parkour game that runs in the browser: 65 levels in six categories (start with First Steps), an endless sandbox with secret places, a level designer, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 297 things to wear, 21 finish poses and 16 special finishes for their colours. Built with Three.js, no build step.
 
 ## Play it locally
 
-On Windows, download `driftline.zip` from the latest release, unzip it, and double-click `Driftline.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). Plays with keyboard and mouse or a controller: it follows whichever you touched last. It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognise the app, because it isn't signed.
+On Windows, download `outpace.zip` from the latest release, unzip it, and double-click `OutPace.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). Plays with keyboard and mouse or a controller: it follows whichever you touched last. It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognise the app, because it isn't signed.
 
-The launcher's source is `launcher/Driftline.cs`, and `launcher/build.ps1` builds it. To play in a browser instead, use `serve.ps1`:
+The launcher's source is `launcher/OutPace.cs`, and `launcher/build.ps1` builds it. To play in a browser instead, use `serve.ps1`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File serve.ps1
@@ -32,6 +32,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `endless.js` | The endless run |
 | `tricks.js` | The 22 tricks and the page where you pick three |
 | `film.js` | Draws the moving level pictures from the level itself |
+| `title.js` | The starting screen: which maps turn in the background, the wipes, and its lettering. `Title.add` takes more maps |
 | `worlds.js` | Making your own sandbox: ready-made worlds, sky, rules and world codes |
 | `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |
 | `gear.js`, `poses.js` | Shoes and matching sets, and the finish poses |

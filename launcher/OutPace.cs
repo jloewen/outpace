@@ -1,4 +1,4 @@
-// Runs Driftline in a window of its own: fullscreen, with its own icon and taskbar button, no tabs or address bar.
+// Runs OutPace in a window of its own: fullscreen, with its own icon and taskbar button, no tabs or address bar.
 // It serves the game's files to this computer only and shows them with the Edge engine that comes with Windows, in a separate profile.
 // Closing the window ends everything. Build with launcher\build.ps1.
 using System;
@@ -11,18 +11,18 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-static class Driftline
+static class OutPace
 {
-    const string Name = "Driftline", AppId = "Driftline.Game";
+    const string Name = "OutPace", AppId = "OutPace.Game";
 
     [STAThread]
     static int Main(string[] args)
     {
         string dir = AppDomain.CurrentDomain.BaseDirectory; bool windowed = Array.IndexOf(args, "--windowed") >= 0, serveOnly = Array.IndexOf(args, "--no-browser") >= 0;
-        if (!File.Exists(Path.Combine(dir, "index.html"))) { Tell("The game files are missing. Unzip the whole project and keep Driftline.exe in the same folder as index.html."); return 1; }
+        if (!File.Exists(Path.Combine(dir, "index.html"))) { Tell("The game files are missing. Unzip the whole project and keep OutPace.exe in the same folder as index.html."); return 1; }
         bool first; using (var one = new Mutex(true, "Driftline.Launcher", out first))
         {
-            if (!first) { IntPtr w = FindWindow(null, Name); if (w != IntPtr.Zero) { ShowWindow(w, 9); SetForegroundWindow(w); } return 0; }
+            if (!first) { IntPtr w = FindWindow(null, Name); if (w != IntPtr.Zero) { ShowWindow(w, 9); SetForegroundWindow(w); } else if (FindWindow(null, "Driftline") != IntPtr.Zero) Tell("An older version, Driftline, is still open. Close it, then start OutPace again. That way your times and settings come along."); return 0; }
             // Times and settings are kept per address, so 8123 is always tried first
             string url = null; for (int port = 8123; port < 8133 && url == null; port++)
             {
@@ -33,7 +33,7 @@ static class Driftline
             if (url == null) { Tell("Couldn't start: ports 8123 to 8132 are all in use."); return 1; }
             if (serveOnly) { Thread.Sleep(Timeout.Infinite); return 0; }
             string engine = Engine();
-            if (engine == null) { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); Tell("Microsoft Edge wasn't found, so Driftline opened in your browser instead.\n\nClick OK when you're done playing."); return 0; }
+            if (engine == null) { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); Tell("Microsoft Edge wasn't found, so OutPace opened in your browser instead.\n\nClick OK when you're done playing."); return 0; }
             Play(engine, url + "?app", windowed); return 0;
         }
     }
@@ -49,10 +49,11 @@ static class Driftline
 
     static void Play(string engine, string url, bool windowed)
     {
-        string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name, "Window");
+        // The game was called Driftline first. The folder and the lock keep that name, so that saves from then are still there
+        string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Driftline", "Window");
         var p = Process.Start(new ProcessStartInfo(engine, "--app=" + url + " --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-background-mode --autoplay-policy=no-user-gesture-required --force_high_performance_gpu --edge-skip-compat-layer-relaunch " + (windowed ? "--window-size=1280,800" : "--start-fullscreen")) { UseShellExecute = false });
         string me = Application.ExecutablePath; Icon big = Icon.ExtractAssociatedIcon(me), small = new Icon(big, 16, 16); var dressed = new HashSet<IntPtr>(); var clock = Stopwatch.StartNew(); long seen = 0; bool any = false, ours = true;
-        // Dress the window as Driftline, then wait for it to go away
+        // Dress the window as OutPace, then wait for it to go away
         while (true)
         {
             if (p.HasExited) { var next = any ? null : Heir(); if (next == null) { if (any || clock.ElapsedMilliseconds > 15000) break; Thread.Sleep(50); continue; } p = next; ours = false; }
@@ -96,7 +97,7 @@ static class Driftline
 
     static bool Running(string url)
     {
-        try { using (var w = new WebClient()) return w.DownloadString(url).Contains("<title>Driftline"); }
+        try { using (var w = new WebClient()) return w.DownloadString(url).Contains("<title>OutPace"); }
         catch (WebException) { return false; }
     }
 

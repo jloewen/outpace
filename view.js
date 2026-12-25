@@ -202,7 +202,7 @@ const View = (() => {
   function stream(pl, budget, now) {
     const D = C.wide ? 1e9 : C.far * Math.min(1, clear + 0.08), E = C.from || pos, X = E.x + (C.from ? 0 : pl.v.x), Y = E.y + (C.from ? 0 : pl.v.y), Z = E.z + (C.from ? 0 : pl.v.z), lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw), level = !!World.course; // centred a second ahead of where you're going
     const far = (i, j, k) => Math.hypot(i * SIZE - X, j * SIZE - Z, (k * TALL - Y) / VERT);
-    if (level && !whole) { whole = true; moversOf(World.course); railsOf(World.course); beltsOf(World.course); for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) build(c.i, c.j, c.k); scan = 0; } // a level is small enough to build in one go, before you start
+    if (level && !whole) { const t0 = performance.now(); whole = true; for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) { if (C.slow && !now && performance.now() - t0 > 5) { whole = false; break; } build(c.i, c.j, c.k); } if (whole) { moversOf(World.course); railsOf(World.course); beltsOf(World.course); } scan = 0; } // a level is small enough to build in one go, before you start
     if (--scan <= 0) {
       scan = 8; queue = []; const ci = World.idx(X), cj = World.idx(Z), ck = World.lev(Y), r = Math.ceil(D / SIZE), h = Math.ceil(D * VERT / TALL);
       if (!level) { for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (let k = ck - h; k <= ck + h; k++) { const d = far(i, j, k); if (d < D && !live.has(World.key(i, j, k))) queue.push([d * ((i * SIZE - pos.x) * lx + (j * SIZE - pos.z) * lz < -100 ? 1.8 : 1), i, j, k]); }
@@ -222,6 +222,7 @@ const View = (() => {
   // Grow the view while frames are cheap, pull it in when they aren't
   let slow = 0.016, ceiling = 1e9, judge = 0, best = 0.05, tryFar = 0, trySlow = 0;
   function adapt(dt) {
+    if (C.wide) { U.uFar.value = post.uniforms.reach.value = C.wide; wasWide = true; } // however slow this computer is
     if (dt > 0.05) return; slow += (dt - slow) * 0.04; best = Math.min(best + 0.000002, Math.max(0.004, slow)); judge += dt;
     if (judge > 0.8) {
       judge = 0; const budget = Math.max(best * 1.1, best > 1 / 58 ? 1 / 58 : 0); /* hold whatever rate this screen really runs at, not just 60 */
@@ -420,7 +421,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     if (pl.rag) flop(pl.rag);
     else {
       if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (C.act && C.act.face !== undefined) face = C.act.face; else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
-      strike(ease(choose(pl), pl), pl, true); actB++;
+      strike(ease(choose(pl), pl), pl, true); actB++; if (C.giant) root.scale.multiplyScalar(C.giant);
     }
     if (bob || bobV) { bobV -= (bob * 190 + bobV * 11) * step; bob = Math.max(-0.05, Math.min(0.3, bob + bobV * step)); if (Math.abs(bob) + Math.abs(bobV) < 0.004) bob = bobV = 0; } hat.position.y = 0.5575 + Math.max(0, bob); // a hat hops when you land
     root.updateMatrixWorld(true); scarf.update(step, pl); ghost();
@@ -456,6 +457,42 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     RV.stateB = g.state === RV.last ? RV.stateB + 1 : 0; RV.last = g.state; stride = RV.stride; face = RV.face; flip = 0; act = ''; stateB = RV.stateB; if (s > 0.6) face = RV.face = Math.atan2(g.v.x, g.v.z);
     strike(choose(g), g); root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { rivals[i].matrix.copy(o.matrixWorld); rivals[i].matrixWorldNeedsUpdate = true; }); for (const { o, m } of rivalX) if (m.visible) { m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate = true; }
     [stride, face, flip, act, stateB] = keep; for (const [o, p, q, k] of bones) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); } root.updateMatrixWorld(true);
+  }
+  // The starting screen: a big hologram of your runner with moves of its own, and the wipe from one map to the next. C.title = { k, kind, wipe, first, grab, still }
+  const holoS = new THREE.Scene(), holoG = new THREE.Group(), holoCam = new THREE.PerspectiveCamera(26, 1, 1, 30), holoM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float s;void main(){vec3 n=normalize(mat3(modelMatrix)*normal);s=.5+.32*n.y+.2*n.x+.12*n.z;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float s;void main(){gl_FragColor=vec4(vec3(clamp(s,.08,1.)),1.);}' });
+  const holoP = parts.map(o => { const m = new THREE.Mesh(o.geometry, holoM); m.matrixAutoUpdate = false; m.frustumCulled = false; holoG.add(m); return m; }), holoX = [hat, facing_, pack].map(o => { const m = new THREE.Mesh(new THREE.BufferGeometry(), holoM); m.matrixAutoUpdate = false; m.frustumCulled = false; m.visible = false; holoG.add(m); return { o, m }; }); holoS.add(holoG);
+  let holoT = null, snapT = null; const near1 = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }, FULL = 'void main(){gl_Position=vec4(position.xy,0.,1.);}', BAY = 'float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}float b8(vec2 a){return (b2(a*.25)*.25+b2(a*.5))*.25+b2(a);}float rn(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}';
+  const holoQ = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, tm: { value: 0 }, calm: { value: 0 } }, vertexShader: FULL, fragmentShader: 'uniform sampler2D t;uniform float tm,calm;' + BAY + `void main(){
+    ivec2 sz=textureSize(t,0),p=ivec2(gl_FragCoord.xy);float u=max(1.,float(sz.y)/360.),row=floor(gl_FragCoord.y/u/5.),slip=step(.985,rn(vec2(row,floor(tm*9.))))*step(.6,rn(vec2(floor(tm*2.3),3.)))*(1.-calm);p.x+=int(slip*(rn(vec2(row,1.))-.5)*26.*u);
+    #define A(x,y) texelFetch(t,clamp(p+ivec2(x,y),ivec2(0),sz-1),0)
+    vec4 c=A(0,0);int e=int(ceil(u));float edge=c.a*(1.-min(min(A(e,0).a,A(-e,0).a),min(A(0,e).a,A(0,-e).a)));if(c.a<.5)discard;
+    vec2 g=floor(gl_FragCoord.xy/u);float band=smoothstep(.1,0.,abs(fract(gl_FragCoord.y/float(sz.y)*1.2+tm*.16)-.5)),lit=max(step(b8(g),c.r*.72+.12+band*.3),edge);
+    gl_FragColor=vec4(mix(vec3(.02,.3,.36),mix(vec3(.1,.95,.76),vec3(.75,1.,.93),max(band*.7,edge*.5)),lit),mix(.5,.93,lit));}` }), holoFS = new THREE.Mesh(quad.geometry, holoQ); holoFS.frustumCulled = false;
+  const wipeQ = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, k: { value: 0 }, kind: { value: 0 }, first: { value: 0 }, zoom: { value: 0 } }, vertexShader: FULL, fragmentShader: 'uniform sampler2D t;uniform float k,kind,first,zoom;' + BAY + `void main(){
+    vec2 sz=vec2(textureSize(t,0));float u=sz.y/36.;vec2 g=floor(gl_FragCoord.xy/u),n=(g+.5)*u/sz;float r=rn(g),m; // m = when this square turns, 0 to 1
+    if(kind<.5)m=r;else if(kind<1.5)m=(n.x+1.-n.y)*.5*.8+r*.2;else if(kind<2.5)m=length((n-.5)*vec2(sz.x/sz.y,1.))/(.5*length(vec2(sz.x/sz.y,1.)))*.85+r*.15;
+    else if(kind<3.5)m=fract(gl_FragCoord.x/sz.x*9.)*.55+n.x*.45;else if(kind<4.5)m=(1.-n.y)*.6+rn(vec2(g.x,7.))*.4;else m=1.-(length((n-.5)*vec2(sz.x/sz.y,1.))/(.5*length(vec2(sz.x/sz.y,1.)))*.85+r*.15);
+    float e=k*1.12-m;if(k>0.&&e>.06)discard;vec2 q=(gl_FragCoord.xy-.5*sz)/(1.+zoom)+.5*sz;vec3 c=first>.5?vec3(.05,.07,.17):texelFetch(t,ivec2(q),0).rgb;if(k>0.&&e>0.)c=vec3(.1,.95,.76);gl_FragColor=vec4(c,1.);}` }), wipeFS = new THREE.Mesh(quad.geometry, wipeQ); wipeFS.frustumCulled = false;
+  const HO = { t: 0, k: 'run', end: 2.4, n: 0, held: 1, stride: 0, stateB: 0, beat: 0, last: '', shown: null, tween: 0, kind: '', turned: [0, 0, 0], y: 0, dir: 1, clock: 0, trick: '' }, holoPl = { speed: 14, state: 'run', v: { x: 0, y: 0, z: 14 }, inp: { x: 0, z: 1 }, ground: true, trick: null, drift: 0, getup: 0, wall: null };
+  function holoWear(w) { w = Wear.clean(w); [['hat', 'h1', 'h2', Wear.HATS], ['face', 'f1', 'f2', Wear.FACES], ['back', 'b1', 'b2', Wear.BACKS]].forEach(([k, a, b, l], n) => put(holoX[n].m, Wear.boxes(w[k], w[a], w[b], l))); }
+  // Running in between, and something else each time: tricks from the whole list, slides, dashes, a wall run, a grind
+  const HMOVES = ['trick', 'slide', 'trick', 'dash', 'trick', 'wall', 'trick', 'slide', 'grind'];
+  function holoStep(dt) {
+    const h = HO, p = holoPl; h.clock += dt; if ((h.t += dt) > h.end) { h.t = 0; h.k = h.k === 'run' ? HMOVES[h.n++ % HMOVES.length] : 'run'; h.end = { run: 1.7 + Math.random() * 1.3, trick: 1.35, slide: 1.3, dash: 0.62, wall: 1.3, grind: 1.6 }[h.k]; if (h.k === 'trick') { const l = Object.keys(Tricks.MOVES).filter(k => k !== h.trick); h.trick = l[Math.random() * l.length | 0]; } h.dir = -h.dir; }
+    const f = Math.min(1, h.t / h.end), k = h.k, arc = 4 * f * (1 - f); p.trick = k === 'trick' && f > 0.14 && f < 0.88 ? { id: h.trick, t: (f - 0.14) / 0.74 } : null; p.state = k === 'run' ? 'run' : k === 'trick' ? 'air' : k; p.ground = k === 'run' || k === 'slide' || k === 'grind'; p.v.y = k === 'trick' ? 9 * (1 - 2 * f) : 0; p.wall = k === 'wall' ? { x: h.dir, z: 0 } : null; p.dashAir = k === 'dash' && h.dir > 0; p.speed = p.v.z = k === 'run' ? 13 : 18;
+    h.y += ((k === 'trick' ? arc * 0.5 : k === 'slide' ? 0.42 : k === 'wall' || k === 'dash' ? 0.25 : k === 'grind' ? 0.15 : 0) - h.y) * (1 - Math.exp(-14 * dt)); h.stride += Math.min(p.speed / (3.2 + p.speed * 0.22) * 8, 22) * dt; holoG.position.y = h.y; holoG.rotation.y = -0.55 + 0.5 * Math.sin(h.clock * 0.35); holoG.updateMatrixWorld();
+    if ((h.held += dt) < 1 / (C.fps * (p.trick || h.tween ? 1.6 : 1))) return; h.held = 0;
+    const keep = [stride, face, flip, act, stateB, beat, shown, tween, kind, turned, C.act], ry = root.scale.clone(), rp = root.position.clone(); for (const [o, a, q, s] of bones) { a.copy(o.position); q.copy(o.quaternion); s.copy(o.scale); }
+    h.stateB = p.state === h.last ? h.stateB + 1 : 0; h.last = p.state; h.beat++; stride = h.stride; face = 0; flip = 0; act = ''; stateB = h.stateB; beat = h.beat; shown = h.shown; tween = h.tween; kind = h.kind; turned = h.turned; C.act = null;
+    strike(ease(choose(p), p), p, true); h.shown = shown; h.tween = tween; h.kind = kind; h.turned = turned; root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { holoP[i].matrix.copy(o.matrixWorld); holoP[i].matrixWorldNeedsUpdate = true; }); for (const { o, m } of holoX) { m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate = true; }
+    [stride, face, flip, act, stateB, beat, shown, tween, kind, turned, C.act] = keep; for (const [o, a, q, s] of bones) { o.position.copy(a); o.quaternion.copy(q); o.scale.copy(s); } root.scale.copy(ry); root.position.copy(rp); root.updateMatrixWorld(true);
+  }
+  function titleDraw(dt) {
+    const Q = C.title, w = target.width, h = target.height; if (!holoT) { holoT = new THREE.WebGLRenderTarget(w, h, near1); snapT = new THREE.WebGLRenderTarget(w, h, near1); } if (holoT.width !== w || holoT.height !== h) { holoT.setSize(w, h); snapT.setSize(w, h); if (Q.wipe && !Q.first) { Q.k = 1; } }
+    if (Q.grab) { renderer.setRenderTarget(snapT); renderer.render(quad, flatCam); Q.grab = false; Q.zoom = 0; }
+    holoStep(dt); holoCam.aspect = w / h; holoCam.position.set(0, 1.06, 6.2); holoCam.updateProjectionMatrix(); const bg = renderer.getClearAlpha(); renderer.setClearAlpha(0); renderer.setRenderTarget(holoT); renderer.clear(); renderer.render(holoS, holoCam); renderer.setClearAlpha(bg); renderer.setRenderTarget(null);
+    renderer.autoClear = false; if (Q.wipe) { Q.zoom = (Q.zoom || 0) + dt * 0.02; const u = wipeQ.uniforms; u.t.value = snapT.texture; u.k.value = Q.k; u.kind.value = Q.kind; u.first.value = Q.first ? 1 : 0; u.zoom.value = Q.zoom; renderer.render(wipeFS, flatCam); }
+    const u = holoQ.uniforms; u.t.value = holoT.texture; u.tm.value = HO.clock; u.calm.value = Q.still ? 1 : 0; renderer.render(holoFS, flatCam); renderer.autoClear = true;
   }
   const DOWN = V3(0, -1, 0), bx = V3(), by = V3(), bz = V3(), qi = new THREE.Quaternion();
   function flop(r) { // pose the same joints from the ragdoll's points
@@ -726,7 +763,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   let sparkT = 0; function sparks(pl, dt) { if ((sparkT -= dt) > 0) return; const g = pl.state === 'grind', d = pl.state === 'slide' && pl.drift > 15; if (!g && !d) return; sparkT = 0.035; puff(g ? 1 : pl.drift > TUNE.driftFull ? 4 : pl.drift > TUNE.driftFrom ? 2 : 1, g ? 2.5 : 4); }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
     clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
-    camera(pl, dt); renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); renderer.shadowMap.autoUpdate = true;
+    camera(pl, dt); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
   function prime() {
@@ -740,5 +777,5 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); const url = renderer.domElement.toDataURL(); if (m) scene.remove(m); root.visible = true; for (const o of keep) o.visible = true; return url;
   }
   pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250, true); prime(); // enough to stand in before the first frame
-  return { trail: wayLine, wayAt, dots, dotsShow, wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  return { holoWear, ready: () => whole, trail: wayLine, wayAt, dots, dotsShow, wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();
