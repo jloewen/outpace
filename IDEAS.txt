@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 25 December 2026, version 3.14
+Updated 25 December 2026, version 3.15
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -52,11 +52,11 @@ Built in this order, each part tested and released. [x] = done.
 [x] Low gravity and mirrored levels to unlock (75)
 
   PART 4: moves
-[ ] Run along ceilings for a moment at very high speed (65)
-[ ] Trick button. Direction picks the trick. Still in it when you touch something: ragdoll (66)
-[ ] Drift: only a long, turning slide builds up enough to pay (67)
-[ ] Rails: 5 levels in their own category as a test, before they go anywhere else (60)
-[ ] Things that move: conveyor belts, trains, lifts. Never anything to wait for (70)
+[x] Run along ceilings for a moment at very high speed (65)
+[x] Trick button. Direction picks the trick. Still in it when you touch something: ragdoll (66)
+[x] Drift: only a long, turning slide builds up enough to pay (67)
+[x] Rails: 5 levels in their own category as a test, before they go anywhere else (60)
+[x] Things that move: conveyor belts, trains, lifts. Never anything to wait for (70)
 
   PART 5: sound, sandbox and looks
 [ ] Songs for levels: random at first, yours to assign, also for levels you make (85, 91)
@@ -116,6 +116,13 @@ Write good, bad or a few words after each.
   a3. Bets, are the winnings about right:
   a4. Low gravity, good or floaty:
 
+  New in 3.15:
+  b1. Rails, does riding and hopping feel right, and should they go into other levels:
+  b2. Tricks, is the risk of falling worth it:
+  b3. Drifting, does it pay too little or too much:
+  b4. Ceilings, long enough:
+  b5. Belts, trains and swaying decks, fun or annoying:
+
 
 ==================================================
 FIX
@@ -134,7 +141,7 @@ FIX
 ==================================================
 CUT, HIDE OR SHRINK
 ==================================================
-[ ] 20 * M  Cut 10 to 15 more weak levels. 56 is still a lot, and 40 great ones beat it.
+[ ] 20 * M  Cut 10 to 15 more weak levels. 65 is a lot, and 40 great ones beat it.
 [ ] 24   M  Cut the plainest wardrobe items. 271 makes each prize feel small.
 [ ] 25   S  Cut the 101 goals to about 50 good ones.
 [ ] 26   S  Fewer signs in the air: lights, arrow boards, dotted lines, curtains, beams.

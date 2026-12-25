@@ -1,5 +1,5 @@
 // Can this level be finished? Runs the test runner over a level somebody made, on a thread of its own, along every way through it.
-importScripts('palettes.js', 'mega.js', 'world.js', 'st_core.js', 'st_climb.js', 'st_build.js', 'st_air.js', 'st_flow.js', 'st_tower.js', 'st_region.js', 'levels.js', 'kit.js', 'lv_d.js', 'player.js', 'run.js', 'maker.js', 'bot.js');
+importScripts('palettes.js', 'mega.js', 'world.js', 'st_core.js', 'st_climb.js', 'st_build.js', 'st_air.js', 'st_flow.js', 'st_tower.js', 'st_region.js', 'levels.js', 'kit.js', 'lv_d.js', 'lv_e.js', 'player.js', 'run.js', 'maker.js', 'bot.js');
 onmessage = e => {
   const m = e.data, ways = Math.max(1, ...m.list.map(b => b.lanes ? b.lanes.length : 1)); let best = 1e9;
   for (let way = 0; way < ways; way++) {

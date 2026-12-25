@@ -253,11 +253,11 @@ const World = (() => {
     for (const v of all.vols) { if (v.type === "hoop") home(v.x, v.y, v.z).vols.push(v); else home((v.lo[0] + v.hi[0]) / 2, (v.lo[1] + v.hi[1]) / 2, (v.lo[2] + v.hi[2]) / 2).vols.push(v); }
     // Scenery that shares its cell with nothing solid is gathered into bigger lots: the same picture in far fewer draws
     { const lots = new Map(); for (const [q, c] of map) { if (c.boxes.length || c.vols.length) continue; const id = [c.i, c.j, c.k].map(v => Math.floor(v / 3)).join(), l = lots.get(id); if (!l) { lots.set(id, c); continue; } for (const b of c.deco) l.deco.push(b); for (let a = 0; a < 3; a++) { l.lo[a] = Math.min(l.lo[a], c.lo[a]); l.hi[a] = Math.max(l.hi[a], c.hi[a]); } map.delete(q); } }
-    for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; return course;
+    for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], rails: all.rails || null, belts: all.belts || null, boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; return course;
   }
   // Platforms that glide to and fro, in step with the run's clock, so every run and every replay meets them in the same place
   let clockAt = 0;
-  function clock(t) { if (!course || !course.movers.length) return; const on = Math.abs(t - clockAt) < 0.02; clockAt = t; for (const b of course.movers) { const s = Math.sin((t / b.T + b.ph) * 6.28318), q = [b.x, b.y, b.z]; b.x = b.o[0] + b.go[0] * s; b.y = b.o[1] + b.go[1] * s; b.z = b.o[2] + b.go[2] * s; b.m = on ? [b.x - q[0], b.y - q[1], b.z - q[2]] : [0, 0, 0]; } }
+  function clock(t) { if (!course || !course.movers.length) return; const near = Math.abs(t - clockAt) < 0.02; clockAt = t; for (const b of course.movers) { const c = t / b.T + b.ph, s = b.saw ? (c - Math.floor(c)) * 2 - 1 : Math.sin(c * 6.28318), q = [b.x, b.y, b.z], on = near && !(b.saw && s < b.s0); b.s0 = s; b.x = b.o[0] + b.go[0] * s; b.y = b.o[1] + b.go[1] * s; b.z = b.o[2] + b.go[2] * s; b.m = on ? [b.x - q[0], b.y - q[1], b.z - q[2]] : [0, 0, 0]; } }
   // The rings you see round a hoop
   function rings(K, v) {
     const [dx, dy, dz] = v.d, U = Math.abs(dy) > 0.9 ? [1, 0, 0] : [dz / Math.hypot(dx, dz), 0, -dx / Math.hypot(dx, dz)], W = [dy * U[2] - dz * U[1], dz * U[0] - dx * U[2], dx * U[1] - dy * U[0]], Z = Math.hypot(...W);

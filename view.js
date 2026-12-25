@@ -143,6 +143,27 @@ const View = (() => {
   function settle(id, c) { live.set(id, c); if (!c.m) return; scene.add(c.m); if (World.course) return; c.b = bunchOf(c); c.b.cells.add(c); c.b.dirty = true; c.m.visible = clearOf(c.m); }
   // Moving platforms: a mesh each, put where the block is this frame
   let movers = []; function moversOf(c) { for (const m of movers) { scene.remove(m); m.geometry.index = null; m.geometry.dispose(); } movers = c ? c.movers.map(b => { const e = b.h.map(v => v + 0.1), m = meshFrom(Mesher.data({ boxes: [b], deco: [], lo: [b.x - e[0], b.y - e[1], b.z - e[2]], hi: [b.x + e[0], b.y + e[1], b.z + e[2]] }, b.x, b.y, b.z), b.x, b.y, b.z); m.userData.b = b; scene.add(m); return m; }) : []; }
+  // Rails: one long square bar each, striped so you can feel how fast you are going
+  let belts = null; const beltT = { value: 0 }, beltM = block({ vertexColors: true, side: THREE.DoubleSide }, false); { const was = beltM.onBeforeCompile; beltM.onBeforeCompile = s => { was(s); s.uniforms.beltT = beltT; s.vertexShader = 'attribute vec3 way;varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=way;'); s.fragmentShader = 'uniform float beltT;varying vec3 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(fract((vW.x-beltT*vW.z-abs(fract(vW.y/4.)-.5)*-3.)/4.)>.3||abs(fract(vW.y/4.)-.5)>.42)discard;'); }; }
+  function beltsOf(c) { // arrows that run along with the floor
+    if (belts) { scene.remove(belts); belts.geometry.dispose(); belts = null; } if (!c || !c.belts) return; const V = [], N = [], K = [], W = [], I = [], col = new THREE.Color(c.zone.mat.glow ? c.zone.mat.glow[0] : 0xffffff);
+    for (const b of c.belts) { const o = V.length / 3, s = Math.hypot(...b.v), d = [b.v[0] / s, b.v[1] / s]; for (const [x, z] of [[b.lo[0], b.lo[2]], [b.hi[0], b.lo[2]], [b.hi[0], b.hi[2]], [b.lo[0], b.hi[2]]]) { V.push(x, b.lo[1] + 0.05, z); N.push(0, 1, 0); K.push(col.r, col.g, col.b); const X = x - b.lo[0], Z = z - b.lo[2]; W.push(X * d[0] + Z * d[1], -X * d[1] + Z * d[0], s); } I.push(o, o + 2, o + 1, o, o + 3, o + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('way', new THREE.Float32BufferAttribute(W, 3)); g.setIndex(I); belts = new THREE.Mesh(g, beltM); belts.frustumCulled = false; scene.add(belts);
+  }
+  let bars = null; const barM = block({ vertexColors: true }, false);
+  function railsOf(c) {
+    if (bars) { scene.remove(bars); bars.geometry.dispose(); bars = null; } if (!c || !c.rails) return; const V = [], N = [], K = [], I = [], col = new THREE.Color(), mat = c.zone.mat;
+    const quad = (a, b, d, e, n) => { const o = V.length / 3; for (const q of [a, b, d, e]) { V.push(...q); N.push(...n); K.push(col.r, col.g, col.b); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+    for (const r of c.rails) for (let n = 0; n < r.P.length - 1; n++) {
+      const a = r.P[n], b = r.P[n + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, before = r.P[n - 1] || a, after = r.P[n + 2] || b, across = (p, q) => { const x = q[0] - p[0], z = q[2] - p[2], m = Math.hypot(x, z) || 1; return [-z / m, x / m]; }, A = across(before, b), B = across(a, after);
+      for (const [w, y0, y1, k] of [[0.17, -0.3, 0, (n >> 1) & 1 ? 'white' : r.pow ? 'boost' : 'accent'], [0.09, -0.62, -0.3, 'dark']]) {
+        const at = (p, S, s, y) => [p[0] + S[0] * w * s, p[1] + y, p[2] + S[1] * w * s], m = mat[k] || mat.accent; col.setHex(Array.isArray(m) ? m[0] : m); const sn = [A[0], 0, A[1]];
+        quad(at(a, A, -1, y1), at(a, A, 1, y1), at(b, B, 1, y1), at(b, B, -1, y1), [0, 1, 0]); quad(at(a, A, 1, y0), at(a, A, -1, y0), at(b, B, -1, y0), at(b, B, 1, y0), [0, -1, 0]);
+        quad(at(a, A, 1, y1), at(a, A, 1, y0), at(b, B, 1, y0), at(b, B, 1, y1), sn); quad(at(a, A, -1, y0), at(a, A, -1, y1), at(b, B, -1, y1), at(b, B, -1, y0), sn.map(v => -v));
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); barM.side = THREE.DoubleSide; bars = new THREE.Mesh(g, barM); bars.castShadow = true; bars.frustumCulled = false; scene.add(bars);
+  }
   function moveAll() { for (const m of movers) { const b = m.userData.b, k = b.m ? C.late || 0 : 0; m.position.set(b.x - (k && b.m[0] * k), b.y - (k && b.m[1] * k), b.z - (k && b.m[2] * k)); m.updateMatrix(); m.updateMatrixWorld(true); } }
   function burn(b) { if (b.m) { scene.remove(b.m); b.m.geometry.index = null; b.m.geometry.dispose(); b.m = null; } b.has.clear(); }
   function bundle(b) {
@@ -167,7 +188,7 @@ const View = (() => {
     const c = World.cell(i, j, k, true), id = World.key(i, j, k), m = c.boxes.length || c.deco.length ? meshOf(c, i * SIZE, k * TALL, j * SIZE, beside(i, j, k)) : null; settle(id, { m, i, j, k }); if (World.course) return; c.deco = []; c.bare = true; if (Math.hypot(i * SIZE - pos.x, k * TALL - pos.y, j * SIZE - pos.z) > 420) World.drop(i, j, k);
   }
   function unload(id, c) { if (c.m) { scene.remove(c.m); c.m.geometry.index = null; c.m.geometry.dispose(); if (c.b) { c.b.cells.delete(c); if (c.b.has.delete(c)) c.b.dirty = true; } } live.delete(id); }
-  function reload() { HOT.forEach((c, n) => c.setHex(PAL.hoops[n])); for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; moversOf(null); }
+  function reload() { HOT.forEach((c, n) => c.setHex(PAL.hoops[n])); for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; moversOf(null); railsOf(null); beltsOf(null); }
 
   // The endless world is built by a background thread. Without one (or until it answers) the old way still works: a little each frame
   let queue = [], scan = 0, gen = 0, got = [], seen = 0, whole = false, helper = null, helps = false, asked = 0;
@@ -180,7 +201,7 @@ const View = (() => {
   function stream(pl, budget, now) {
     const D = C.far * Math.min(1, clear + 0.08), X = pos.x + pl.v.x, Y = pos.y + pl.v.y, Z = pos.z + pl.v.z, lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw), level = !!World.course; // centred a second ahead of where you're going
     const far = (i, j, k) => Math.hypot(i * SIZE - X, j * SIZE - Z, (k * TALL - Y) / VERT);
-    if (level && !whole) { whole = true; moversOf(World.course); for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) build(c.i, c.j, c.k); scan = 0; } // a level is small enough to build in one go, before you start
+    if (level && !whole) { whole = true; moversOf(World.course); railsOf(World.course); beltsOf(World.course); for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) build(c.i, c.j, c.k); scan = 0; } // a level is small enough to build in one go, before you start
     if (--scan <= 0) {
       scan = 8; queue = []; const ci = World.idx(X), cj = World.idx(Z), ck = World.lev(Y), r = Math.ceil(D / SIZE), h = Math.ceil(D * VERT / TALL);
       if (!level) { for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (let k = ck - h; k <= ck + h; k++) { const d = far(i, j, k); if (d < D && !live.has(World.key(i, j, k))) queue.push([d * ((i * SIZE - pos.x) * lx + (j * SIZE - pos.z) * lz < -100 ? 1.8 : 1), i, j, k]); }
@@ -328,6 +349,13 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     kick: [P({ ...AIR, lean: -8, bend: -8, La: 100, Lo: 96, Le: 12, Ra: -30, Ro: 88, Re: 18, Lh: -42, Lk: 4, Rh: 88, Rk: 104, sq: 1.12 })],
     hang: [P({ y: 0.62, lean: -6, La: 158, Lo: 14, Le: 34, Ra: 158, Ro: 14, Re: 34, Lh: 42, Lk: 30, Rh: 26, Rk: 48, nod: -16 }), P({ y: 0.6, lean: 2, La: 160, Lo: 12, Le: 30, Ra: 160, Ro: 12, Re: 30, Lh: 10, Lk: 24, Rh: -6, Rk: 20, nod: -20 })],
     climb: [P({ ...AIR, lean: 34, bend: 14, La: 35, Lo: 22, Le: 70, Ra: 35, Ro: 22, Re: 70, Lh: 96, Lk: 118, Rh: -12, Rk: 24 }), P({ y: 0.7, lean: 44, bend: 10, La: -20, Lo: 20, Le: 20, Ra: -20, Ro: 20, Re: 20, Lh: 100, Lk: 112, Rh: 20, Rk: 80 })],
+    star: [P({ ...AIR, La: 60, Lo: 88, Le: 2, Ra: -20, Ro: 98, Re: 2, Lh: 8, Lk: 2, Ls: 48, Rh: 8, Rk: 2, Rs: 48, sq: 1.06 })],
+    spin: [P({ ...AIR, La: 168, Lo: 22, Le: 26, Ra: 168, Ro: 22, Re: 26, Lh: 4, Lk: 4, Rh: 62, Rk: 118, sq: 1.08 })],
+    sit: [P({ ...AIR, lean: -30, bend: 12, La: 150, Lo: 40, Le: 128, Ra: 150, Ro: 40, Re: 128, Lh: 96, Lk: 74, Rh: 84, Rk: 20, nod: 12 })],
+    fly: [P({ ...AIR, lean: 84, La: 176, Lo: 6, Le: 0, Ra: -6, Ro: 40, Re: 92, Lh: -72, Lk: 4, Rh: -66, Rk: 30, nod: -62 })],
+    cork: [P({ ...AIR, lean: 20, bend: 10, La: 40, Lo: 20, Le: 118, Ra: 20, Ro: 24, Re: 110, Lh: 30, Lk: 60, Rh: -18, Rk: 80 })],
+    grind: [P({ y: 0.68, lean: 14, bend: 16, La: 12, Lo: 84, Le: 16, Ra: -14, Ro: 96, Re: 22, Lh: 46, Lk: 72, Ls: 22, Rh: 34, Rk: 74, Rs: 26 }), P({ y: 0.66, lean: 17, bend: 14, La: 20, Lo: 94, Le: 22, Ra: -8, Ro: 84, Re: 14, Lh: 48, Lk: 75, Ls: 22, Rh: 36, Rk: 77, Rs: 26 })],
+    tucked: [P({ y: 0.42, lean: 40, bend: 34, La: 40, Lo: 40, Le: 40, Ra: -40, Ro: 60, Re: 20, Lh: 92, Lk: 122, Ls: 18, Rh: 78, Rk: 124, Rs: 20, nod: -10, sq: 0.92 })],
     vault: [P({ ...AIR, lean: 40, bend: 10, La: 20, Lo: 10, Le: 6, Ra: 60, Ro: 70, Re: 30, Lh: 104, Lk: 96, Rh: 92, Rk: 104, roll: 14 })],
     splat: [P({ ...AIR, lean: -4, La: 40, Lo: 148, Le: 12, Ra: 40, Ro: 140, Re: 16, Lh: 14, Lk: 26, Ls: 40, Rh: 8, Rk: 20, Rs: 44, nod: 10 })],
     getup: [P({ lean: 74, bend: 22, La: 62, Lo: 16, Le: 6, Ra: 62, Ro: 16, Re: 6, Lh: 104, Lk: 138, Rh: 40, Rk: 124, nod: -30, sq: 0.9 }), P({ lean: 50, bend: 18, La: 30, Le: 24, Ra: 46, Re: 40, Lh: 76, Lk: 104, Rh: 22, Rk: 74, nod: -6 }), P({ lean: 20, bend: 12, Lh: 28, Lk: 42, Rh: 4, Rk: 30, La: 0, Ra: 12, nod: 14 })]
@@ -348,6 +376,10 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   function choose(pl) {
     const s = pl.speed, st = pl.state, vy = pl.v.y, at = (list, i) => list[Math.min(list.length - 1, i)], loop = (list, every = 1) => list[(beat / every | 0) % list.length];
     if (C.act) return P(C.act); // somebody else is posing them
+    if (pl.trick) return POSE[{ front: 'tuck', back: 'tuck', left: 'cork', right: 'cork' }[pl.trick.id] || pl.trick.id][0];
+    if (st === 'grind') return pl.inp && pl.inp.slide ? POSE.tucked[0] : loop(POSE.grind, 3);
+    if (st === 'ceil') { const p = runPose(stride | 0, s); p.y = HIP; return p; }
+    if (st === 'slide' && pl.drift > 15) { const p = { ...loop(POSE.slide, 2) }, k = Math.min(1, pl.drift / TUNE.driftFull); p.roll = -pl.driftWay * (12 + 16 * k); p.twist = pl.driftWay * 22; return p; }
     if (pl.getup > 0 && s < 4) return at(POSE.getup, stateB / Math.max(1, C.fps * 0.12) | 0);
     if (st === 'crash') return POSE.splat[0];
     if (st === 'hang') return at(POSE.hang, stateB);
@@ -369,7 +401,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   }
   function animate(pl, dt) {
     const s = pl.speed; stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt;
-    flip = pl.ground || pl.hang || pl.man || pl.rag || pl.crash ? 0 : Math.max(0, flip - dt / 0.5);
+    flip = pl.ground || pl.trick || pl.hang || pl.man || pl.rag || pl.crash ? 0 : Math.max(0, flip - dt / 0.5);
     held += dt; if (!pl.rag) { root.position.copy(pos); scarf.mesh.position.copy(pos); }
     if (held < 1 / C.fps) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / C.fps); beat++; fidget(step);
     if (pl.state !== lastSt) { lastSt = pl.state; stateB = 0; } else stateB++;
@@ -387,9 +419,9 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
       const turn = -t.twist * D;
       // Plant the lower foot: hip height comes from how far the legs actually reach
       const reach = (h, k) => THIGH * cos(h) + SHIN * cos(h - k) + 0.055, y = t.y ?? Math.max(reach(t.Lh, t.Lk), reach(t.Rh, t.Rk)) + t.lift;
-      root.rotation.set(0, face, 0); root.scale.set(1 / Math.sqrt(t.sq), t.sq, pl.crash ? 0.6 : 1 / Math.sqrt(t.sq));
-      spin.position.y = MID; spin.rotation.set(flip ? flipDir * (1 - flip) * Math.PI * 2 : 0, 0, t.roll * D); pelvis.position.y = y - MID;
-      pelvis.rotation.set(t.lean * D, 0, 0); chest.rotation.set(t.bend * D, turn, 0); neck.rotation.set(0, 0, 0); head.rotation.set((t.nod - t.bend * 0.4) * D, -turn, 0);
+      const T = pl.trick, e = T ? T.t * T.t * (3 - 2 * T.t) * Math.PI * 2 : 0, side = pl.state === 'grind' ? 1.15 : 0; root.rotation.set(0, face + side, 0); root.scale.set(1 / Math.sqrt(t.sq), t.sq, pl.crash ? 0.6 : 1 / Math.sqrt(t.sq));
+      spin.position.y = MID; spin.rotation.set(flip ? flipDir * (1 - flip) * Math.PI * 2 : 0, 0, t.roll * D); if (T) spin.rotation.set(T.id === 'front' ? e : T.id === 'back' ? -e : T.id === 'left' || T.id === 'right' ? 0.7 * Math.sin(e / 2) : 0, T.id === 'spin' ? e * 2 : T.id === 'left' ? e : T.id === 'right' ? -e : T.id === 'sit' ? e : 0, T.id === 'left' ? e : T.id === 'right' ? -e : T.id === 'star' || T.id === 'fly' ? e : 0); else if (pl.state === 'ceil') spin.rotation.z = Math.PI; pelvis.position.y = y - MID;
+      pelvis.rotation.set(t.lean * D, 0, 0); chest.rotation.set(t.bend * D, turn, 0); neck.rotation.set(0, 0, 0); head.rotation.set((t.nod - t.bend * 0.4) * D, -turn - side * 0.85, 0);
       const up = (t.lean + t.bend) * 0.45;
       for (const [A, a, o, e, sd] of [[AL, t.La, t.Lo, t.Le, 1], [AR, t.Ra, t.Ro, t.Re, -1]]) { A.u.rotation.set(-(a + up) * D, 0, o * sd * D, 'ZXY'); A.l.rotation.set(-e * D, 0, 0); }
       for (const [L, h, k, o, sd] of [[LL, t.Lh, t.Lk, t.Ls, 1], [LR, t.Rh, t.Rk, t.Rs, -1]]) { L.u.rotation.set(-(h + t.lean) * D, 0, o * sd * D); L.l.rotation.set(k * D, 0, 0); L.e.rotation.set((h - k) * 0.55 * D, 0, 0); }
@@ -646,6 +678,8 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
 
   function event(e, d, pl) {
     if (e === 'perfect') { burst(PAL.yellow, 4.5, d === 'wall' ? pl.wall : null); puff(12, 5); C.kick = 13; if (d === 'dash' || d === 'wall') { flip = 1; flipDir = d === 'wall' ? -1 : 1; } held = 1; }
+    else if (e === 'grind') { puff(8, 4); C.kick = 5; held = 1; } else if (e === 'trick') { flip = 0; held = 1; } else if (e === 'trickDone') burst(0xffffff, 1.6); else if (e === 'ceil') { puff(8, 4, 1.8); C.kick = 6; held = 1; }
+    else if (e === 'drifting') burst(d > 1 ? PAL.yellow : 0xffffff, 1.4 + d); else if (e === 'drift') { burst(PAL.yellow, 3 + d * 2); puff(14, 6); C.kick = 6 + d * 7; }
     else if (e === 'drop') { puff(5, 3, 1.6); flip = 0; held = 1; }
     else if (e === 'dash') { burst(0xffffff, 2.2); C.kick = 6; puff(5, 3); held = 1; }
     else if (e === 'land') { bobV = Math.min(3.6, 0.8 + d * 0.09); C.dip = C.fx ? Math.min(0.5, d * 0.016) : 0; puff(Math.min(10, d / 2.5 | 0), 2.5); if (d > 9) play('land'); }
@@ -656,8 +690,9 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     else if (e === 'impact') { burst(0xffffff, 3, pl.wall); puff(10, 5, 1); C.kick = -8; held = 1; }
     else if (e === 'crash') { puff(26, 7, 1); held = 1; } else if (e === 'grab' || e === 'getup') { puff(4, 1.5, e === 'grab' ? 1.6 : 0); held = 1; }
   }
+  let sparkT = 0; function sparks(pl, dt) { if ((sparkT -= dt) > 0) return; const g = pl.state === 'grind', d = pl.state === 'slide' && pl.drift > 15; if (!g && !d) return; sparkT = 0.035; puff(g ? 1 : pl.drift > TUNE.driftFull ? 4 : pl.drift > TUNE.driftFrom ? 2 : 1, g ? 2.5 : 4); }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
-    clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); aura(); effects(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
+    clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
     camera(pl, dt); renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); renderer.shadowMap.autoUpdate = true;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest

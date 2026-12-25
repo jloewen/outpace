@@ -1,10 +1,10 @@
 // Input, sound, HUD, settings, game loop.
 {
   const $ = id => document.getElementById(id), body = document.body, player = new Player(), canvas = View.renderer.domElement;
-  const keys = new Set(), press = { jump: false, dash: false, slide: false }, hold = { jump: false, dash: false, slide: false };
+  const keys = new Set(), press = { jump: false, dash: false, slide: false, trick: false }, hold = { jump: false, dash: false, slide: false, trick: false };
   // Action, name, default bindings (two slots each)
-  const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', '', 'Pad0', 'Pad5'], ['dash', 'Dash', 'ShiftLeft', 'Mouse0', 'Pad2', 'Pad7'], ['slide', 'Slide, or fall faster', 'KeyC', 'Mouse2', 'Pad1', 'Pad6'],
-    ['ledge', 'Back to last ledge or gate', 'KeyR', '', 'Pad3', 'Pad4'], ['again', 'Restart level', 'KeyT', '', 'Pad8', ''], ['use', 'Play a game in the Casino', 'KeyE', '', 'Pad3', ''], ['triple', 'Triple pull in the Casino', 'KeyQ', '', 'Pad12', ''], ['puton', 'Put on what you just unlocked', 'KeyX', '', 'Pad12', ''], ['clip', 'Save a clip of the last 45 seconds', 'KeyB', '', 'Pad13', ''], ['photo', 'Photo mode', 'KeyP', '', 'Pad14', ''], ['zoom', 'Camera near, middle or far', 'KeyV', '', 'Pad11', ''], ['menu', 'Open menu', '', ''], ['lookL', 'Look left', 'ArrowLeft', ''], ['lookR', 'Look right', 'ArrowRight', ''], ['lookU', 'Look up', 'ArrowUp', ''], ['lookD', 'Look down', 'ArrowDown', '']];
+  const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', '', 'Pad0', 'Pad5'], ['dash', 'Dash', 'ShiftLeft', 'Mouse0', 'Pad2', 'Pad7'], ['slide', 'Slide, or fall faster', 'KeyC', 'Mouse2', 'Pad1', 'Pad6'], ['trick', 'Trick in the air', 'KeyF', '', 'Pad4', ''],
+    ['ledge', 'Back to last ledge or gate', 'KeyR', '', 'Pad3', ''], ['again', 'Restart level', 'KeyT', '', 'Pad8', ''], ['use', 'Play a game in the Casino', 'KeyE', '', 'Pad3', ''], ['triple', 'Triple pull in the Casino', 'KeyQ', '', 'Pad12', ''], ['puton', 'Put on what you just unlocked', 'KeyX', '', 'Pad12', ''], ['clip', 'Save a clip of the last 45 seconds', 'KeyB', '', 'Pad13', ''], ['photo', 'Photo mode', 'KeyP', '', 'Pad14', ''], ['zoom', 'Camera near, middle or far', 'KeyV', '', 'Pad11', ''], ['menu', 'Open menu', '', ''], ['lookL', 'Look left', 'ArrowLeft', ''], ['lookR', 'Look right', 'ArrowRight', ''], ['lookU', 'Look up', 'ArrowUp', ''], ['lookD', 'Look down', 'ArrowDown', '']];
   const freshBinds = () => Object.fromEntries(ACTIONS.map(([a, , x, y]) => [a, [x, y]])), PADDED = ACTIONS.filter(a => a.length > 4), freshPad = () => Object.fromEntries(PADDED.map(a => [a[0], [a[4], a[5]]]));
   let playing = false, sens = 1;
 
@@ -155,7 +155,7 @@
   // ---------- controls menu ----------
   const label = c => !c ? 'Not set' : ({ Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click', Mouse3: 'Mouse back', Mouse4: 'Mouse forward', WheelUp: 'Wheel up', WheelDown: 'Wheel down' })[c]
     || c.replace(/^(Key|Digit)/, '').replace(/^Arrow(.+)/, '$1 arrow').replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, (_, k, s) => s + ' ' + (k === 'Control' ? 'Ctrl' : k)).replace(/^Numpad(.+)/, 'Numpad $1').replace(/([a-z])([A-Z])/g, '$1 $2');
-  { const b = freshPad(), o = S.pad || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => /^Pad\d+$/.test(o[a][i]) && o[a][i] !== 'Pad9' ? o[a][i] : ''); S.pad = b; }
+  { const b = freshPad(), o = S.pad || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => /^Pad\d+$/.test(o[a][i]) && o[a][i] !== 'Pad9' ? o[a][i] : ''); if (S.pad && !o.trick) for (const a in b) if (a !== 'trick') b[a] = b[a].map(c => c === 'Pad4' ? '' : c); S.pad = b; } // the trick button took over the left bumper
   // Whatever tells the player what to press goes through these, so it always names the thing in their hands
   let listen = null, swallow = '', bindTab = 'keys'; const words = { move: () => Pad.on ? 'Left stick' : ['fwd', 'left', 'back', 'right'].map(a => label(S.binds[a].find(Boolean))).join(' ').replace(/^(\w) (\w) (\w) (\w)$/, '$1$2$3$4'), look: () => Pad.on ? 'the right stick' : 'the mouse', zoomer: () => Pad.on ? names('zoom') : 'Wheel, or ' + names('zoom') };
   const names = a => words[a] ? words[a]() : Pad.on && S.pad[a] ? S.pad[a].filter(Boolean).map(Pad.name).join(' or ') || 'Not set' : S.binds[a].filter(Boolean).map(label).join(' or ') || 'Not set';
@@ -360,6 +360,9 @@
       if (player.chain > 2) say(({ dash: 'Perfect', wall: 'Perfect kick', land: 'Clean landing', ledge: 'Ledge slide', pad: 'Perfect bounce' })[d] + (player.chain > 1 ? ' ×' + player.chain : ''), '#ffc62b');
     } else if (e === 'miss') { say(d); Sound.tone(260, 180, 0.12, 0.12); }
     else if (e === 'dash') Sound.hiss(500, 1900, 0.28, 0.4); else if (e === 'drop') Sound.hiss(1500, 320, 0.2, 0.3);
+    else if (e === 'grind') { Sound.tone(880, 1320, 0.09, 0.1, 'square'); Sound.hiss(2600, 4200, 0.12, 0.25); } else if (e === 'ceil') Sound.tone(300, 520, 0.14, 0.12);
+    else if (e === 'trick') Sound.hiss(700, 2200, 0.2, 0.18); else if (e === 'trickDone') Sound.tone(660, 990, 0.12, 0.12, 'triangle');
+    else if (e === 'drifting') Sound.tone(520 * d, 640 * d, 0.1, 0.1, 'square'); else if (e === 'drift') { Sound.tone(440, 1100, 0.3, 0.16, 'triangle'); Sound.hiss(500, 2400, 0.35, 0.35); }
     else if (e === 'hop') { const k = 330 + d * 60; Sound.tone(k, k * 1.5, 0.08, 0.1, 'square'); }
     else if (e === 'jump' || e === 'walljump') Sound.tone(220, 390, 0.11, 0.13);
     else if (e === 'airjump') Sound.tone(330, 620, 0.13, 0.13); else if (e === 'pad') Sound.tone(180, 760, 0.3, 0.25);
@@ -648,7 +651,7 @@ ${opened('slot') ? `<h3>Bet on yourself</h3><div class="row">${[20, 50, 100].map
   function tick(dt) {
     Pad.poll(dt); if (playing && !(hall && Casino.cine > 0.5)) { const l = Pad.turn(dt); if (l) View.look(l[0], l[1]); }
     // The menu stops the world. If you were standing about, the runner keeps breathing
-    frameDt = dt; let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (shot) { vdt = 0; View.C.near = View.C.zoom; } else if (playing) { let held = false; if (hall) { const k = Math.hypot(...Pad.move) > 0.3 || on('fwd') || on('back') || on('left') || on('right') || on('jump') || on('dash'); held = Casino.step(dt, k); } if (held) { wish(dt); press.jump = press.dash = press.slide = false; acc = 0; prev = { ...player.p }; } else sim(dt); } else if (fin) { scene(dt); who = fin.t < fin.run ? coast : calm; if (run) World.clock(run.t + fin.t); } else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who); if (grabShot) develop(); Sound.music((playing || !!fin) && !shot, fin ? 0 : Math.hypot(player.v.x, player.v.y, player.v.z), player.combo, dt, hall ? Casino.duck : 1, !W && !shot); if (S.rate && (rateT += dt, ++rateN, rateT > 0.5)) { text('fpsNow', Math.round(rateN / rateT) + ' fps'); rateT = rateN = 0; }
+    frameDt = dt; let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (shot) { vdt = 0; View.C.near = View.C.zoom; } else if (playing) { let held = false; if (hall) { const k = Math.hypot(...Pad.move) > 0.3 || on('fwd') || on('back') || on('left') || on('right') || on('jump') || on('dash'); held = Casino.step(dt, k); } if (held) { wish(dt); press.jump = press.dash = press.slide = press.trick = false; acc = 0; prev = { ...player.p }; } else sim(dt); } else if (fin) { scene(dt); who = fin.t < fin.run ? coast : calm; if (run) World.clock(run.t + fin.t); } else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who); if (grabShot) develop(); Sound.music((playing || !!fin) && !shot, fin ? 0 : Math.hypot(player.v.x, player.v.y, player.v.z), player.combo, dt, hall ? Casino.duck : 1, !W && !shot); if (S.rate && (rateT += dt, ++rateN, rateT > 0.5)) { text('fpsNow', Math.round(rateN / rateT) + ' fps'); rateT = rateN = 0; }
   }
   let frameDt = 0, rateT = 0, rateN = 0; const quiet = { stamBox: 0 }, dim = (id, full, dt) => { quiet[id] = full ? quiet[id] + dt : 0; css(id, 'opacity', S.dim && quiet[id] > 1.2 ? '0.4' : '1'); }; // what is full steps back
   const calm = Object.assign(Object.create(player), { v: { x: 0, y: 0, z: 0 }, inp: {}, state: 'run', ground: true, dashT: -1, getup: 0, wallRun: 0, ride: 0, hoopT: 0, wall: null, rag: null, crash: null, hang: null, man: null, slide: false, drop: false });
@@ -656,7 +659,7 @@ ${opened('slot') ? `<h3>Bet on yourself</h3><div class="row">${[20, 50, 100].map
     const w = wish(dt); acc += dt;
     while (acc >= DT) {
       acc -= DT; prev = { ...player.p }; if (run) World.clock(run.t);
-      player.step({ x: w.x, z: w.z, jump: hold.jump, slide: hold.slide, jumpP: press.jump, dashP: press.dash, slideP: press.slide }, DT); press.jump = press.dash = press.slide = false; if (run) { bestCombo = run.going ? Math.max(bestCombo, Math.floor(player.combo)) : 0; run.step(prev, player, DT); if (run.c.def.endless && playing) endlessStep(DT); } if (!hall) Replay.step(player, View.C, run); if (!playing) break;
+      player.step({ x: w.x, z: w.z, jump: hold.jump, slide: hold.slide, jumpP: press.jump, dashP: press.dash, slideP: press.slide, trickP: press.trick, face: View.C.yaw + Math.PI }, DT); press.jump = press.dash = press.slide = press.trick = false; if (run) { bestCombo = run.going ? Math.max(bestCombo, Math.floor(player.combo)) : 0; run.step(prev, player, DT); if (run.c.def.endless && playing) endlessStep(DT); } if (!hall) Replay.step(player, View.C, run); if (!playing) break;
       if (Math.hypot(player.p.x - prev.x, player.p.y - prev.y, player.p.z - prev.z) > 6) prev = { ...player.p };
     }
   }
@@ -669,7 +672,7 @@ ${opened('slot') ? `<h3>Bet on yourself</h3><div class="row">${[20, 50, 100].map
     callT -= dt; css('call', 'opacity', callT > 0 && live ? Math.min(1, callT * 4).toFixed(2) : '0');
     if (live) {
       if (player.state === 'run' || player.state === 'wall') { stepD += s * dt; if (stepD > 1.6 + s * 0.11) { stepD = 0; Sound.hiss(420, 200, 0.06, 0.16); } }
-      const scrape = player.state === 'slide' && player.ground; if ((bedT -= dt) <= 0 || scrape !== bedWas) { bedT = 0.05; bedWas = scrape; Sound.loop(scrape && !(W && W.pause), player.rag || (W && W.pause) ? 0 : s); }
+      const scrape = (player.state === 'slide' && player.ground) || player.state === 'grind'; if ((bedT -= dt) <= 0 || scrape !== bedWas) { bedT = 0.05; bedWas = scrape; Sound.loop(scrape && !(W && W.pause), player.rag || (W && W.pause) ? 0 : s); }
     }
   }
   // Browsers report frame times with a little noise, which shows as judder at speed. Ride the average, and pay back any difference bit by bit

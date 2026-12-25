@@ -1,6 +1,6 @@
 // Replays: writes down where the runner is 30 times a second, packs it small, and puts it back. Main draws the result with the ordinary runner.
 const Replay = (() => {
-  const HZ = 30, EVERY = 4, MAX = HZ * 240, STATES = ['run', 'air', 'slide', 'dash', 'wall', 'hang', 'mantle', 'crash', 'rag'];
+  const HZ = 30, EVERY = 4, MAX = HZ * 240, STATES = ['run', 'air', 'slide', 'dash', 'wall', 'hang', 'mantle', 'crash', 'rag', 'grind', 'ceil'], TRICKS = Object.keys(Player.TRICKS);
   // One row per sample. Each column: how finely it's kept when packed, and how to guess the next value (2 = carries on in a line, 1 = stays the same)
   const COLS = [[200, 2], [200, 2], [200, 2], [30, 2], [30, 2], [30, 2], [600, 2], [600, 2], [1, 1], [1, 1], [50, 1], [50, 1], [20, 1], [20, 1], [50, 1], [20, 2], [20, 2], [20, 2], [50, 1], [50, 1], [1, 1], [120, 2]], N = COLS.length;
   const buf = new Float32Array(MAX * N); let len = 0, tick = 0, ev = [], rags = {}, turn = 0, lastYaw = 0;
@@ -12,11 +12,11 @@ const Replay = (() => {
     if (tick++ % EVERY) return; if (len >= MAX) trim();
     const o = len * N, w = p.wall || p.lastWall, s = STATES.indexOf(p.state); while (C.yaw + turn - lastYaw > Math.PI) turn -= Math.PI * 2; while (C.yaw + turn - lastYaw < -Math.PI) turn += Math.PI * 2; lastYaw = C.yaw + turn;
     const flags = (p.ground ? 1 : 0) | (p.dashAir ? 2 : 0) | (p.drop ? 4 : 0) | (p.wallRun > 0 ? 8 : 0) | (p.ride > 0 ? 16 : 0) | (p.getup > 0 ? 32 : 0) | (p.man && p.man.ledge ? 64 : 0) | (p.crash ? 128 : 0) | (p.wall ? 256 : 0) | (p.rag ? 512 : 0) | (p.hang ? 1024 : 0) | (p.man ? 2048 : 0);
-    buf.set([p.p.x, p.p.y, p.p.z, p.v.x, p.v.y, p.v.z, lastYaw, C.pitch, s < 0 ? 1 : s, flags, w ? w.x : 0, w ? w.z : 0, p.inp.x || 0, p.inp.z || 0, Math.min(1, Math.max(-1, p.dashFrac)), p.combo, Math.max(0, p.comboT), p.grip, p.stam, 0, run ? run.at : 0, run ? run.t : 0], o);
+    buf.set([p.p.x, p.p.y, p.p.z, p.v.x, p.v.y, p.v.z, lastYaw, C.pitch, s < 0 ? 1 : s, flags, w ? w.x : 0, w ? w.z : 0, p.inp.x || 0, p.inp.z || 0, Math.min(1, Math.max(-1, p.dashFrac)), p.combo, Math.max(0, p.comboT), p.grip, p.stam, p.trick ? 1 + TRICKS.indexOf(p.trick.id) + Math.min(0.96, p.trick.t) : 0, run ? run.at : 0, run ? run.t : 0], o);
     if (p.rag) rags[len] = p.rag.q.map(q => [q.x - p.p.x, q.y - p.p.y, q.z - p.p.z].map(v => Math.max(-127, Math.min(127, Math.round(v * 45))))).flat();
     len++;
   }
-  const KEEP = new Set(['perfect', 'drop', 'dash', 'land', 'airjump', 'walljump', 'jump', 'miss', 'slide', 'mantle', 'hoop', 'boost', 'thread', 'pad', 'launch', 'impact', 'crash', 'grab', 'getup', 'rush', 'combo']);
+  const KEEP = new Set(['perfect', 'drop', 'dash', 'land', 'airjump', 'walljump', 'jump', 'miss', 'slide', 'mantle', 'hoop', 'boost', 'thread', 'pad', 'launch', 'impact', 'crash', 'grab', 'getup', 'rush', 'combo', 'grind', 'ceil', 'trick', 'trickDone', 'drift', 'drifting']);
   const event = (e, d) => { if (KEEP.has(e) && len) ev.push([len - 1, e, typeof d === 'object' && d ? { name: d.name, up: d.up, level: d.level } : typeof d === 'number' ? Math.round(d * 10) / 10 : d ?? 0]); }, runEvent = (e, n) => { if (len) ev.push([len - 1, 'run:' + e, typeof n === 'number' ? Math.round(n * 100) / 100 : 0]); };
 
   // ---------- packing: guess each number from the ones before, write down only how wrong the guess was, and count runs of zeros ----------
@@ -57,7 +57,7 @@ const Replay = (() => {
     // Curves through the samples at the speed it was going, so slow motion stays smooth
     const curve = c => { if (jump) return R[a + c]; const p0 = R[a + c], p1 = R[b + c], d = p1 - p0, lim = v => Math.abs(v - d) > Math.abs(d) * 0.6 + 0.02 ? d : v, m0 = lim(R[a + c + 3] * h), m1 = lim(R[b + c + 3] * h), f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * p0 + (f3 - 2 * f2 + f) * m0 + (3 * f2 - 2 * f3) * p1 + (f3 - f2) * m1; };
     p.p = { x: curve(0), y: curve(1), z: curve(2) }; p.v = jump ? { x: g(3), y: g(4), z: g(5) } : { x: mix(3), y: mix(4), z: mix(5) }; const F = g(9), on = k => !!(F & k);
-    p.state = STATES[g(8)] || 'air'; p.ground = on(1); p.dashAir = on(2); p.drop = on(4); p.wallRun = on(8) ? 1 : 0; p.ride = on(16) ? 1 : 0; p.getup = on(32) ? 0.2 : 0; const w = { x: g(10), y: 0, z: g(11) }; p.wall = on(256) || on(128) || on(1024) ? w : null; p.lastWall = w; p.crash = on(128) ? { hit: w } : null; p.hang = on(1024) ? {} : null; p.man = on(2048) ? { ledge: on(64) } : null; p.slide = p.state === 'slide';
+    p.state = STATES[g(8)] || 'air'; p.ground = on(1); p.dashAir = on(2); p.drop = on(4); p.wallRun = on(8) ? 1 : 0; p.ride = on(16) ? 1 : 0; p.getup = on(32) ? 0.2 : 0; const w = { x: g(10), y: 0, z: g(11) }; p.wall = on(256) || on(128) || on(1024) ? w : null; p.lastWall = w; p.crash = on(128) ? { hit: w } : null; p.hang = on(1024) ? {} : null; p.man = on(2048) ? { ledge: on(64) } : null; p.slide = p.state === 'slide'; { const k = g(19); p.trick = k >= 1 && TRICKS[Math.floor(k) - 1] ? { id: TRICKS[Math.floor(k) - 1], t: k % 1 } : null; }
     p.inp = { x: g(12), z: g(13) }; p.dashT = g(14) < 0 ? -1 : g(14) * (p.dashAir ? TUNE.airDashTime : TUNE.dashTime); p.combo = Math.max(0, mix(15)); p.comboT = Math.max(0, mix(16)); p.grip = g(17); p.stam = g(18); p.hoopT = 0; p.inWind = null;
     const q = on(512) && t.rags[i]; p.rag = null; if (q) { const z = t.rags[i + 1] || q; p.rag = { q: Array.from({ length: 13 }, (_, k) => ({ x: p.p.x + (q[k * 3] + (z[k * 3] - q[k * 3]) * f) / 45, y: p.p.y + (q[k * 3 + 1] + (z[k * 3 + 1] - q[k * 3 + 1]) * f) / 45, z: p.p.z + (q[k * 3 + 2] + (z[k * 3 + 2] - q[k * 3 + 2]) * f) / 45 })) }; } else if (p.state === 'rag') p.state = 'air';
     if (C) { C.yaw = mix(6); C.pitch = mix(7); C.idle = 0; } if (run) { run.at = Math.min(run.gates.length - 1, g(20)); run.t = jump ? g(21) : mix(21); }
