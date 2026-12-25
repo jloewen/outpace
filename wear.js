@@ -219,8 +219,14 @@ clock|Grandfather clock|b 0 -8 -4 6 18 3.4 8;b 0 10 -4 7.4 1.2 4.4 8;b 0 4.4 -5.
   // Recipe -> [x, y, z, w, h, d, colour], centre and size in units
   // A recipe can have a second half, after a ~, which moves. How is the fourth field: spin, roll, wag, bob, hop, pop, look, slide or puff. half = 0 or 1 for just one of them
   function boxes(id, a, b, list = HATS, half) {
-    const h = list.find(q => q[0] === id), out = []; if (!h || !h[2]) return out; const col = c => c === 0 ? a : c === 1 ? b : FIXED[c];
-    for (const part of (half === undefined ? h[2].replace('~', ';') : h[2].split('~')[half] || '').split(';')) { if (!part) continue; const [k, ...v] = part.split(' '), n = v.map(Number); if (k === 'o') { const [y, r, t, c] = n; out.push([0, y + t / 2, 0, r * 2, t, r * 1.25, col(c)], [0, y + t / 2, 0, r * 1.25, t, r * 2, col(c)], [0, y + t / 2, 0, r * 1.7, t, r * 1.7, col(c)]); } else for (const s of k === 'm' ? [1, -1] : [1]) out.push([n[0] * s, n[1] + n[4] / 2, n[2], n[3], n[4], n[5], col(n[6])]); }
+    const h = list.find(q => q[0] === id), out = []; if (!h || !h[2]) return out; const uses = c => h[2].split(/[;~]/).some(p => p.endsWith(' ' + c)), has = [uses(0), uses(1)], col = c => c === 0 ? a : c === 1 ? b : FIXED[c] + (has[0] ? 0 : finOf(a) * 0x1000000);
+    // Things with colours of their own still show yours: they take the main finish, and a thin band in each colour they lack goes round their biggest block
+    if (half === undefined) { for (const n of [0, 1]) out.push(...boxes(id, a, b, list, n)); return out; }
+    if (!has[0] || !has[1]) { const size = q => q[3] * q[4] * q[5], top = n => n < 0 ? null : blocks(h[2].split('~')[n], c => 0).sort((p, q) => size(q) - size(p))[0], A = top(0), B = top(1), at = B && size(B) > size(A) ? 1 : 0, [x, y, z, p, t, d] = at ? B : A; if (at === half) [a, b].forEach((c, n) => { if (has[n]) return; const s = Math.min(0.8, t * 0.2); out.push([x, y + (n ? 1 : -1) * (t - s) / 2, z, p + 0.3, s, d + 0.3, c]); }); }
+    return out.concat(blocks(h[2].split('~')[half], col));
+  }
+  function blocks(recipe, col) {
+    const out = []; for (const part of (recipe || '').split(';')) { if (!part) continue; const [k, ...v] = part.split(' '), n = v.map(Number); if (k === 'o') { const [y, r, t, c] = n; out.push([0, y + t / 2, 0, r * 2, t, r * 1.25, col(c)], [0, y + t / 2, 0, r * 1.25, t, r * 2, col(c)], [0, y + t / 2, 0, r * 1.7, t, r * 1.7, col(c)]); } else for (const s of k === 'm' ? [1, -1] : [1]) out.push([n[0] * s, n[1] + n[4] / 2, n[2], n[3], n[4], n[5], col(n[6])]); }
     return out;
   }
   // Where the moving half is at time t: [x, y, z, turn about y, turn about z, height it turns about, size]
@@ -231,19 +237,24 @@ clock|Grandfather clock|b 0 -8 -4 6 18 3.4 8;b 0 10 -4 7.4 1.2 4.4 8;b 0 4.4 -5.
   // A mixed state someone typed in, or an old save: keep only what makes sense
   function clean(w) { const o = { ...DEF, ...(w || {}) }; for (const k in KINDS) if (byName(k) ? !KINDS[k].some(h => h[0] === o[k]) : !KINDS[k][o[k]]) o[k] = DEF[k]; for (const k of INKS) if (!Number.isInteger(o[k]) || o[k] < 0 || finOf(o[k]) >= FINS.length) o[k] = DEF[k]; if (o.fin) { for (const k of INKS) if (k !== 'body' && k !== 'eye' && k[1] !== '2') o[k] = coat(o[k], o.fin); o.fin = 0; } return o; } // a finish put on straight from a prize card goes on every main colour
   const ramp = (n, i) => RAMPS[n][i % RAMPS[n].length], blend = (a, b, t) => [16, 8, 0].reduce((s, k) => s | Math.round(((a >> k) & 255) * (1 - t) + ((b >> k) & 255) * t) << k, 0) + finOf(t < 0.5 ? a : b) * 0x1000000;
-  const segment = (w, i, n, N) => { const v = PATS[w.pat][1](i, n, N); return RAMPS[v] ? ramp(v, i) : blend(w.s1, w.s2, v); };
+  // Both scarf colours always show somewhere. A ready-made pattern takes the main finish, with the main colour at the neck and the second at the tip; any other that would leave one out has it on one piece
+  const segment = (w, i, n, N) => { const f = PATS[w.pat][1], v = f(i, n, N); if (RAMPS[v]) return i === 0 ? w.s1 : i === N - 1 ? w.s2 : coat(ramp(v, i), finOf(w.s1)); if (i < 2) { let lo = 1, hi = 0; for (let t = 0; t < CUTS[w.cut][1]; t++) for (let k = 0; k < N; k++) { const q = f(k, t, N); lo = Math.min(lo, q); hi = Math.max(hi, q); } if (i === 0 && hi < 0.5) return w.s2; if (i === 1 && lo >= 0.5) return w.s1; } return blend(w.s1, w.s2, v); };
+  // Trails with colours of their own take the main finish, and now and then let go a block in one of yours
+  const puff = (w, c, n, lines) => c === 0 ? n & 1 ? w.t2 : w.t1 : n % 8 === 7 ? w.t2 : c === 1 || n % 8 === 3 ? w.t1 : coat(ramp(c, n >> (lines - 1)), finOf(w.t1));
 
   // One square of a finish's sample, close to what the real thing looks like standing still
-  const swab = (f, c, x, y) => { const n = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1, R = (l, t) => RAMPS[l][Math.floor(t) % RAMPS[l].length], up = k => blend(c, 0xffffff, k), dn = k => blend(c, 0, k), G = [[0xffd23f, 0xffb02e, 0xff7a4a, 0xf0508a, 0x9a3de0, 0x4a35b8], [0x1c2f7a, 0x1f8f96, 0x3df0a0, 0x9be8c0, 0x4a9fe8, 0x7a4dff]];
+  const swab = (f, c, x, y) => { const L = ((c >> 16 & 255) + (c >> 8 & 255) + (c & 255)) / 765; if (L > 0.8 && (f === 2 || f === 4 || f === 9)) c = blend(c, 0x5a6480, f === 9 && (x + y) % 6 < 3 ? 0 : f === 9 ? 0.6 : 0.35); if (L < 0.2 && (f === 1 || f === 8 || f === 10)) c = blend(c, 0xffffff, 0.2); const n = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1, R = (l, t) => RAMPS[l][Math.floor(t) % RAMPS[l].length], up = k => blend(c, 0xffffff, k), dn = k => blend(c, 0, k), G = [[0xffd23f, 0xffb02e, 0xff7a4a, 0xf0508a, 0x9a3de0, 0x4a35b8], [0x1c2f7a, 0x1f8f96, 0x3df0a0, 0x9be8c0, 0x4a9fe8, 0x7a4dff]];
     return [() => y < 3 ? up(0.25) : c, () => blend(blend(c, 0x808080, 0.45), 0, 0.12), () => (x + y) % 9 < 2 ? up(0.85) : y < 3 ? up(0.3) : c, () => [up(0.6), up(0.2), dn(0.35), dn(0.5), up(0.35)][y >> 1], () => up(x > 1 && x < 8 && y > 1 && y < 8 ? 0.55 : 0.2), () => R('rainbow', (x + y) * 0.45), () => R('rainbow', (x >> 1) * 3 + (y >> 1) * 5 + (x > y ? 2 : 0)), () => y % 3 ? R('pastel', x * 0.5 + y * 0.4) : 0xffffff, () => ((x >> 1) + (y >> 1)) % 2 ? dn(0.5) : c, () => (x + y) % 6 < 3 ? up(0.75) : c,
       () => [c, dn(0.35), dn(0.6), up(0.2)][Math.floor((Math.sin(x * 0.9 + y * 0.4) + Math.sin(y * 1.1 - x * 0.3) + 2) * 0.99)], () => n > 0.6 ? 0xff8a2a : n > 0.35 ? 0xe23b3b : 0x3a1010, () => n > 0.86 ? 0xffffff : (x + y) % 7 < 3 ? 0x4a2a8a : 0x1c1440, () => G[0][Math.floor(y * 0.6)], () => G[1][Math.floor((y + 2 * Math.sin(x)) * 0.5 + 6) % 6], () => [c, 0xff3dff, c, 0x101218, 0x3df0ff][(y * 7 + (x > 4 + y % 3 ? 1 : 0)) % 5], () => (x + y) % 9 < 2 ? 0xfff6c8 : [0xffe45c, 0xffc62b, 0xe09a1a][Math.floor(y / 3.4)]][f](); };
 
   // ---------- pictures: the same recipes drawn flat, from the front ----------
+  // A block of colour, with its finish painted in squares of two
+  const dab = g => (x, y, a, b, c) => { x = Math.round(x); y = Math.round(y); a = Math.max(1, Math.round(a)); b = Math.max(1, Math.round(b)); const f = finOf(c); if (!f) { g.fillStyle = hex(c); g.fillRect(x, y, a, b); return; } for (let j = y; j < y + b;) { const J = Math.min(y + b, (j >> 1) * 2 + 2); for (let i = x; i < x + a;) { const I = Math.min(x + a, (i >> 1) * 2 + 2); g.fillStyle = hex(swab(f, bare(c), ((i >> 1) + 40) % 10, ((j >> 1) + 40) % 10)); g.fillRect(i, j, I - i, J - j); i = I; } j = J; } };
   function icon(kind, k, w) {
-    const cv = document.createElement('canvas'); cv.width = 40; cv.height = 40; const g = cv.getContext('2d'), r = (x, y, a, b, c) => { g.fillStyle = hex(c); g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(a)), Math.max(1, Math.round(b))); };
+    const cv = document.createElement('canvas'); cv.width = 40; cv.height = 40; const g = cv.getContext('2d'), r = dab(g);
     if (kind === 'fin') { for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) r(x * 4, y * 4, 4, 4, swab(k, bare(w.h1), x, y)); }
     else if (kind === 'trail') {
-      const t = TRAILS[k]; if (!t[1] && k === 0) r(6, 20, 28, 2, 0x8f9bcb); else for (let i = 0; i < 16; i++) { const c = t[1] === 1 ? w.t1 : t[1] === 0 ? (i % 2 ? w.t2 : w.t1) : ramp(t[1], i), z = Math.max(2, t[2] * 26 * (1 - i / 20)), j = ((i * 0.618) % 1 - 0.5) * Math.min(3, t[5]) * 8, L = t[6] === 2 ? (i % 2 ? 5 : -5) : 0; r(33 - i * 1.9 - z / 2, 20 + j + L + t[4] * i * i * 0.012 - z / 2, z, z, c); }
+      const t = TRAILS[k]; if (!t[1] && k === 0) r(6, 20, 28, 2, 0x8f9bcb); else for (let i = 0; i < 16; i++) { const c = puff(w, t[1], i, 1), z = Math.max(2, t[2] * 26 * (1 - i / 20)), j = ((i * 0.618) % 1 - 0.5) * Math.min(3, t[5]) * 8, L = t[6] === 2 ? (i % 2 ? 5 : -5) : 0; r(33 - i * 1.9 - z / 2, 20 + j + L + t[4] * i * i * 0.012 - z / 2, z, z, c); }
     } else if (kind === 'back') {
       const s = 1.15, X = 20, Y = 24, all = [[0, -4, 0, 4.8, 8, 4, w.body], [0, 5.5, 0, 10, 9.5, 9, w.body], [0, 4, 0, 6.8, 2.6, 6.4, w.trim]].map(b => [b[0], b[1] + b[4] / 2, ...b.slice(2)]).concat(boxes(BACKS[k][0], w.b1, w.b2, BACKS)); // seen from behind
       for (const [x, y, z, a, h, d, c] of all.sort((p, q) => q[2] - q[5] / 2 - p[2] + p[5] / 2)) { r(X - (x + a / 2) * s, Y - (y + h / 2) * s, a * s, h * s, c); if (h > 1.5) r(X - (x + a / 2) * s, Y - (y + h / 2) * s, a * s, 1, blend(c, 0xffffff, 0.3)); }
@@ -259,7 +270,7 @@ clock|Grandfather clock|b 0 -8 -4 6 18 3.4 8;b 0 10 -4 7.4 1.2 4.4 8;b 0 4.4 -5.
 
   // The whole runner from the front, for a saved look
   function figure(w) {
-    const cv = document.createElement('canvas'); cv.width = 48; cv.height = 60; const g = cv.getContext('2d'), r = (x, y, a, b, c) => { g.fillStyle = hex(c); g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(a)), Math.max(1, Math.round(b))); }, at = (kind, L) => Math.max(0, L.findIndex((_, k) => keyOf(kind, k) === w[kind])), X = 26, Y = 22, s = 1.2;
+    const cv = document.createElement('canvas'); cv.width = 48; cv.height = 60; const g = cv.getContext('2d'), r = dab(g), at = (kind, L) => Math.max(0, L.findIndex((_, k) => keyOf(kind, k) === w[kind])), X = 26, Y = 22, s = 1.2;
     const put = (L, X, Y, s, m = 1) => { for (const [x, y, z, a, h, d, c] of L.sort((p, q) => m * (p[2] - q[2]) + (p[5] - q[5]) / 2)) { r(X + m * x * s - a / 2 * s, Y - (y + h / 2) * s, a * s, h * s, c); if (h > 1.5) r(X + m * x * s - a / 2 * s, Y - (y + h / 2) * s, a * s, 1, blend(c, 0xffffff, 0.3)); } };
     put(boxes(BACKS[at('back', BACKS)][0], w.b1, w.b2, BACKS), X, Y + 22, 0.95);
     const [, T, N, th, grow, gap] = CUTS[w.cut]; for (let n = 0; n < T; n++) for (let i = 0; i < N; i++) { const q = Math.max(2, (th + grow * i) * 26), L = Math.min(2.6, 22 / N); r(X - 7 - i * L, Y + 13 + (n - (T - 1) / 2) * gap * 28 + i * 0.7 - q / 2, Math.max(2, L + 1), q, segment(w, i, n, N)); }
@@ -284,7 +295,7 @@ clock|Grandfather clock|b 0 -8 -4 6 18 3.4 8;b 0 10 -4 7.4 1.2 4.4 8;b 0 4.4 -5.
     function draw(focus) {
       const old = el.querySelector('.wscroll'), top = old && old.dataset.tab === tab ? old.scrollTop : 0, kinds = TABS.find(t => t[0] === tab)[2];
       el.innerHTML = `<div class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join('')}</div>
-${tab === 'saved' ? '' : `<div class="wcol"><div class="tabs">${SLOTS[tab].map(([k, n]) => `<button data-slot="${k}" aria-pressed="${slot === k}"><i style="background:${hex(w[k])}"></i>${n}</button>`).join('')}<label class="any">Any colour<input type="color" value="${hex(w[slot])}"></label></div>
+${tab === 'saved' ? '' : `<div class="wcol"><div class="tabs">${SLOTS[tab].map(([k, n]) => `<button data-slot="${k}" aria-pressed="${slot === k}"><i style="background:${finOf(w[k]) ? `url(${icon('fin', finOf(w[k]), { h1: w[k] })}) 0/100%` : hex(w[k])}"></i>${n}</button>`).join('')}<label class="any">Any colour<input type="color" value="${hex(w[slot])}"></label></div>
 <div class="sw">${SWATCHES.map(([n, c]) => `<button data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${bare(w[slot]) === c}" style="background:${hex(c)}"></button>`).join('')}</div><h4>Finish for this colour</h4><div class="fins">${FINS.map(([n], k) => { const no = shut('fin', k); return `<button data-f="${k}" title="${n}${no ? '. ' + no : ''}" aria-label="${n}${no ? ', locked' : ''}" aria-pressed="${finOf(w[slot]) === k}"${no ? ' class="shut"' : ''}><img alt="" src="${icon('fin', k, { h1: w[slot] })}"></button>`; }).join('')}</div></div>`}
 <p class="note" role="status">${hint}</p><div class="wscroll" data-tab="${tab}">${tab === 'saved' ? looks() : kinds.map(group).join('')}</div><div class="row tight"><button data-act="mix">Surprise me</button><button data-act="reset">Start over</button></div>`;
       const s = el.querySelector('.wscroll'); s.scrollTop = top; if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
@@ -295,12 +306,12 @@ ${tab === 'saved' ? '' : `<div class="wcol"><div class="tabs">${SLOTS[tab].map((
       if (d.look) { set(wearable(kept.list()[d.look]), `[data-look="${d.look}"]`); return; }
       if (d.over || d.drop) { const n = +(d.over ?? d.drop), key = (d.over ? 'over' : 'drop') + n, at = d.over ? `[data-over="${n}"]` : `[data-drop="${n}"]`; if (need(n)) return; if (kept.list()[n] && was !== key) { sure = key; return draw(at); } kept.set(n, d.over ? { ...w } : null); return draw(d.over ? `[data-look="${n}"]` : `[data-over="${n}"]`); }
       if (d.kind) { const at = `[data-kind=${d.kind}][data-n="${d.n}"]`, no = shut(d.kind, +d.n); if (no) { hint = 'Locked. ' + no + '.'; return draw(at); } return set({ [d.kind]: keyOf(d.kind, +d.n) }, at); }
-      if (d.tab) { tab = d.tab; slot = (SLOTS[tab] || SLOTS.hats)[0][0]; draw(`[data-tab=${tab}]`); } else if (d.slot) { slot = d.slot; draw(`[data-slot=${slot}]`); } else if (d.c) set({ [slot]: coat(+d.c, finOf(w[slot])) }, `[data-c="${d.c}"]`);
+      if (d.tab) { tab = d.tab; slot = (SLOTS[tab] || SLOTS.hats)[0][0]; draw(`[data-tab=${tab}]`); kept.turn?.(tab); } else if (d.slot) { slot = d.slot; draw(`[data-slot=${slot}]`); } else if (d.c) set({ [slot]: coat(+d.c, finOf(w[slot])) }, `[data-c="${d.c}"]`);
       else if (d.f) { const no = shut('fin', +d.f), at = `[data-f="${d.f}"]`; hint = FINS[+d.f][0] + (no ? ' is locked. ' + no + '.' : ''); if (no) return draw(at); set({ [slot]: coat(w[slot], +d.f) }, at); }
       else if (d.act === 'reset') set({ ...DEF }, '[data-act=reset]'); else if (d.act === 'mix') { const o = {}; for (const k in KINDS) if (k !== 'fin') o[k] = keyOf(k, pick(free(k))); for (const k of ['h1', 'h2', 'f1', 'f2', 'b1', 'b2', 't1', 't2', 's1', 's2', 'body', 'trim']) o[k] = colour(); set(o, '[data-act=mix]'); }
     };
     el.oninput = e => { if (e.target.type === 'color') { w[slot] = coat(parseInt(e.target.value.slice(1), 16), finOf(w[slot])); changed({ ...w }); } }; el.onchange = e => { if (e.target.type === 'color') draw('input[type=color]'); };
-    return (now, focus) => { if (now) w = clean(now); draw(focus); };
+    return (now, focus) => { if (now) w = clean(now); draw(focus); kept.turn?.(tab); };
   }
-  return { FINS, finOf, HATS, FACES, BACKS, CUTS, PATS, TRAILS, KINDS, RAMPS, ramp, nameOf, keyOf, byName, blend, SWATCHES, DEF, boxes, motion, clean, segment, icon, figure, page };
+  return { FINS, finOf, HATS, FACES, BACKS, CUTS, PATS, TRAILS, KINDS, RAMPS, ramp, nameOf, keyOf, byName, blend, SWATCHES, DEF, boxes, motion, clean, segment, puff, icon, figure, page };
 })();

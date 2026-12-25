@@ -229,16 +229,16 @@ const View = (() => {
   // Finishes: what each number does to a colour. p is where on the thing it is, in metres, n which way it faces, q where it is seen from. Everything moves in steps and squares, like the rest of the figure
   const FIN = RAINBOW + `varying float vF;varying vec3 vFp;varying vec3 vFq;uniform float hT;
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
-vec3 fin(vec3 c,float tone){float t=hT,f=floor(vF+.5);vec3 p=vFp,n=normalize(cross(dFdx(vFq),dFdy(vFq))),q=vFq;float d=p.x+p.y+p.z*.6,w=floor(d*24.)/24.;
+vec3 fin(vec3 c,float tone){float t=hT,f=floor(vF+.5);vec3 p=vFp,n=normalize(cross(dFdx(vFq),dFdy(vFq))),q=vFq;float d=p.x+p.y+p.z*.6,w=floor(d*24.)/24.,L=dot(c,vec3(.333)),hi=smoothstep(.6,.9,L);if(f==1.||f==8.||f==10.)c+=.07*(1.-smoothstep(.02,.12,L));if(f==2.||f==4.)c*=1.-.35*hi;
 if(f<1.5)return mix(vec3(dot(c,vec3(.33))),c,.55)*.88;
 if(f<2.5){float s=fract(d*.8-t*.45);return c*tone+step(.9,s)*.75+step(.8,s)*.15;}
 if(f<3.5){float b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return c*(.45+1.1*abs(b*2.-1.))+pow(abs(b*2.-1.),5.)*.5;}
-if(f<4.5){return mix(c,vec3(1.),.22+.16*sin(t*3.))*1.35;}
+if(f<4.5){return mix(c,vec3(1.),.22+.16*sin(t*3.))*mix(1.35,1.05,hi);}
 if(f<5.5)return (rain(w*.8-floor(t*12.)*.03)*.85+.12)*mix(tone,1.,.6);
 if(f<6.5){vec3 k=floor(p*9.);return rain(dot(n,vec3(.61,.37,.83))+h3(k)*.35+floor(q.x*6.+q.y*6.)*.04+t*.05)*.8+.25;}
 if(f<7.5){vec3 r=rain(floor((q.y*.7+n.x*.5+p.x*.6)*14.)/14.+t*.12)*.45+.55;return r*(mod(floor(p.y*26.-t*5.),4.)<1.?1.25:.95);}
 if(f<8.5){vec3 k=floor(p*9.+.01);return c*tone*(mod(k.x+k.y+k.z,2.)<1.?1.:.42);}
-if(f<9.5)return mix(c,vec3(1.),step(.5,fract(w*2.4-floor(t*14.)*.05))*.8)*mix(tone,1.,.5);
+if(f<9.5)return mix(c,vec3(1.-.7*hi),step(.5,fract(w*2.4-floor(t*14.)*.05))*.8)*mix(tone,1.,.5);
 if(f<10.5){float k=sin(floor(p.x*14.)*.8+floor(p.y*14.)*.35)+sin(floor(p.y*14.)*1.1-floor(p.z*14.)*.9);return c*tone*(k>.7?1.15:k>-.1?.75:k>-.9?.5:.3);}
 if(f<11.5){vec3 k=floor(p*12.);float a=h3(k),b=.5+.5*sin(t*1.6+a*6.3+p.y*7.);return mix(vec3(.16,.04,.05),mix(vec3(.95,.2,.08),vec3(1.,.75,.2),b),smoothstep(.35,.7,a*.5+b*.5));}
 if(f<12.5){vec3 k=floor(p*20.);float a=h3(k),m=.5+.5*sin(w*9.+t*.5);vec3 s=mix(vec3(.08,.05,.22),vec3(.42,.16,.62),m);return a>.9?mix(s,vec3(1.),.5+.5*sin(t*3.+a*90.)):s;}
@@ -425,7 +425,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     return { set(o) { w = o; T = o.trail ? Wear.TRAILS[o.trail] : null; m.visible = !!T; for (const d of L) d.t = 1; },
       step(pl, dt) {
         if (!T) return; const [, c, size, life, fall, wild, lines, from] = T, src = FROM[from] || FROM.back, show = !!C.show && !C.show.quiet, go = (show || Math.hypot(pl.v.x, pl.v.y, pl.v.z) > 8) && !pl.rag; root.updateWorldMatrix(true, true); src.forEach(([o, x, y, z], i) => { o.localToWorld(now[i].set(x, y, z)); if (old !== T || pos.distanceTo(was) > 25) last[i].copy(now[i]); }); old = T; due = go ? due + dt * 62 : 0; const many = Math.min(6, Math.floor(due)); due -= many; const fx = Math.sin(face), fz = Math.cos(face);
-        for (let q = 0; q < many; q++) { const f = (q + 1) / many, d = L[at = (at + 1) % N], h = n % src.length, A = last[h], B = now[h], r = () => (Math.random() - 0.5) * wild; Object.assign(d, { t: 0, x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f + r() * 0.08, z: A.z + (B.z - A.z) * f, u: r() - (show ? fx * 3 : 0), v: r() * 0.7 + (fall > 3 ? 1.6 : 0), w: r() - (show ? fz * 3 : 0) }); { const q = c === 1 ? w.t1 : c === 0 ? n & 1 ? w.t2 : w.t1 : Wear.ramp(c, n >> (lines - 1)); m.setColorAt(at, k.setHex(q)); fins.array[at] = Wear.finOf(q); } n++; }
+        for (let q = 0; q < many; q++) { const f = (q + 1) / many, d = L[at = (at + 1) % N], h = n % src.length, A = last[h], B = now[h], r = () => (Math.random() - 0.5) * wild; Object.assign(d, { t: 0, x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f + r() * 0.08, z: A.z + (B.z - A.z) * f, u: r() - (show ? fx * 3 : 0), v: r() * 0.7 + (fall > 3 ? 1.6 : 0), w: r() - (show ? fz * 3 : 0) }); { const q = Wear.puff(w, c, n, lines); m.setColorAt(at, k.setHex(q)); fins.array[at] = Wear.finOf(q); } n++; }
         was.copy(pos); src.forEach((_, i) => last[i].copy(now[i])); if (many) m.instanceColor.needsUpdate = fins.needsUpdate = true; for (let i = 0; i < N; i++) { const d = L[i]; d.t += dt / life; const s = d.t < 1 ? size * (1 - d.t) : 0; d.v -= fall * dt; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; M.makeScale(s, s, s).setPosition(d.x, d.y, d.z); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true;
       } };
   })();
