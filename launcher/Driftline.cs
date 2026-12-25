@@ -50,7 +50,7 @@ static class Driftline
     static void Play(string engine, string url, bool windowed)
     {
         string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name, "Window");
-        var p = Process.Start(new ProcessStartInfo(engine, "--app=" + url + " --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-background-mode --force_high_performance_gpu --edge-skip-compat-layer-relaunch " + (windowed ? "--window-size=1280,800" : "--start-fullscreen")) { UseShellExecute = false });
+        var p = Process.Start(new ProcessStartInfo(engine, "--app=" + url + " --user-data-dir=\"" + profile + "\" --no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-background-mode --autoplay-policy=no-user-gesture-required --force_high_performance_gpu --edge-skip-compat-layer-relaunch " + (windowed ? "--window-size=1280,800" : "--start-fullscreen")) { UseShellExecute = false });
         string me = Application.ExecutablePath; Icon big = Icon.ExtractAssociatedIcon(me), small = new Icon(big, 16, 16); var dressed = new HashSet<IntPtr>(); var clock = Stopwatch.StartNew(); long seen = 0; bool any = false, ours = true;
         // Dress the window as Driftline, then wait for it to go away
         while (true)

@@ -220,7 +220,7 @@ class Player {
         const x = p.x - w.o[0], z = p.z - w.o[2], a = x * w.F[0] + z * w.F[1], b = x * w.R[0] + z * w.R[1]; if (a < 0.3 || a > w.L - 1 || Math.abs(b) > w.w + 0.4) continue;
         const up = p.y - w.o[1] - w.H * w.prof(a / w.L), along = v.x * w.F[0] + v.z * w.F[1]; if (up < -3 || up + Math.min(0, v.y) * dt * 2 > 0.7) continue;
         const e = this.dashT >= 0 ? along * this.dashOut / this.dashSpd : along; // a dash alone is not momentum
-        if (e < w.min) { if (this.ground && !w.easy && a < 8 && along > 6 && this.slowT < 0) { this.slowT = 3; this.emit("slow"); } continue; }
+        if (e < w.min) { if (this.ground && !w.easy && a < 8 && along > 6 && this.slowT < 0) { this.slowT = 3; this.emit("slow", e); } continue; }
         this.endDash(); this.rush = { w, a, b, s: this.dashT >= 0 ? e : Math.max(e, this.speed), jump: false }; this.slide = false; this.wallRun = 0; this.rising = false; this.carry = 0; this.land({ x: 0, y: 1, z: 0 }, 0); this.emit("rush"); if (!w.easy) this.score("rush", 0.8, "Speed ramp"); this.rushStep(this.inp, dt, w.F[0], w.F[1], 1); return;
       }
     }

@@ -74,7 +74,9 @@ dl{display:grid;grid-template-columns:190px 1fr;gap:8px 18px;margin:0;font-size:
 #wipeYes{background:var(--coral,#ff6f57);color:var(--ink)}
 #found{position:fixed;z-index:6;left:24px;top:120px;width:250px;display:grid;justify-items:center;gap:5px;padding:14px;background:#161c3af2;border:4px solid var(--gold);box-shadow:none;color:var(--text);text-align:center;line-height:1.05;transform:translateX(-130%);visibility:hidden;transition:transform .3s steps(6),visibility .3s}#found.on{transform:none;visibility:visible}#found:active{padding:14px}#found img{width:210px;margin:-30px 0 -34px;image-rendering:pixelated}#found small{font-size:19px;color:var(--gold)}#found b{font-weight:400;font-size:20px;color:var(--soft)}#found i{font-style:normal;font-size:29px}#found span{font-size:22px;margin-top:4px}#found kbd{font:inherit;display:inline-block;padding:0 9px;background:var(--gold);color:var(--ink)}
 #toast{position:fixed;left:24px;top:74px;background:#161c3ae6;border-left:6px solid var(--gold);color:var(--text);padding:6px 12px;font-size:20px;line-height:1.1;white-space:pre-line;transform:translateX(-120%);visibility:hidden;transition:transform .25s steps(5),visibility .25s}#toast.on{transform:none;visibility:visible}
-#fpsNow{right:24px;bottom:16px;font-size:22px}#stamBox{transition:opacity .4s}#snapHelp{display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#161c3ae6;color:#fff;padding:8px 16px;font-size:22px}.photo #snapHelp{display:block}.photo .hud{visibility:hidden}
+#fpsNow{right:24px;bottom:16px;font-size:22px}
+.pad,.pad *{cursor:none!important}.pad :focus{outline:4px solid var(--gold);outline-offset:2px}.pad .tile:focus{outline-offset:4px}#padHint{position:fixed;right:16px;bottom:12px;z-index:30;background:#0d122be6;color:var(--soft);padding:5px 12px;font-size:19px;pointer-events:none;zoom:var(--ui,1)}#padHint b{color:var(--ink);background:var(--gold);padding:0 6px;margin-left:8px;font-weight:400}#padHint[hidden],body:not(.pad) #padHint{display:none}.done #padHint{bottom:auto;top:12px}
+#padCur{position:fixed;left:0;top:0;width:22px;height:22px;margin:-3px 0 0 -3px;z-index:60;pointer-events:none;background:#fff;border:3px solid #161c3a;clip-path:polygon(0 0,100% 55%,55% 60%,40% 100%)}#osk{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:50;background:#161c3a;border:4px solid var(--line);padding:14px;display:grid;gap:6px;justify-items:center;zoom:var(--ui,1)}#osk div{display:flex;gap:6px}#osk button{min-width:46px;min-height:44px;padding:4px 10px;font-size:22px}#osk .oskT{font-size:26px;min-height:32px;color:var(--gold);align-items:center;word-break:break-all;max-width:600px}#osk .oskT i{width:12px;height:22px;background:var(--gold);animation:pop 1s steps(2) infinite}#stamBox{transition:opacity .4s}#snapHelp{display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#161c3ae6;color:#fff;padding:8px 16px;font-size:22px}.photo #snapHelp{display:block}.photo .hud{visibility:hidden}
 .tick{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-weight:400}.tick i{display:inline-block;font-style:normal}.tick.go i{animation:tick var(--for,6s) linear infinite}@keyframes tick{0%,22%{transform:none}78%,100%{transform:translateX(var(--far))}}.still .tick{text-overflow:ellipsis}.still .tick i{display:inline;animation:none}
 .levels.list{grid-template-columns:minmax(0,1fr);gap:12px}.lrow{display:grid;grid-template-columns:200px minmax(0,1fr) 150px 170px;gap:22px;align-items:center;min-height:112px;padding:0 20px 0 0;background:var(--panel);text-align:left;box-shadow:0 0 0 4px var(--ink)}.lrow:active{padding:0 20px 0 0}.lrow:hover{box-shadow:0 0 0 4px var(--soft)}.lrow.on{box-shadow:0 0 0 4px var(--gold)}
 .film{display:block;width:200px;aspect-ratio:16/9;background-size:400% 100%;image-rendering:pixelated;animation:film .56s steps(4) infinite}@keyframes film{to{background-position-x:133.334%}}.still .film{animation:none}
@@ -143,37 +145,30 @@ input[type=text],select,textarea{font:21px/1.2 VT323,ui-monospace,monospace;back
     <section class="page" data-for="goals" hidden><h2>Goals</h2><div id="goals"></div></section>
     <section class="page" data-for="wipe" hidden><h2>Clear all progress</h2><p>This wipes your goals, level times, medals, coins, everything you have unlocked, the secret places you have found and your ghosts. It cannot be undone.</p><p>Your controls, settings, colours, saved looks, replays, and the levels and songs you made stay. To keep a copy first, use Settings, Saves, Back up to a file.</p><div class="row"><button id="wipeYes">Clear all progress</button><button id="wipeNo">Keep my progress</button></div></section>
     <section class="page" data-for="settings" hidden><h2>Settings</h2><div id="settings"><div id="subs"></div><div id="tune"></div></div></section>
-    <section class="page" data-for="controls" hidden><h2>Controls</h2><div class="sheet"><p id="bindNote" role="status"></p><div id="binds"></div><div class="row"><button id="bindReset">Reset controls</button></div></div></section>
+    <section class="page" data-for="controls" hidden><h2>Controls</h2><div class="sheet"><div class="tabs" id="bindTabs"></div><p id="bindNote" role="status"></p><div id="binds"></div><div class="row"><button id="bindReset">Reset controls</button></div></div></section>
     <section class="page" data-for="how" hidden><h2>How to play</h2><div class="sheet"><dl>
-    <dt data-k="move">WASD</dt><dd>Move, with the mouse to look</dd>
-    <dt data-k="jump">Space</dt><dd>Jump, again in the air, or off a wall. A wall jump also pushes you on</dd>
-    <dt>Bunny hop</dt><dd>Jump again right as you land to gain speed. It pays most while you are slow or your combo is low</dd>
+    <dt data-k="move">WASD</dt><dd>Move, with <span data-k="look">the mouse</span> to look</dd>
+    <dt data-k="jump">Space</dt><dd>Jump, again in the air, or off a wall. Jump right as you land to gain speed</dd>
     <dt data-k="dash"></dt><dd>Dash. Jump when the ring turns yellow for a boost</dd>
-    <dt>Stamina</dt><dd>Air jumps and dashes share one bar. A level starts you with one dash, and it does not recharge by itself: a checkpoint gives back half a dash, and skilful moves give back a little, wall jumps most of all. After a fall you have one and a half, whatever you had before. Running, sliding and wall jumps are free. In the sandbox it recharges</dd>
-    <dt data-k="slide"></dt><dd>Hold to slide. In the air, hold it to fall faster and catch a ramp. Tap just before landing for a boost</dd>
-   <dt>Gates</dt><dd>Take them in order. A blue curtain reaches the sky and counts at any height. A yellow one counts only inside its frame. Some levels also check that you flew the whole loop. Miss one and you go back to it, 3 seconds down</dd>
-    <dt>Lights</dt><dd>They mark the line through a level. Every one you touch keeps your speed up</dd>
-    <dt>Ledges</dt><dd>Hold jump at an edge to grab it, then slide to shoot forward</dd>
-    <dt>Hoops</dt><dd>Head for one and a dotted line shows where it sends you. More rings, more speed</dd>
-    <dt>Combo</dt><dd>Chain different moves to run and boost faster, up to double at 10</dd>
-    <dt>Bounce pads</dt><dd>Jump right as you land to go higher. Lazy bounces fade</dd>
-    <dt>Wheel</dt><dd>Zoom the camera in and out</dd>
+    <dt data-k="slide"></dt><dd>Hold to slide, or to fall faster in the air. Tap just before landing for a boost</dd>
     <dt data-k="ledge">R</dt><dd>Back to the last solid spot, or the last gate in a level</dd>
     <dt data-k="again">T</dt><dd>Restart the level</dd>
-    <dt data-k="use">E</dt><dd>In the Casino: put in a coin and pull the lever</dd>
-    <dt data-k="triple">Q</dt><dd>In the Casino: a triple pull, three rows for three times the price</dd>
+    <dt data-k="zoomer">Wheel</dt><dd>Zoom the camera in and out</dd>
+    <dt>Ledges</dt><dd>Hold jump at an edge to grab it, then slide to shoot forward</dd>
+    <dt>Stamina</dt><dd>Air jumps and dashes use it. In levels it comes back from gates and skilful moves, wall jumps most of all</dd>
+    <dt>Combo</dt><dd>Chain different moves to run faster, up to double at 10</dd>
+    <dt>Gates</dt><dd>Take them in order. Blue counts at any height, yellow only inside its frame. Miss one and you go back, 3 seconds down</dd>
+    <dt>Hoops</dt><dd>Head for one and a dotted line shows where it sends you</dd>
+    <dt>Wind</dt><dd>Hold jump to rise, hold slide to sink</dd>
+    <dt>Striped ramps</dt><dd>Arrive at 28 or faster and you keep your speed to the top. Slower? Take the way beside it</dd>
+    <dt>Casino</dt><dd>Levels pay coins. <span data-k="use">E</span> pulls the lever, <span data-k="triple">Q</span> pulls three rows for three times the price</dd>
     <dt data-k="clip">B</dt><dd>Save the last 45 seconds as a replay</dd>
-    <dt>Wind streams</dt><dd>They carry you along but never steer. Hold jump to rise, hold slide to sink. The gate targets are optional: hit them for speed</dd>
-    <dt>Corners</dt><dd>Read the arrow board: blue is easy, orange is tighter, pink is hard. Look where you want to go and dash to swing all your speed that way</dd>
-    <dt>Striped ramps</dt><dd>In levels. Arrive at 28 or faster and you keep all your speed to the top. Slower? Take the way beside it</dd>
-    <dt>Coins</dt><dd>Finishing levels pays, more for better medals and harder levels. Spend them on the giant slot machine in the Casino, next to the sandbox on the Levels page</dd>
-    <dt>Ramps</dt><dd>Ride a blue slide into the yellow lip. The push up is the same at any speed, and you keep all the speed you bring</dd>
-    <dt>Crashes</dt><dd>Jump the instant you hit a wall, or go flying</dd>
   </dl></div></section>
+
   </div>
   <div id="stage"></div>
 </div>
-<div id="watch"><div class="row"><span id="wName"></span><span id="wTime"></span></div><input type="range" id="wBar" min="0" max="1" step="0.01" aria-label="Position in the replay"><div class="row"><button id="wPlay">Pause</button><button id="wRate">Speed 1x</button><button id="wCam">Camera: as played</button><span>Drag to look around</span><button id="wExit">Close replay</button></div></div>
+<div id="watch"><div class="row"><span id="wName"></span><span id="wTime"></span></div><input type="range" id="wBar" min="0" max="1" step="0.01" aria-label="Position in the replay"><div class="row"><button id="wPlay">Pause</button><button id="wRate">Speed 1x</button><button id="wCam">Camera: as played</button><span id="wHow">Drag to look around</span><button id="wExit">Close replay</button></div></div>
 <div id="result"><div class="card"><div><div id="rName"></div><div id="rTime"></div><div class="rwin"><div id="rMedal"></div><div id="rCoins" hidden></div></div></div><div><p id="rNote"></p><p id="rStats"></p></div><div class="rbtn"><div class="row"><button id="rNext">Next level</button><button id="rAgain">Try again</button><button id="rMenu">Level select</button></div><div class="row"><button id="rWatch">Watch replay</button><button id="rSave">Save replay</button><button id="rCombo" hidden>Save best combo clip</button></div></div></div></div>
 <script src="three.min.js"></script>
 <script src="palettes.js"></script><script src="mega.js"></script><script src="world.js"></script>
@@ -188,6 +183,6 @@ input[type=text],select,textarea{font:21px/1.2 VT323,ui-monospace,monospace;back
 <script src="previews.js"></script><script src="player.js"></script><script src="run.js"></script>
 <script src="wear.js"></script><script src="feats.js"></script><script src="shop.js"></script><script src="replay.js"></script><script src="mesh.js"></script><script src="view.js"></script>
 <script src="casino.js"></script><script src="maker.js"></script><script src="art.js"></script><script src="songs.js"></script><script src="studio.js"></script>
-<script src="main.js"></script>
+<script src="pad.js"></script><script src="main.js"></script>
 </body>
 </html>

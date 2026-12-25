@@ -4,7 +4,7 @@ A third-person parkour game that runs in the browser: 62 levels in nine categori
 
 ## Play it locally
 
-On Windows, download `driftline.zip` from the latest release, unzip it, and double-click `Driftline.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognise the app, because it isn't signed.
+On Windows, download `driftline.zip` from the latest release, unzip it, and double-click `Driftline.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). Plays with keyboard and mouse or a controller: it follows whichever you touched last. It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognise the app, because it isn't signed.
 
 The launcher's source is `launcher/Driftline.cs`, and `launcher/build.ps1` builds it. To play in a browser instead, use `serve.ps1`:
 
@@ -38,6 +38,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |
+| `pad.js` | Controller: playing, moving through the menus, on-screen keyboard, and switching to whatever you touched last |
 | `art.js` | The corner screen: its shows, frames, colours and effects, and the page where you change them |
 | `songs.js` | The eight songs, every pattern and instrument, and the player's own song list |
 | `studio.js` | Music editor |

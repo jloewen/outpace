@@ -3,15 +3,15 @@
   const $ = id => document.getElementById(id), body = document.body, player = new Player(), canvas = View.renderer.domElement;
   const keys = new Set(), press = { jump: false, dash: false, slide: false }, hold = { jump: false, dash: false, slide: false };
   // Action, name, default bindings (two slots each)
-  const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', ''], ['dash', 'Dash', 'ShiftLeft', 'Mouse0'], ['slide', 'Slide, or fall faster', 'KeyC', 'Mouse2'],
-    ['ledge', 'Back to last ledge or gate', 'KeyR', ''], ['again', 'Restart level', 'KeyT', ''], ['use', 'Pull the lever in the Casino', 'KeyE', ''], ['triple', 'Triple pull in the Casino', 'KeyQ', ''], ['puton', 'Put on what you just unlocked', 'KeyX', ''], ['clip', 'Save a clip of the last 45 seconds', 'KeyB', ''], ['photo', 'Photo mode', 'KeyP', ''], ['menu', 'Open menu', '', ''], ['lookL', 'Look left', 'ArrowLeft', ''], ['lookR', 'Look right', 'ArrowRight', ''], ['lookU', 'Look up', 'ArrowUp', ''], ['lookD', 'Look down', 'ArrowDown', '']];
-  const freshBinds = () => Object.fromEntries(ACTIONS.map(([a, , x, y]) => [a, [x, y]]));
+  const ACTIONS = [['fwd', 'Move forward', 'KeyW', ''], ['back', 'Move back', 'KeyS', ''], ['left', 'Move left', 'KeyA', ''], ['right', 'Move right', 'KeyD', ''], ['jump', 'Jump', 'Space', '', 'Pad0', 'Pad5'], ['dash', 'Dash', 'ShiftLeft', 'Mouse0', 'Pad2', 'Pad7'], ['slide', 'Slide, or fall faster', 'KeyC', 'Mouse2', 'Pad1', 'Pad6'],
+    ['ledge', 'Back to last ledge or gate', 'KeyR', '', 'Pad3', 'Pad4'], ['again', 'Restart level', 'KeyT', '', 'Pad8', ''], ['use', 'Pull the lever in the Casino', 'KeyE', '', 'Pad3', ''], ['triple', 'Triple pull in the Casino', 'KeyQ', '', 'Pad12', ''], ['puton', 'Put on what you just unlocked', 'KeyX', '', 'Pad12', ''], ['clip', 'Save a clip of the last 45 seconds', 'KeyB', '', 'Pad13', ''], ['photo', 'Photo mode', 'KeyP', '', 'Pad14', ''], ['zoom', 'Camera near, middle or far', 'KeyV', '', 'Pad11', ''], ['menu', 'Open menu', '', ''], ['lookL', 'Look left', 'ArrowLeft', ''], ['lookR', 'Look right', 'ArrowRight', ''], ['lookU', 'Look up', 'ArrowUp', ''], ['lookD', 'Look down', 'ArrowDown', '']];
+  const freshBinds = () => Object.fromEntries(ACTIONS.map(([a, , x, y]) => [a, [x, y]])), PADDED = ACTIONS.filter(a => a.length > 4), freshPad = () => Object.fromEntries(PADDED.map(a => [a[0], [a[4], a[5]]]));
   let playing = false, sens = 1;
 
   // ---------- settings ----------
-  const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100, volUi: 80, volMus: 50, ui: 100, hud: 100, opStats: 45, opArt: 85, opMeter: 90, opBox: 25,
+  const STORE = 'driftline3', CAM = { sens: 1, zoom: 100, view: 900, fps: 12, pix: 3, wow: 1, vol: 100, volFx: 100, volBed: 100, volUi: 80, volMus: 50, ui: 100, hud: 100, padSens: 100, padDead: 15, opStats: 45, opArt: 85, opMeter: 90, opBox: 25,
     variety: 32, pats: 100, area: 10, islands: 100, stages: 100, hoopN: 100, deco: 100 }; // sliders that aren't movement
-  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, music: true, menuMus: true, safe: false, still: false, dim: true, rate: false, dev: false, ui: 100, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
+  const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, music: true, menuMus: true, safe: false, still: false, dim: true, rate: false, dev: false, flipY: false, rumble: true, ui: 100, main: 'Miami', tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
   try {
     const now = localStorage.getItem(STORE), old = JSON.parse(localStorage.getItem('driftline2') || 'null');
     if (now) Object.assign(S, JSON.parse(now));
@@ -38,10 +38,10 @@
   // Settings, page by page: key, name, least, most, step. fx and snd are switches
   const SHEETS = [['General'], ['camera', 'Camera', [['sens', 'Mouse sensitivity', 0.2, 3, 0.1], ['zoom', 'Default camera distance (scrolling in the game is only until you next move or load)', 40, 300, 5], ['fx', 'Tilt, zoom and speed effects']]],
     ['graphics', 'Graphics', [['pix', 'Pixel size', 1, 8, 1], ['view', 'View distance limit', 300, 1600, 50], ['fps', 'Runner frame rate', 4, 60, 1], ['wow', 'Speed effect strength', 0, 2, 0.1], ['aim', 'Show where hoops send you'], ['ghost', 'Race a ghost of your best run']]],
-    ['hud', 'In-game display', [['hud', 'Size %', 70, 150, 5], ['opBox', 'Boxes behind the readouts %', 0, 100, 5], ['opStats', 'Height, top speed and zones %', 0, 100, 5], ['opArt', 'Corner screen %', 0, 100, 5], ['opMeter', 'Speed and stamina %', 0, 100, 5], ['dim', 'Fade the stamina bar when it is full'], ['rate', 'Show the frame rate']]],
+    ['pad', 'Controller', [['padSens', 'Right stick speed %', 20, 300, 5], ['padDead', 'Dead zone of the sticks %', 5, 40, 1], ['flipY', 'Turn up and down round'], ['rumble', 'Vibration']]], ['hud', 'In-game display', [['hud', 'Size %', 70, 150, 5], ['opBox', 'Boxes behind the readouts %', 0, 100, 5], ['opStats', 'Height, top speed and zones %', 0, 100, 5], ['opArt', 'Corner screen %', 0, 100, 5], ['opMeter', 'Speed and stamina %', 0, 100, 5], ['dim', 'Fade the stamina bar when it is full'], ['rate', 'Show the frame rate']]],
     ['sound', 'Sound', [['snd', 'Sound'], ['vol', 'Main volume', 0, 100, 5], ['volFx', 'Moves and signals', 0, 100, 5], ['volBed', 'Wind and sliding', 0, 100, 5], ['volUi', 'Menu clicks', 0, 100, 5], ['volMus', 'Music', 0, 100, 5], ['music', 'Music while you play'], ['menuMus', 'Music in the menus and on pause']]], ['comfort', 'Comfort', [['still', 'Less motion: no camera tilt, zoom, shake or shock waves'], ['safe', 'Colour-blind friendly signals'], ['ui', 'Size of menus %', 75, 130, 5]]], ['data', 'Saves', []], ['devs', 'Dev mode', [['dev', 'Unlock everything, with unlimited coins']]], ['Sandbox'],
     ['colours', 'Colours', [['variety', 'Different colour schemes', 1, 32, 1], ['area', 'Size of each colour area', 4, 20, 1], ['pats', 'Surface patterns %', 0, 100, 5], ['deco', 'Decoration %', 0, 100, 10]]],
-    ['layout', 'Layout', [['islands', 'Islands %', 40, 140, 10], ['stages', 'Buildings and obstacles %', 0, 150, 10], ['hoopN', 'Hoops %', 0, 200, 10]]], ['Advanced'],
+    ['layout', 'Layout', [['islands', 'Islands %', 40, 140, 10], ['stages', 'Buildings and obstacles %', 0, 150, 10], ['hoopN', 'Hoops %', 0, 200, 10]]], ['Movement (dev mode)'],
     ['running', 'Running and air', [['run', 'Run speed', 4, 30, 0.5], ['airTurn', 'Air steering', 0.5, 8, 0.1], ['gravDown', 'Fall gravity', 16, 60, 1], ['fall', 'Top fall speed', 25, 100, 1], ['dropPush', 'Fast fall push', 0, 50, 1], ['dropPull', 'Fast fall pull', 0, 160, 5], ['dropMax', 'Fast fall top speed', 30, 120, 1]]],
     ['jumping', 'Jumping', [['jump', 'Jump power', 5, 30, 0.5], ['hop', 'Bunny hop boost', 0, 15, 0.5], ['jumpCost', 'Air jump cost', 0, 3, 0.1]]],
     ['dashing', 'Dashing', [['dash', 'Dash speed', 8, 70, 0.5], ['dashCost', 'Dash cost', 0, 3, 0.1], ['boost', 'Perfect boost', 0, 60, 0.5], ['winEnd', 'Timing window end', 0.6, 1, 0.02]]],
@@ -49,7 +49,7 @@
     ['ramps', 'Slides and ramps', [['landPay', 'Clean landing boost', 0, 20, 0.5], ['landWin', 'Clean landing timing (seconds)', 0.03, 0.25, 0.01], ['landSlope', 'Speed from landing on slopes', 0, 30, 1], ['slideFric', 'Slide friction', 0, 8, 0.2], ['slideTurn', 'Slide steering', 0.5, 6, 0.1], ['launch', 'Ramp launch power', 10, 70, 1], ['launchGain', 'Ramp speed bonus', 0, 2, 0.05], ['hoop', 'Hoop strength', 0.2, 2, 0.05]]],
     ['walls', 'Walls and ledges', [['wallTime', 'Wall run time', 0.5, 6, 0.1], ['wallBoost', 'Wall jump speed boost', 0, 20, 0.5], ['wallUp', 'Wall jump height', 6, 26, 0.5], ['wallOut', 'Wall jump push', 4, 22, 0.5], ['ledgeKick', 'Ledge slide boost', 0, 14, 0.5], ['crash', 'Crash speed', 12, 80, 1], ['splat', 'Flat-out falling before a hard landing floors you (seconds)', 0.2, 10, 0.1]]],
     ['combo', 'Combo', [['combo', 'Combo speed bonus', 0, 2, 0.1], ['comboTime', 'Combo time', 2, 12, 0.5]]]];
-  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true, music: true, menuMus: true, safe: false, still: false, dim: true, rate: false, dev: false };
+  const SLIDERS = SHEETS.flatMap(s => s[2] || []).filter(s => s.length > 2), SWITCH = { fx: true, snd: true, aim: true, ghost: true, music: true, menuMus: true, safe: false, still: false, dim: true, rate: false, dev: false, flipY: false, rumble: true };
    if (!S.best || typeof S.best !== 'object') S.best = {}; let run = null, hall = false; // run = the level attempt in progress, or null in the sandbox. hall = in the Casino, which is neither
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {} };
   const val = k => k in CAM ? S[k] : TUNE[k], tuned = () => SLIDERS.some(([k]) => !(k in CAM) && Math.abs(TUNE[k] - DEF[k]) > 1e-6); // tuned = the movement itself has been changed
@@ -57,7 +57,7 @@
   function apply() {
     Object.assign(TUNE, DEF); for (const [k, , a, b] of SLIDERS) { const v = S.tune && S.tune[k]; if (!(k in CAM) && Number.isFinite(v)) TUNE[k] = Math.min(b, Math.max(a, v)); }
     for (const k in CAM) if (!Number.isFinite(S[k])) S[k] = CAM[k]; for (const [k, , a, b] of SLIDERS) if (k in CAM) S[k] = Math.min(b, Math.max(a, S[k]));
-    sens = S.sens; if (zoomWas !== S.zoom) { zoomWas = S.zoom; homeZoom(); } View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.still ? 0 : S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx && !S.still; body.classList.toggle('nodim', !S.dim); body.classList.toggle('still', S.still); fit(); Feats.dev = !!S.dev; if (window.game) { drawRail(); if (pageNow === 'wear') drawWear(S.wear); } $('fpsNow').hidden = !S.rate; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
+    sens = S.sens; if (zoomWas !== S.zoom) { zoomWas = S.zoom; homeZoom(); } View.C.limit = S.view; View.C.fps = S.fps; View.C.wow = S.still ? 0 : S.wow; View.C.pix = Math.max(1, Math.round(S.pix)); makePips(); View.C.fx = S.fx && !S.still; body.classList.toggle('nodim', !S.dim); body.classList.toggle('still', S.still); fit(); Feats.dev = !!S.dev; { const all = S.dev || tuned(); let adv = false; for (const e of $('subs').children) { if (e.tagName === 'B') adv = e.textContent !== 'General' && e.textContent !== 'Sandbox'; if (adv) e.hidden = !all; } } if (window.game) { drawRail(); if (pageNow === 'wear') drawWear(S.wear); } $('fpsNow').hidden = !S.rate; View.C.aim = S.aim !== false; View.C.pats = S.pats / 100; if (window.game) { drawLooks(); clearTimeout(sandT); sandT = setTimeout(resand, 300); } for (const k in SWITCH) $(k).checked = S[k] !== false;
     for (const [k, , a, b] of SLIDERS) { const el = $('t-' + k); el.value = val(k); el.style.setProperty('--f', (val(k) - a) / (b - a) * 100 + '%'); $('o-' + k).textContent = +(+val(k)).toFixed(2); el.parentNode.lastChild.classList.toggle('same', Math.abs(val(k) - (k in CAM ? CAM[k] : DEF[k])) < 1e-6); } if (window.game) Sound.levels();
   }
   // Menus and readouts grow with the window, so they look the same on a big monitor as on a small one
@@ -148,23 +148,31 @@
   // ---------- controls menu ----------
   const label = c => !c ? 'Not set' : ({ Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click', Mouse3: 'Mouse back', Mouse4: 'Mouse forward', WheelUp: 'Wheel up', WheelDown: 'Wheel down' })[c]
     || c.replace(/^(Key|Digit)/, '').replace(/^Arrow(.+)/, '$1 arrow').replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, (_, k, s) => s + ' ' + (k === 'Control' ? 'Ctrl' : k)).replace(/^Numpad(.+)/, 'Numpad $1').replace(/([a-z])([A-Z])/g, '$1 $2');
-  let listen = null, swallow = '';
-  const names = a => S.binds[a].filter(Boolean).map(label).join(' or ') || 'Not set';
-  function drawBinds(note = '') {
-    $('binds').innerHTML = ACTIONS.map(([a, n]) => `<span>${n}</span>` + [0, 1].map(i => { const c = S.binds[a][i], l = listen && listen[0] === a && listen[1] === i; return `<div class="slot"><button data-a="${a}" data-i="${i}" class="${l ? 'wait' : c ? '' : 'none'}" aria-label="${n}, ${i ? 'second' : 'first'} binding: ${label(c)}">${l ? 'Press…' : label(c)}</button>${c && !l ? `<button class="x" data-x="${a}" data-i="${i}" aria-label="Clear ${label(c)} from ${n}">×</button>` : ''}</div>`; }).join('')).join('');
-    $('bindNote').textContent = note || (listen ? 'Press a key, a mouse button or the wheel. Esc cancels.' : 'Click a box, then press what you want there. Esc always opens the menu.');
-    for (const e of document.querySelectorAll('[data-k]')) e.textContent = e.dataset.k === 'move' ? ['fwd', 'left', 'back', 'right'].map(a => label(S.binds[a].find(Boolean))).join(' ').replace(/^(\w) (\w) (\w) (\w)$/, '$1$2$3$4') : names(e.dataset.k);
+  { const b = freshPad(), o = S.pad || {}; for (const a in b) if (Array.isArray(o[a])) b[a] = [0, 1].map(i => /^Pad\d+$/.test(o[a][i]) && o[a][i] !== 'Pad9' ? o[a][i] : ''); S.pad = b; }
+  // Whatever tells the player what to press goes through these, so it always names the thing in their hands
+  let listen = null, swallow = '', bindTab = 'keys'; const words = { move: () => Pad.on ? 'Left stick' : ['fwd', 'left', 'back', 'right'].map(a => label(S.binds[a].find(Boolean))).join(' ').replace(/^(\w) (\w) (\w) (\w)$/, '$1$2$3$4'), look: () => Pad.on ? 'the right stick' : 'the mouse', zoomer: () => Pad.on ? names('zoom') : 'Wheel, or ' + names('zoom') };
+  const names = a => words[a] ? words[a]() : Pad.on && S.pad[a] ? S.pad[a].filter(Boolean).map(Pad.name).join(' or ') || 'Not set' : S.binds[a].filter(Boolean).map(label).join(' or ') || 'Not set';
+  const keyLabel = c => label(c); function drawBinds(note = '') {
+    const P = bindTab === 'pad', from = P ? S.pad : S.binds, label = c => P && c ? Pad.name(c) : keyLabel(c); $('bindTabs').innerHTML = [['keys', 'Keyboard and mouse'], ['pad', 'Controller']].map(([k, n]) => `<button data-bt="${k}" aria-pressed="${k === bindTab}">${n}</button>`).join('');
+    $('binds').innerHTML = (P ? '<span>Move and look</span><div class="slot"><b>Left stick</b></div><div class="slot"><b>Right stick</b></div>' : '') + (P ? PADDED : ACTIONS).map(([a, n]) => `<span>${n}</span>` + [0, 1].map(i => { const c = from[a][i], l = listen && listen[0] === a && listen[1] === i; return `<div class="slot"><button data-a="${a}" data-i="${i}" class="${l ? 'wait' : c ? '' : 'none'}" aria-label="${n}, ${i ? 'second' : 'first'} binding: ${label(c)}">${l ? 'Press…' : label(c)}</button>${c && !l ? `<button class="x" data-x="${a}" data-i="${i}" aria-label="Clear ${label(c)} from ${n}">×</button>` : ''}</div>`; }).join('')).join('');
+    $('bindNote').textContent = note || (P ? listen ? `Press a button on the controller. ${Pad.name('Pad9')} cancels.` : `Choose a box, then press the button you want there. ${Pad.name('Pad9')} always opens the menu.` : listen ? 'Press a key, a mouse button or the wheel. Esc cancels.' : 'Click a box, then press what you want there. Esc always opens the menu.');
+    for (const e of document.querySelectorAll('[data-k]')) e.textContent = names(e.dataset.k);
   }
+  const other = (a, b) => ['use', 'triple'].includes(a) !== ['use', 'triple'].includes(b); // the lever's buttons are only for the Casino, so there they may share
   function capture(c) {
-    const [a, i] = listen; listen = null; let note = '';
+    const [a, i] = listen; listen = null; let note = ''; if (bindTab === 'pad') {
+      if (c && c.startsWith('Pad')) { for (const [b, n] of PADDED) if (!other(a, b)) S.pad[b] = S.pad[b].map((o, j) => { if (o !== c || (b === a && j === i)) return o; if (b !== a) note = `${Pad.name(c)} moved here from ${n}.`; return ''; }); S.pad[a][i] = c; save(); }
+      drawBinds(note); return $('binds').querySelector(`[data-a="${a}"][data-i="${i}"]`).focus();
+    }
     if (c) {
       for (const [b, n] of ACTIONS) S.binds[b] = S.binds[b].map((o, j) => { if (o !== c || (b === a && j === i)) return o; if (b !== a) note = `${label(c)} moved here from ${n}.`; return ''; }); // one input, one job
       S.binds[a][i] = c; save(); if (/^(Control|Meta)/.test(c)) note = 'Careful: the browser closes the tab on Ctrl+W, and a game can’t stop it.';
     }
     drawBinds(note); $('binds').querySelector(`[data-a="${a}"][data-i="${i}"]`).focus();
   }
-  $('binds').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { S.binds[b.dataset.x][+b.dataset.i] = ''; save(); } else listen = [b.dataset.a, +b.dataset.i]; drawBinds(); };
-  $('bindReset').onclick = () => { S.binds = freshBinds(); listen = null; save(); drawBinds('Controls are back to the defaults.'); };
+  $('binds').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { (bindTab === 'pad' ? S.pad : S.binds)[b.dataset.x][+b.dataset.i] = ''; save(); } else listen = [b.dataset.a, +b.dataset.i]; drawBinds(); };
+  $('bindTabs').onclick = e => { const b = e.target.closest('button'); if (b) { bindTab = b.dataset.bt; listen = null; drawBinds(); $('bindTabs').querySelector('[aria-pressed=true]').focus(); } };
+  $('bindReset').onclick = () => { if (bindTab === 'pad') S.pad = freshPad(); else S.binds = freshBinds(); listen = null; save(); drawBinds('Controls are back to the defaults.'); };
   // While waiting for a binding, take the input before anything else on the page sees it
   const grab = (type, f) => addEventListener(type, e => { if (f(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
   grab('keydown', e => { swallow = ''; if (!listen) return false; swallow = 'keyup'; capture(e.code === 'Escape' ? '' : e.code || ''); return true; });
@@ -182,9 +190,9 @@
   // ---------- input ----------
   const down = a => { if (!hold[a]) press[a] = true; hold[a] = true; }, clear = () => { keys.clear(); for (const k in hold) hold[k] = press[k] = false; };
   // If the browser refuses (it does for a second after Esc), the mouse still steers and the next click tries again
-  function lock() { try { const r = canvas.requestPointerLock(); r?.catch?.(() => {}); } catch {} }
+  let begun = false; function lock() { if (Pad.on) return; try { const r = canvas.requestPointerLock(); r?.catch?.(() => {}); } catch {} }
   function start() {
-    unpark(); resand(); playing = true; acc = 0; prev = { ...player.p }; if (run && tuned()) run.mod = true; body.classList.add('playing'); document.activeElement?.blur?.(); clear(); Sound.wake();
+    begun = true; unpark(); resand(); playing = true; acc = 0; prev = { ...player.p }; if (run && tuned()) run.mod = true; body.classList.add('playing'); document.activeElement?.blur?.(); clear(); Sound.wake();
     lock();
   }
   function stop() { playing = false; snap(false); body.classList.remove('playing'); clear(); Sound.loop(false, 0); if (!run && !hall) S.at = { ...player.safe }; save(); if (document.pointerLockElement) document.exitPointerLock(); backToPage(); }
@@ -192,16 +200,18 @@
   drawLooks(); drawRail(); $('go').onclick = start; $('toLevels').onclick = () => { const c = run && Levels.catOf(run.c.def); enter(''); catNow = c ? c[0] : ''; page('levels'); catNow = c ? c[0] : ''; drawLevels(); }; $('restart').onclick = () => { run ? again() : respawn(); start(); };
   $('fresh').onclick = () => { S.seed = 1 + Math.floor(Math.random() * 1e6); S.found = []; World.reseed(S.seed); View.reload(); respawn(); zoneNow = cellNow = ''; save(); start(); };
   // Every key, mouse button and wheel notch arrives here as one code, e.g. KeyW, Mouse0, WheelUp
-  const on = a => S.binds[a].some(c => c && keys.has(c)), bound = c => ACTIONS.find(([a]) => S.binds[a].includes(c))?.[0];
+  const on = a => S.binds[a].some(c => c && keys.has(c)) || !!S.pad[a] && S.pad[a].some(c => c && keys.has(c));
+  const bound = c => { if (!c.startsWith('Pad')) return ACTIONS.find(([a]) => S.binds[a].includes(c))?.[0]; const l = PADDED.filter(([a]) => S.pad[a].includes(c)).map(a => a[0]), lever = a => a === 'use' || a === 'triple'; return hall ? l.find(lever) || l[0] : (found.length && l.includes('puton') ? 'puton' : l.find(a => !lever(a))); };
+  const ZOOMS = [0.7, 1, 1.6]; function zoomStep() { const k = View.C.zoom / (S.zoom / 100), i = ZOOMS.findIndex(z => z > k + 0.05); View.C.zoom = ZOOMS[i < 0 ? 0 : i] * S.zoom / 100; }
   function codeDown(c) {
-    if (shot && c === 'Mouse0') { grabShot = true; return; }
+    if (shot && (c === 'Mouse0' || c === 'Pad0' || c === 'Pad7')) { grabShot = true; return; } if (shot && c === 'Pad1') return snap(false);
     const a = bound(c), fresh = !keys.has(c); keys.add(c); if (!a || !fresh) return;
-    if (a in hold) down(a); else if (a === 'ledge') back(); else if (a === 'use') { if (hall) Casino.use(); } else if (a === 'triple') { if (hall) Casino.use(3); } else if (a === 'puton') putOn(); else if (a === 'again') again(); else if (a === 'clip') clip(); else if (a === 'photo') snap(!shot); else if (a === 'menu') stop();
+    if (a in hold) down(a); else if (a === 'ledge') back(); else if (a === 'use') { if (hall) Casino.use(); } else if (a === 'triple') { if (hall) Casino.use(3); } else if (a === 'puton') putOn(); else if (a === 'again') again(); else if (a === 'clip') clip(); else if (a === 'photo') { snap(!shot); } else if (a === 'zoom') zoomStep(); else if (a === 'menu') stop();
   }
   // Photo mode: everything stops, the bars go, and you look round and zoom as you like. Click keeps the picture
   let shot = false, grabShot = false; function snap(on) { shot = on; clear(); body.classList.toggle('photo', on); }
   function develop() { grabShot = false; Feats.add('photos'); const big = document.createElement('canvas'), k = Math.max(1, Math.round(1920 / canvas.width)), g = big.getContext('2d'); big.width = canvas.width * k; big.height = canvas.height * k; g.imageSmoothingEnabled = false; g.drawImage(canvas, 0, 0, big.width, big.height); big.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'driftline ' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Picture saved to your downloads'); }); }
-  function codeUp(c) { const a = bound(c); keys.delete(c); if (a in hold) hold[a] = on(a); }
+  function codeUp(c) { keys.delete(c); for (const a in hold) if (hold[a] && !on(a)) hold[a] = false; }
   addEventListener('keydown', e => {
     if (!playing) return; if (e.code === 'Escape') return stop();
     const mod = bound('ControlLeft') || bound('ControlRight') || bound('MetaLeft') || bound('MetaRight'); if ((e.ctrlKey || e.metaKey) && !mod) return; // leave browser shortcuts alone
@@ -229,17 +239,9 @@
   addEventListener('blur', () => { if (playing) stop(); });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) stop(); });
 
-  const padWas = {};
-  function gamepad(dt) {
-    const g = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!g || !playing) return null;
-    const dz = v => Math.abs(v) < 0.16 ? 0 : v, b = i => !!g.buttons[i]?.pressed;
-    View.look(dz(g.axes[2]) * 3.2 * dt * sens, dz(g.axes[3]) * 2.2 * dt * sens);
-    if (b(3) && !padWas.use) { if (hall) Casino.use(); else putOn(); } padWas.use = b(3); if (b(12) && !padWas.three && hall) Casino.use(3); padWas.three = b(12); for (const [a, on] of [['jump', b(0)], ['dash', b(2) || b(5)], ['slide', b(1) || b(6)]]) { if (on && !padWas[a]) down(a); if (!on && padWas[a]) hold[a] = false; padWas[a] = on; }
-    return [dz(g.axes[0]), dz(g.axes[1])];
-  }
   function wish(dt) {
-    const k = a => on(a) ? 1 : 0, g = gamepad(dt);
-    let sx = k('right') - k('left') + (g ? g[0] : 0), sy = k('back') - k('fwd') + (g ? g[1] : 0);
+    const k = a => on(a) ? 1 : 0, g = Pad.move;
+    let sx = k('right') - k('left') + g[0], sy = k('back') - k('fwd') + g[1];
     const ax = k('lookR') - k('lookL'), ay = k('lookD') - k('lookU'); if (ax || ay) View.look(ax * 2.6 * dt, ay * 1.6 * dt);
     const l = Math.hypot(sx, sy); if (l > 1) { sx /= l; sy /= l; }
     const c = Math.cos(View.C.yaw), s = Math.sin(View.C.yaw); return { x: sx * c + sy * s, z: -sx * s + sy * c };
@@ -336,13 +338,16 @@
   function barriers() {
     const s = View.H.raw; { const n = armed.findIndex((a, k) => a && s < BARRIERS[k][0]); View.H.next = n < 0 ? 0 : BARRIERS[n][0]; } for (let n = 2; n >= 0; n--) { if (s < BARRIERS[n][0] * 0.7 && !player.rag) armed[n] = true; if (s < BARRIERS[n][0] || !armed[n]) continue; for (let m = 0; m <= n; m++) armed[m] = false; View.barrier(n, player); Sound.tone(52, 30, 0.5, 0.7, 'sine'); Sound.tone(74, 21, 1.2, 0.6, 'triangle', 0.03); say(BARRIERS[n][1], ['#6fe0ff', '#d69bff', '#ff8ad0'][n]); Sound.tone(150 - n * 15, 28, 0.7 + n * 0.2, 0.5, 'sine'); Sound.hiss(2600, 120, 0.7 + n * 0.25, 0.6); Sound.tone(420, 1500 + n * 500, 0.5, 0.08, 'sawtooth', 0.04); break; }
   }
+  // Vibration: how strong, how sharp, how long
+  const RUMBLE = { crash: [1, 0.6, 320], impact: [0.8, 0.7, 180], launch: [0.5, 0.5, 220], perfect: [0.25, 0.7, 110], hoop: [0.2, 0.5, 120], dash: [0.1, 0.35, 70], pad: [0.4, 0.3, 120], empty: [0, 0.4, 60] };
   player.on = (e, d) => {
+    if (playing) { const r = RUMBLE[e] || (e === 'land' && d > 14 ? [Math.min(0.8, d / 60), 0.2, 110] : null); if (r) Pad.rumble(...r); }
     if (playing && !hall) { Replay.event(e, d); if (!tuned()) Feats.event(e, d); if (e === 'combo') { if (!peak) peakAt = Replay.secs; peak = Math.max(peak, d.level, 1); } else if (e === 'comboEnd') bank(); }
     if (e === 'combo') { $('comboMove').textContent = d.name; if (d.up) { cb.classList.remove('hit'); void cb.offsetWidth; cb.classList.add('hit'); const n = 392 * 2 ** (d.level / 12 * 2); Sound.tone(n, n, 0.12, 0.1, 'square'); Sound.tone(n * 1.5, n * 1.5, 0.2, 0.08, 'square', 0.07); if (d.level === 10) { [1, 1.25, 1.5, 2].forEach((k, i) => Sound.tone(523 * k, 523 * k, 0.4, 0.14, 'triangle', 0.1 + i * 0.08)); say('Max combo', '#ffc62b'); } } return; }
     if (e === 'comboEnd') return;
     if (e === 'launch') { const n = 200 + Math.min(500, d * 5); Sound.tone(n, n * 3, 0.55, 0.25, 'triangle'); Sound.hiss(400, 3200, 0.7, 0.5); say('Launch', '#ffc62b'); }
     View.event(e, d, player);
-    if (e === 'hoop') { const n = SCALE[Math.min(7, player.chain - 1)] || 523; Sound.tone(n * 1.5, n * 2, 0.25 + d * 0.1, 0.16 + d * 0.03, 'triangle'); if (d > 1) { Sound.tone(n * 0.75, n * 2.2, 0.3 + d * 0.12, 0.14, 'triangle', 0.05); Sound.hiss(500, 1600 + d * 900, 0.2 + d * 0.15, 0.2 + d * 0.1); } say(['Hoop', 'Strong hoop', 'Mega hoop'][d - 1], ['#3df0ff', '#ffa024', '#ff5cb0'][d - 1]); } else if (e === 'boost') Sound.hiss(600, 2600, 0.35, 0.45); else if (e === 'thread') { const k = 660 * Math.min(2, 1 + player.threads * 0.12); Sound.tone(k, k * d, 0.25, 0.2, 'triangle'); Sound.hiss(900, 3000, 0.25, 0.25); say(d > 1 ? 'Bullseye' : 'Threaded', d > 1 ? '#ff5cb0' : '#ffa024'); } else if (e === 'rush') { Sound.hiss(400, 3200, 0.9, 0.5); Sound.tone(110, 440, 0.8, 0.2, 'triangle'); say('Speed ramp', '#ffc62b'); } else if (e === 'slow') say('Too slow, take the side way', '#ff9c8a');
+    if (e === 'hoop') { const n = SCALE[Math.min(7, player.chain - 1)] || 523; Sound.tone(n * 1.5, n * 2, 0.25 + d * 0.1, 0.16 + d * 0.03, 'triangle'); if (d > 1) { Sound.tone(n * 0.75, n * 2.2, 0.3 + d * 0.12, 0.14, 'triangle', 0.05); Sound.hiss(500, 1600 + d * 900, 0.2 + d * 0.15, 0.2 + d * 0.1); } say(['Hoop', 'Strong hoop', 'Mega hoop'][d - 1], ['#3df0ff', '#ffa024', '#ff5cb0'][d - 1]); } else if (e === 'boost') Sound.hiss(600, 2600, 0.35, 0.45); else if (e === 'thread') { const k = 660 * Math.min(2, 1 + player.threads * 0.12); Sound.tone(k, k * d, 0.25, 0.2, 'triangle'); Sound.hiss(900, 3000, 0.25, 0.25); say(d > 1 ? 'Bullseye' : 'Threaded', d > 1 ? '#ff5cb0' : '#ffa024'); } else if (e === 'rush') { Sound.hiss(400, 3200, 0.9, 0.5); Sound.tone(110, 440, 0.8, 0.2, 'triangle'); say('Speed ramp', '#ffc62b'); } else if (e === 'slow') say(`Speed ${d | 0}, dashes not counted. This ramp needs 28. Take the way beside it`, '#ff9c8a');
     if (e === 'perfect') {
       const n = SCALE[Math.min(7, player.chain - 1)] || 523; Sound.tone(n, n, 0.35, 0.22, 'triangle'); Sound.tone(n * 1.5, n * 1.5, 0.45, 0.16, 'triangle', 0.06); Sound.hiss(700, 3000, 0.4, 0.4);
       say(({ dash: 'Perfect', wall: 'Perfect kick', land: 'Clean landing', ledge: 'Ledge slide', pad: 'Perfect bounce' })[d] + (player.chain > 1 ? ' ×' + player.chain : ''), '#ffc62b');
@@ -522,7 +527,7 @@
     const m = $('mark'); m.style.transform = `translate(${(x + 1) / 2 * innerWidth}px,${(1 - y) / 2 * innerHeight}px) translate(-50%,-50%)`; m.firstChild.style.transform = `rotate(${edge ? Math.atan2(x, y) : Math.PI}rad)`; m.lastChild.textContent = Math.round(Math.hypot(g.p[0] - p.x, g.p[1] - p.y, g.p[2] - p.z)) + ' m';
   }
   // First Steps talks you through it, with whatever keys you have set
-  function tip() { const d = run && run.c.def; if (!d || !d.tips) return text('tip', ''); let k = 0; while (k + 1 < d.tipAt.length && d.tipAt[k + 1] <= run.at) k++; const words = d.tips[k].replace(/\{(\w+)\}/g, (_, a) => '<b>' + esc(a === 'move' ? ['fwd', 'left', 'back', 'right'].map(q => label(S.binds[q].find(Boolean))).join(' ').replace(/^(\w) (\w) (\w) (\w)$/, '$1$2$3$4') : names(a)) + '</b>'); put('tip', words, v => { $('tip').innerHTML = v; }); }
+  function tip() { const d = run && run.c.def; if (!d || !d.tips) return text('tip', ''); let k = 0; while (k + 1 < d.tipAt.length && d.tipAt[k + 1] <= run.at) k++; const words = d.tips[k].replace(/\{(\w+)\}/g, (_, a) => a === 'look' ? names(a) : '<b>' + esc(names(a)) + '</b>'); put('tip', words, v => { $('tip').innerHTML = v; }); }
   function back() { if (hall && Casino.held) return; if (run && !run.c.def.open) return face(run.put(player)); player.reset(player.safe); homeZoom(); } // R: the last solid spot you stood on
   const spots = new Set(S.spots || []); // secret places already found. Their beams stay off
   let zoneNow = '', zoneT = 0, cellNow = ''; const WHITE = new THREE.Color(0xffffff);
@@ -535,8 +540,9 @@
   // ---------- loop: fixed 120 Hz physics, drawn at display rate ----------
   const DT = 1 / 120; let last = performance.now(), acc = 0, prev = { ...player.p }, shown = 0, stepD = 0, bedT = 0, bedWas = false;
   function tick(dt) {
+    Pad.poll(dt); if (playing && !(hall && Casino.cine > 0.5)) { const l = Pad.turn(dt); if (l) View.look(l[0], l[1]); }
     // The menu stops the world. If you were standing about, the runner keeps breathing
-    let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (shot) { vdt = 0; View.C.near = View.C.zoom; } else if (playing) { let held = false; if (hall) { const k = on('fwd') || on('back') || on('left') || on('right') || on('jump') || on('dash'); held = Casino.step(dt, k); } if (held) { wish(dt); press.jump = press.dash = press.slide = false; acc = 0; prev = { ...player.p }; } else sim(dt); } else if (fin) { scene(dt); who = calm; if (run) World.clock(run.t + fin.t); } else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who); if (grabShot) develop(); Sound.music((playing || !!fin) && !shot, fin ? 0 : Math.hypot(player.v.x, player.v.y, player.v.z), player.combo, dt, hall ? Casino.duck : 1, !W && !shot); if (S.rate && (rateT += dt, ++rateN, rateT > 0.5)) { text('fpsNow', Math.round(rateN / rateT) + ' fps'); rateT = rateN = 0; }
+    let vdt = dt, who = player; if (W) vdt = watchStep(dt); else if (shot) { vdt = 0; View.C.near = View.C.zoom; } else if (playing) { let held = false; if (hall) { const k = Math.hypot(...Pad.move) > 0.3 || on('fwd') || on('back') || on('left') || on('right') || on('jump') || on('dash'); held = Casino.step(dt, k); } if (held) { wish(dt); press.jump = press.dash = press.slide = false; acc = 0; prev = { ...player.p }; } else sim(dt); } else if (fin) { scene(dt); who = calm; if (run) World.clock(run.t + fin.t); } else if (!frozen) { if (pageNow === 'wear' || (player.ground && player.speed < 1 && !player.rag)) who = calm; else vdt = 0; } draw(dt, vdt, who); if (grabShot) develop(); Sound.music((playing || !!fin) && !shot, fin ? 0 : Math.hypot(player.v.x, player.v.y, player.v.z), player.combo, dt, hall ? Casino.duck : 1, !W && !shot); if (S.rate && (rateT += dt, ++rateN, rateT > 0.5)) { text('fpsNow', Math.round(rateN / rateT) + ' fps'); rateT = rateN = 0; }
   }
   let rateT = 0, rateN = 0; const quiet = { stamBox: 0 }, dim = (id, full, dt) => { quiet[id] = full ? quiet[id] + dt : 0; css(id, 'opacity', S.dim && quiet[id] > 1.2 ? '0.4' : '1'); }; // what is full steps back
   const calm = Object.assign(Object.create(player), { v: { x: 0, y: 0, z: 0 }, inp: {}, state: 'run', ground: true, dashT: -1, getup: 0, wallRun: 0, ride: 0, hoopT: 0, wall: null, rag: null, crash: null, hang: null, man: null, slide: false, drop: false });
@@ -567,6 +573,14 @@
     if (Math.abs(raw - even) < even * 0.35 && Math.abs(owed) < 0.02) { const pay = Math.max(-0.05, Math.min(0.05, owed / even)) * even; dt = even + pay; } owed += raw - dt; if (Math.abs(owed) > 0.05) owed = 0;
     tick(dt); requestAnimationFrame(loop);
   }
+  // ---------- controller ----------
+  let doneT = 0; Pad.link({ set: k => S[k], playing: () => playing, listening: () => !!listen && bindTab === 'pad', capture, down: codeDown, up: codeUp, stop, sound: k => Sound.ui(k),
+    lost: () => { stop(); toast('The controller went away, so the game is paused'); }, scope: () => W ? $('watch') : body.classList.contains('done') ? $('result') : $('menu'), wait: () => body.classList.contains('done') ? 1.1 : 0.05,
+    first: () => W ? ['#wPlay'] : body.classList.contains('done') ? ['#rNext', '#rAgain'] : ['#go'], start: () => W ? toggle() : body.classList.contains('done') ? $('rAgain').click() : start(),
+    y: () => { if (body.classList.contains('done')) $('rAgain').click(); else if (W) $('wCam').click(); }, more: n => body.classList.contains('done') ? n(3) + 'Try again ' : W ? n(3) + 'Camera ' : begun || run ? n(9) + 'Play ' : '',
+    look: (x, y) => { if (W) { W.free = true; View.look(x * 3, y * 2); return true; } const s = View.C.show; if (s && !body.classList.contains('done') && Math.abs(x) > Math.abs(y)) { s.yaw -= x * 3; if (frozen) turned.yaw = s.yaw - spotYaw; return true; } return false; },
+    back: () => { if (W) return unwatch(); if (body.classList.contains('done')) return $('rMenu').click(); const b = [...document.querySelectorAll('[data-for]:not([hidden]) [data-act=close]')][0] || (catNow && pageNow === 'levels' && $('cats').querySelector('[data-cat=""]')) || $('nav').querySelector('[data-back]'); if (b) b.click(); else if (begun) start(); },
+    changed: () => { bindTab = Pad.on ? 'pad' : 'keys'; if (!listen) drawBinds(); tip(); foundSay(); $('snapHelp').textContent = Pad.on ? `Photo mode. ${Pad.name('Pad0')} keeps the picture, ${Pad.name('Pad1')} carries on` : `Photo mode. Click to keep the picture, ${names('photo')} to carry on`; $('wHow').textContent = Pad.on ? 'Right stick to look around' : 'Drag to look around'; } });
   if (World.setup(plan())) View.reload();
   if (S.seed !== 7) { World.reseed(S.seed); View.reload(); }
   S.mode = level(S.mode) ? S.mode : ''; if (S.found.length > 4000) S.found.length = 4000; { const m = S.mode; if (S.at) player.safe = { ...S.at }; if (m) enter(m); else { S.mode = ''; drawLevels(); } }
@@ -574,5 +588,5 @@
   requestAnimationFrame(loop);
   // Opened by Driftline.exe: a game in its own window needs its own way out
   if (/[?&]app\b/.test(location.search)) { $('quit').hidden = false; $('quit').onclick = () => { save(); window.close(); }; }
-  window.game = { page, Feats, Shop, tally: Feats.tally, watch, unwatch, clip, snap, get shot() { return shot; }, get W() { return W; }, S, enter, get run() { return run; }, player, Sound, tick, View, keys, hold, press, start, stop }; // handy in the console
+  window.game = { page, Pad, Feats, Shop, tally: Feats.tally, watch, unwatch, clip, snap, get shot() { return shot; }, get W() { return W; }, S, enter, get run() { return run; }, player, Sound, tick, View, keys, hold, press, start, stop }; // handy in the console
 }

@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 24 December 2026, version 3.8
+Updated 24 December 2026, version 3.9
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -15,8 +15,8 @@ The game has a lot in it now. What it lacks is playtime by a real person.
 So: play, fix, trim, and only then add.
 
   1st  Play for an hour and fill in PLAY AND TELL ME below.
-  2nd  Fix what felt bad. Set the medal times again (1).
-  3rd  Trim: cut the weakest levels (20) and hide the clutter (21, 22, 23).
+  2nd  Fix what felt bad.
+  3rd  Trim: cut the weakest levels (20) and hide the clutter (23).
   4th  Make the first ten minutes great for a new player (40, 41).
   5th  Then one big new thing. My pick is a daily run (50).
 
@@ -42,20 +42,18 @@ Write good, bad or a few words after each.
   n. Your three favourite levels:
   o. Your three worst levels:
   p. Corner screen, which shows and frames are dull or ugly:
+  q. Controller, do the sticks, buttons and vibration feel right:
+  r. Medal times, now tighter, too hard or fair:
 
 
 ==================================================
 FIX
 ==================================================
-[ ]  1 * S  Medal times. Ramps got faster in 3.6 and the times never changed.
 [ ]  2 * M  Meltdown. The test runner fails it more than it used to.
-[ ]  3 * S  Difficulty bars. Measured before the ramps changed, so some are wrong.
-[ ]  4   S  Striped ramps do nothing if you arrive too slow. Make that clearer, or let them help.
 [ ]  5   M  The Works. The test runner still falls about once on every route.
 [ ]  6   M  Twelve Falls. You can drop nearly straight down past most of it.
-[ ]  7   M  Dull stretches. At top speed some sections go by without a touch.
+[ ]  7   M  Dull stretches. The slow empty ones are livelier now. A few remain, mostly in climbs and falls.
 [ ]  8   M  Finish reactions. They are a first version and need better animation.
-[ ]  9 * M  Controller in menus. It works while you run, but not in the menus.
 [ ] 10   S  Slower computers and other browsers. I have only tested on this one, in Edge.
 [ ] 11   S  Songs and levels live on one device. One button to move everything across.
 
@@ -64,8 +62,6 @@ FIX
 CUT, HIDE OR SHRINK
 ==================================================
 [ ] 20 * M  Cut the weakest 15 to 20 levels. 62 is a lot, and 40 great ones beat it.
-[ ] 21 * S  Hide the 39 movement sliders behind dev mode. They can break levels.
-[ ] 22 * S  How to play has over 20 entries. Cut it to 6, teach the rest in levels.
 [ ] 23 * S  Hide the Casino, designers and wardrobe until a few levels are done.
 [ ] 24   M  Cut the plainest wardrobe items. 271 makes each prize feel small.
 [ ] 25   S  Cut the 101 goals to about 50 good ones.
@@ -121,7 +117,6 @@ NEW: FEEL AND SOUND
 [ ] 81   S  Footsteps that change with the surface.
 [ ] 82   S  A freeze of a split second on perfect moves.
 [ ] 83   S  Slow motion on the last jump of a gold run.
-[ ] 84   S  Controller rumble.
 [ ] 85   M  Pick a song for each level, or each category.
 
 NEW: MAKING THINGS
@@ -165,10 +160,11 @@ Moves      Slides, wall runs, dash boosts, ledges, hoops, bunny hops, one stamin
 Levels     62 in nine categories, medals, ghosts, replays, a finish scene
 Sandbox    Endless world, secret places, colours and layout you can change
 Rewards    101 goals, coins, the Casino, 271 things to wear, 16 special finishes
+Controller Every screen and every level, prompts that follow what you hold, vibration
 Making     Drag and drop level designer, music editor
 Corner     A little screen you design: 21 shows, 22 frames, colours, 12 effects, size, place
 Music      Eight songs of yours that build with speed, plus any you make
-Settings   Keys, controller, display, comfort, sound, saves, dev mode
+Settings   Keys, display, comfort, sound, saves, dev mode
 
 
 ==================================================
