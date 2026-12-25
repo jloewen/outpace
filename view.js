@@ -598,11 +598,14 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   // ---------- camera ----------
   // Trails behind on a soft spring, widens with speed, never passes through geometry.
   function look(dx, dy) { C.yaw -= dx; C.pitch = Math.max(-0.95, Math.min(1.25, C.pitch + dy)); if (dx || dy) C.idle = 0; }
+  const bv = new THREE.Vector3(), bq = new THREE.Quaternion();
   // Menu pages that show something off park the camera themselves: { yaw, pitch, dist, x, y, z (from the runner), side (how far right of centre it sits) }
   let aside = false; const cineM = new THREE.Matrix4(), cineQ = new THREE.Quaternion();
   function parked(s) {
     const cp = Math.cos(s.pitch), dx = Math.sin(s.yaw) * cp, dy = Math.sin(s.pitch), dz = Math.cos(s.yaw) * cp, x = pos.x + (s.x || 0), y = pos.y + (s.y || 0), z = pos.z + (s.z || 0); let R = s.dist; if (s.solid) { const h = World.ray(x, y, z, dx, dy, dz, R + 0.3, true); if (h) R = Math.max(1.2, h.t - 0.3); } if (s.slow) R = s.slow = R < s.slow ? R + (s.slow - R) * 0.8 : s.slow + (R - s.slow) * 0.06;
-    cam.position.set(x + dx * R, y + dy * R, z + dz * R); cam.rotation.set(-s.pitch, s.yaw, 0, 'YXZ'); cam.fov = C.fov = s.fov || 50; const W = target.width, Hh = target.height; cam.setViewOffset(W, Hh, -Math.round(W * (s.side || 0)), 0, W, Hh); aside = true; C.f.copy(pos); C.f.y += 1.6; C.was = null; root.visible = s.runner !== false;
+    { const b = C.blend; if (b && !b.p) { b.p = C.off ? C.off.clone() : cam.position.clone().sub(pos); b.q = cam.quaternion.clone(); b.fov = cam.fov; } } cam.position.set(x + dx * R, y + dy * R, z + dz * R); cam.rotation.set(-s.pitch, s.yaw, 0, 'YXZ'); cam.fov = C.fov = s.fov || 50;
+    if (C.blend) { const b = C.blend, k = Math.min(1, b.t / b.T), e = k * k * k * (k * (k * 6 - 15) + 10); if (k >= 1) C.blend = null; else { bv.copy(cam.position).sub(pos); cam.position.copy(b.p).lerp(bv, e).add(pos); bq.copy(cam.quaternion); cam.quaternion.copy(b.q).slerp(bq, e); cam.fov = C.fov = b.fov + (cam.fov - b.fov) * e; } } // glide over from wherever the view was
+    const W = target.width, Hh = target.height; cam.setViewOffset(W, Hh, -Math.round(W * (s.side || 0)), 0, W, Hh); aside = true; C.f.copy(pos); C.f.y += 1.6; C.was = null; root.visible = s.runner !== false;
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(1); sun.target.position.copy(pos); sun.position.copy(pos).addScaledVector(SUN, 160);
   }
   function camera(pl, dt) {
@@ -627,7 +630,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const wild = H.prism * C.wow, fov = Math.min(128, 70 + (C.fx ? fast * 26 + C.kick + wild * 20 - H.press * 9 * Math.min(1, C.wow) : 0)); C.fov += (fov - C.fov) * e(8);
     if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = C.fov; cam.updateProjectionMatrix(); }
     if (C.cine) { const s = C.cine; cam.position.lerp(s.p, s.k); cineM.lookAt(s.p, s.a, UP); cam.quaternion.slerp(cineQ.setFromRotationMatrix(cineM), s.k); cam.fov = C.fov + (s.fov - C.fov) * s.k; cam.updateProjectionMatrix(); } // the machine in the Casino borrows the view
-    root.visible = R > 1.3 || !!C.cine;
+    (C.off = C.off || V3()).copy(cam.position).sub(pos); root.visible = R > 1.3 || !!C.cine;
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(dt);
     const g = 160 / 2048 * 8, sx = Math.round(p.x / g) * g, sy = Math.round(p.y / g) * g, sz = Math.round(p.z / g) * g;
     sun.target.position.set(sx, sy, sz); sun.position.copy(sun.target.position).addScaledVector(SUN, 160);

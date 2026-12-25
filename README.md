@@ -1,6 +1,6 @@
 # Driftline
 
-A third-person parkour game that runs in the browser: 62 levels in nine categories (start with First Steps), an endless sandbox with secret places, a level designer, a music editor, a corner screen to make your own, replays, 101 goals, a casino, 271 things to wear and 16 special finishes for their colours. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 56 levels in nine categories (start with First Steps), an endless sandbox with secret places, a level designer, a music editor, a corner screen to make your own, replays, 101 goals, a casino, 271 things to wear and 16 special finishes for their colours. Built with Three.js, no build step.
 
 ## Play it locally
 
@@ -26,11 +26,11 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `run.js` | Level timer, gates, the line of lights |
 | `levels.js`, `lv_a.js`, `lv_b.js`, `lv_c.js` | Level building tools, the menu categories and the nine hand-built levels |
 | `kit.js` | Blocks, styles and scenery that levels are made from |
-| `lv_d.js` | First Steps and the other 52 levels made from those blocks, one line of text each |
+| `lv_d.js` | First Steps and the other 46 levels made from those blocks, one line of text each |
 | `maker.js` | Level designer |
 | `feats.js` | Goals, what each one unlocks, and the slot machine's odds |
 | `shop.js` | Coins, prizes, the odds page and the goals page |
-| `casino.js` | The Casino: the slot machine you walk up to, its animation and sounds |
+| `casino.js`, `arcade.js` | The Casino: the slot machine you walk up to, and the prize wheel, coin drop and three boxes beside it |
 | `prove.js`, `bot.js` | The designer's "Can it be finished?" check |
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the two typefaces (SIL Open Font License) |
 | `replay.js` | Recording, packing and playing back runs |

@@ -5,10 +5,10 @@ const Casino = (() => {
   const def = Levels.ready({ id: 'casino', name: 'Casino', pal: 'Blank', pats: ['tile', 'plain', 'plain', 'plain', 'plain'], seed: 7, free: true, open: true, hall: true, clear: 1.3,
     build(S) { // a = away from the start, b = right, h = up. The machine's front is the plane a = 0
       S.box(-260, -260, -4, 280, 260, 0, 'stone'); S.way(0, 0, 0);
-      for (const s of [-1, 1]) { S.box(-1, s * 46 - 3, 0, 5, s * 46 + 3, 34, 'body'); S.box(-2, s * 46 - 4, 34, 6, s * 46 + 4, 36, 'white'); }
+      for (const s of [-1, 1]) { S.box(-1, s * 98 - 3, 0, 5, s * 98 + 3, 34, 'body'); S.box(-2, s * 98 - 4, 34, 6, s * 98 + 4, 36, 'white'); }
       for (let k = 0; k < 22; k++) { const g = (k + 0.5) / 22 * Math.PI * 2, r = 168 + (k * 7 % 3) * 22, a = Math.cos(g) * r, b = Math.sin(g) * r, h = 38 + (k * 5 % 7) * 13, w = 6 + (k % 3) * 2; S.box(a - w, b - w, 0, a + w, b + w, h, k & 1 ? 'body' : 'stone'); S.box(a - w - 1, b - w - 1, h, a + w + 1, b + w + 1, h + 2, 'white'); }
       for (const [a, b, w, h] of [[-90, -70, 9, 4], [-74, -84, 7, 9], [-58, -98, 7, 15], [-100, 74, 12, 6], [-80, 92, 8, 12]]) S.box(a - w, b - w, 0, a + w, b + w, h, 'alt'); S.ramp(-130, 0, -100, 12, 20, 34, 'top'); S.box(-100, 20, 0, -84, 34, 12, 'body'); // something to run about on
-      S.box(0.1, -9.9, 0, 14, 9.9, 19, HID); S.box(0.8, -8.4, 19, 13, 8.4, 25, HID); S.box(-0.9, -10.9, 0, 14.6, 10.9, 0.6, HID); S.box(-4.4, -28.2, 0, 0.4, -12.6, 1, HID);
+      S.box(0.1, -9.9, 0, 14, 9.9, 19, HID); S.box(0.8, -8.4, 19, 13, 8.4, 25, HID); S.box(-0.9, -10.9, 0, 14.6, 10.9, 0.6, HID); S.box(-4.4, -28.2, 0, 0.4, -12.6, 1, HID); Arcade.solid(S, HID);
     } });
   { const make = def.make; def.make = (K, all, z) => { const r = make(K, all, z); for (const b of all.boxes) if (b.col === HID) b.hid = true; return r; }; }
   const START = { x: 0, y: 0, z: 52 };
@@ -64,7 +64,7 @@ const Casino = (() => {
     prizes = PADS.map(() => { const o = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })); o.visible = false; G.add(o); return o; });
     rays = new THREE.Mesh(new THREE.PlaneGeometry(74, 74), glowM('float s=step(.5,fract(a/6.2832*14.+t*.12));vec3 h=mix(rain(floor(a/6.2832*14.+t*.12)/14.+t*.05),c,own);float f=(1.-smoothstep(.25,1.,r))*(.2+.34*s)*k;f=floor(f*8.+.5)/8.;gl_FragColor=vec4(h*.75+.25,f);')); rays.position.set(0, 14, -14.8); rays.renderOrder = 1; G.add(rays);
     floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), glowM('float w=fract(r*4.-t*.35);vec3 h=mix(rain(floor(r*4.-t*.35)*.13+t*.05),c,own);float f=(1.-smoothstep(.2,1.,r))*(.4+.4*step(.5,w))*k;f=floor(f*8.+.5)/8.;gl_FragColor=vec4(h*.8+.2,f);')); floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.set(0, 0.08, -2); floorGlow.renderOrder = 1; G.add(floorGlow);
-    sparks = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial(), 160); sparks.frustumCulled = false; for (let n = 0; n < 160; n++) { sparks.setMatrixAt(n, M.makeScale(0, 0, 0)); sparks.setColorAt(n, col); } G.add(sparks); G.visible = false; View.scene.add(G);
+    sparks = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial(), 160); sparks.frustumCulled = false; for (let n = 0; n < 160; n++) { sparks.setMatrixAt(n, M.makeScale(0, 0, 0)); sparks.setColorAt(n, col); } G.add(sparks); Arcade.build({ G, L, B, blocks, canvasTex, pixels, tone, hiss, money, pip, bits: throwBits, pose: POSE, api: () => api, won: card }); G.visible = false; View.scene.add(G);
   }
 
   // ---------- the show ----------
@@ -88,18 +88,21 @@ const Casino = (() => {
   function pip() { const el = $('purse'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
   function throwBits(n, x, y, z, colours, power) { for (let k = 0; k < n; k++) { const g = Math.random() * 6.283, s = (0.4 + Math.random()) * power; bits.push({ x, y, z, u: Math.cos(g) * s * 0.7, v: power * (0.7 + Math.random() * 0.9), w: Math.abs(Math.sin(g)) * s * 0.7 + 1, t: 0, life: 1.1 + Math.random() * 0.9, s: 0.22 + Math.random() * 0.3, c: colours[k % colours.length] }); } if (bits.length > 160) bits.splice(0, bits.length - 160); }
 
+  // The card for a prize from one of the other games
+  function card(r) { const el = $('won'); el.hidden = !r; if (!r) return; el.className = 'hud'; el.innerHTML = `<div><img alt="" src="${Shop.portrait(r.item, api.S.wear)}"><b>${r.item.name}</b><i class="t${r.item.tier}">${Feats.TIERS[r.item.tier].name}</i><span>${r.dup ? 'You had it already. ' + r.back + ' coins back' : Feats.dev ? 'Dev mode: not kept' : 'Walk into it to wear it'}</span></div>`; }
+
   function enter(a) {
-    api = a; if (!built) build(); G.visible = true; act = ''; spin = hold = near = false; cine = close = shake = 0; rows = []; count = 1; bare(); coins.forEach(o => { o.visible = false; }); bits = []; hue = null; flash = 0; swing = UP; purse = -1; money(api.S.coins); wheels.forEach((w, n) => { w.done = true; w.at = n * 2; w.hop = 9; w.o.rotation.x = w.at * STEP; w.o.material.map = w.tex; });
+    api = a; if (!built) build(); Arcade.enter(); G.visible = true; act = ''; spin = hold = near = false; cine = close = shake = 0; rows = []; count = 1; bare(); coins.forEach(o => { o.visible = false; }); bits = []; hue = null; flash = 0; swing = UP; purse = -1; money(api.S.coins); wheels.forEach((w, n) => { w.done = true; w.at = n * 2; w.hop = 9; w.o.rotation.x = w.at * STEP; w.o.material.map = w.tex; });
     write('CASINO', can() ? Shop.COST + ' a pull' : 'Finish levels for coins'); View.C.act = View.C.cine = null; $('won').hidden = true; tip(); clock = beat = 0; idleT = 0; draw();
     document.fonts?.load('19px VT323').then(() => { if (G.visible && !spin) write('CASINO', can() ? Shop.COST + ' a pull' : 'Finish levels for coins'); });
   }
-  function leave() { if (!built || !G.visible) return; G.visible = false; act = ''; spin = false; View.C.act = View.C.cine = null; $('hush').style.opacity = 0; $('won').hidden = true; api.tip(''); }
+  function leave() { if (!built || !G.visible) return; Arcade.enter(); G.visible = false; act = ''; spin = false; View.C.act = View.C.cine = null; $('hush').style.opacity = 0; $('won').hidden = true; api.tip(''); }
 
-  function tip() { const p = api.player.p, ok = Math.hypot(p.x - 4, p.z - 6) < 15 && p.y < 4; near = ok; api.tip(act || spin || hold ? '' : ok ? can() ? `<b>${api.key()}</b> one pull, ${Shop.COST} coins` + (can(3) ? `<br><b>${api.key3()}</b> triple pull, ${Shop.COST * 3} coins` : '') : `A pull costs ${Shop.COST} coins. Finish levels to earn more` : loot.some(l => !l.worn && Math.hypot(p.x - PADS[l.slot], p.z - 2) < 12) ? 'Walk into a prize to wear it' : ''); }
+  function tip() { const other = act || spin ? null : Arcade.tip(); if (other !== null) { near = false; return api.tip(other); } const p = api.player.p, ok = Math.hypot(p.x - 4, p.z - 6) < 15 && p.y < 4; near = ok; api.tip(act || spin || hold ? '' : ok ? can() ? `<b>${api.key()}</b> one pull, ${Shop.COST} coins` + (can(3) ? `<br><b>${api.key3()}</b> triple pull, ${Shop.COST * 3} coins` : '') : `A pull costs ${Shop.COST} coins. Finish levels to earn more` : loot.some(l => !l.worn && Math.hypot(p.x - PADS[l.slot], p.z - 2) < 12) ? 'Walk into a prize to wear it' : ''); }
 
   // The coin goes in: everything is settled and saved here, so leaving halfway loses nothing
   function use(n = 1) {
-    if (act || spin) return; tip(); if (!near) return; if (!can(n)) { write(can() ? 'NEEDS ' + Shop.COST * n : 'NO COINS', can() ? 'coins' : 'Finish levels', '#ff8a72'); tone(170, 120, 0.12, 0.14, 'square'); tone(130, 90, 0.18, 0.14, 'square', 0.1); return; }
+    if (act || spin || Arcade.busy) return; if (Arcade.near()) { bare(); return Arcade.use(); } tip(); if (!near) return; if (!can(n)) { write(can() ? 'NEEDS ' + Shop.COST * n : 'NO COINS', can() ? 'coins' : 'Finish levels', '#ff8a72'); tone(170, 120, 0.12, 0.14, 'square'); tone(130, 90, 0.18, 0.14, 'square', 0.1); return; }
     const S = api.S; shown = S.coins; count = n; rows = Array.from({ length: n }, () => Shop.settle(S)); api.save(); act = 'pull'; T = 0; stage = 0; hue = null; flash = 0; hold = true; moved = false; $('won').hidden = true; bare(); from = { ...api.player.p }; coins.forEach(o => { o.visible = false; }); tip(); api.face(); hiss(700, 1500, 0.12, 0.12);
   }
 
@@ -191,9 +194,9 @@ const Casino = (() => {
     if (cine > 0.004) { const u = close, creep = tight ? Math.min(1, (spinT - wheels[1].T) / 3.1) : 0, j = api.calm() ? 0 : shake * 0.35; sit += ((act === 'pull' && T < BEATS.low - 0.04 ? 0 : 1) - sit) * (1 - Math.exp(-dt * 7)); camP.copy(LEVER.p).lerp(SEAT.p, sit).lerp(V(4.2, 11.2, 12.6 - creep * 3.4), u); camA.copy(LEVER.a).lerp(SEAT.a, sit).lerp(V(4.9, 12, -1), u); camP.x += Math.sin(clock * 83) * j; camP.y += Math.sin(clock * 97) * j; View.C.cine = { p: camP, a: camA, fov: lerp(SEAT.fov, 52 - creep * 8, u), k: api.calm() ? hold ? 1 : 0 : cine }; } else { View.C.cine = null; sit = 0; }
     { const o = (close * 0.85).toFixed(2), h = $('hush'); if (h.dataset.o !== o) { h.dataset.o = o; h.style.opacity = o; } }
     for (const l of loot) if (!l.worn && l.t > 1 && !act && Math.hypot(p.p.x - PADS[l.slot], p.p.z - 2) < 2.7 && p.p.y < 5) { const last = l.item; l.worn = true; prizes[l.slot].visible = false; if (Feats.dev || Feats.mine(last.kind, last.what)) { api.wear(last); api.say('Looking good', '#ffd23f'); } throwBits(16, PADS[l.slot], 2.5, 2, [TINT[last.tier], 0xffffff], 5); [0, 4, 7, 12].forEach((n, i) => tone(392 * 2 ** (n / 12), 392 * 2 ** (n / 12), 0.12, 0.1, 'square', i * 0.06)); if (loot.every(q => q.worn)) $('won').hidden = true; tip(); }
-    if (!act && !spin) { tipT -= dt; if (tipT <= 0) { tipT = 0.2; tip(); } } if (!act && p.p.y < -25) { p.reset(START); api.face(); }
+    if (!act && Arcade.tock(dt, walking)) return true; if (!act && !spin) { tipT -= dt; if (tipT <= 0) { tipT = 0.2; tip(); } } if (!act && p.p.y < -25) { p.reset(START); api.face(); }
     return act === 'pull';
   }
   let tipT = 0;
-  return { def, START, enter, leave, step, use, get on() { return built && G.visible; }, get held() { return act === 'pull'; }, get busy() { return !!act || spin; }, get duck() { return stage === 1 ? 0.12 : spin ? 0.7 : 1; }, get tense() { return stage === 1; }, get cine() { return cine; }, get spinT() { return spinT; }, get wheels() { return wheels; }, get result() { return rows[rows.length >> 1]; }, get rows() { return rows; }, get loot() { return loot; }, group: G, ORDER };
+  return { def, START, enter, leave, step, use, get on() { return built && G.visible; }, get held() { return act === 'pull' || Arcade.busy; }, get busy() { return !!act || spin || Arcade.busy; }, get duck() { return stage === 1 ? 0.12 : spin ? 0.7 : 1; }, get tense() { return stage === 1; }, get cine() { return Math.max(cine, Arcade.seat); }, get spinT() { return spinT; }, get wheels() { return wheels; }, get result() { return rows[rows.length >> 1]; }, get rows() { return rows; }, get loot() { return loot; }, group: G, ORDER };
 })();

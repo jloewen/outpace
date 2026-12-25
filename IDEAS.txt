@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 25 December 2026, version 3.11
+Updated 25 December 2026, version 3.12
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -17,7 +17,7 @@ So: play, fix, trim, and only then add.
 
   1st  Play for an hour and fill in PLAY AND TELL ME below.
   2nd  Fix what felt bad.
-  3rd  Trim: cut the weakest levels (20) and hide the clutter (23).
+  3rd  Trim: cut more of the weakest levels (20) and hide the clutter (23).
   4th  Make the first ten minutes great for a new player (40, 41).
   5th  Then one big new thing. My pick is a daily run (50).
 
@@ -27,18 +27,18 @@ PLAY AND TELL ME  (only a person can judge these)
 ==================================================
 Write good, bad or a few words after each.
 
-  a. Ramps at high speed:
-  b. Scarce stamina in levels, fun or annoying:
-  c. Meltdown, too hard near the end:
-  d. The 12 climbing levels, fun or dull:
+  a. Ramps at high speed: good
+  b. Scarce stamina in levels, fun or annoying: fun
+  c. Meltdown, too hard near the end: no
+  d. The 12 climbing levels, fun or dull: not all 12 are fun, remove half that are repetative to others, make each one unique
   e. Sliding levels (Sugar Rush, Bobsleigh, Pinball):
-  f. Gold medals, too easy or too hard:
-  g. Does the camera still snap round:
-  h. Finish scene, which reactions look silly:
-  i. Level designer, what slows you down:
+  f. Gold medals, too easy or too hard:for now okay
+  g. Does the camera still snap round: it did once, but i think its fine now?
+  h. Finish scene, which reactions look silly: everything looks good, can we make the transition from the player controlled running into the finish line to the post finsh screen look as smooth as posible?
+  i. Level designer, what slows you down: 
   j. Music editor, which sounds are bad, too loud or too quiet:
   k. The eight songs, any you skip:
-  l. Casino prices and odds:
+  l. Casino prices and odds: great, add more games to win prizes 
   m. Did you ever find a secret place:
   n. Your three favourite levels:
   o. Your three worst levels:
@@ -47,16 +47,21 @@ Write good, bad or a few words after each.
   r. Medal times, now tighter, too hard or fair:
   s. Stamina from ramps and at high speed, now lower, right or too scarce:
   t. Music near 100%, clean or harsh:
-  u. The thin colour bands on hats and backs, fine or ugly:
+  u. The thin colour bands on hats and backs, fine or ugly: fine
+
+  New in 3.12:
+  v. The six climbs left (Beanstalk, Clockwork, Temple Steps, Crane Operator, Kite Day, Updraft Abbey), any still too alike:
+  w. Running into the finish screen, smooth now or still a jolt:
+  x. Prize wheel, coin drop and three boxes, which is the most fun and which is dull:
+  y. Prices and prizes of the new games, too kind or too mean:
 
 
 ==================================================
 FIX
 ==================================================
-[ ]  2 * M  Meltdown. The test runner fails it more than it used to.
 [ ]  5   M  The Works. The test runner still falls about once on every route.
 [ ]  6   M  Twelve Falls. You can drop nearly straight down past most of it.
-[ ]  7   M  Dull stretches. The slow empty ones are livelier now. A few remain, mostly in climbs and falls.
+[ ]  7   M  Dull stretches. A few remain, mostly in the falling levels.
 [ ]  8   M  Finish reactions. They are a first version and need better animation.
 [ ] 10   S  Slower computers and other browsers. I have only tested on this one, in Edge.
 [ ] 11   S  Songs and levels live on one device. One button to move everything across.
@@ -68,7 +73,7 @@ FIX
 ==================================================
 CUT, HIDE OR SHRINK
 ==================================================
-[ ] 20 * M  Cut the weakest 15 to 20 levels. 62 is a lot, and 40 great ones beat it.
+[ ] 20 * M  Cut 10 to 15 more weak levels. 56 is still a lot, and 40 great ones beat it.
 [ ] 23 * S  Hide the Casino, designers and wardrobe until a few levels are done.
 [ ] 24   M  Cut the plainest wardrobe items. 271 makes each prize feel small.
 [ ] 25   S  Cut the 101 goals to about 50 good ones.
@@ -191,9 +196,9 @@ I would not add: enemies, a speed limit, real money.
 DONE SO FAR
 ==================================================
 Moves      Slides, wall runs, dash boosts, ledges, hoops, bunny hops, one stamina bar
-Levels     62 in nine categories, medals, ghosts, replays, a finish scene
+Levels     56 in nine categories, medals, ghosts, replays, a finish scene
 Sandbox    Endless world, secret places, colours and layout you can change
-Rewards    101 goals, coins, the Casino, 271 things to wear, 16 special finishes
+Rewards    101 goals, coins, a Casino with four games, 271 things to wear, 16 special finishes
 Controller Every screen and every level, prompts that follow what you hold, vibration
 Making     Drag and drop level designer, music editor
 Corner     A little screen you design: 21 shows, 22 frames, colours, 12 effects, size, place
