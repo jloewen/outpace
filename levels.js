@@ -11,8 +11,8 @@ const Levels = (() => {
     const zone3 = (...e) => { const p = S.at(e[0], e[1], e[2]), q = S.at(e[3], e[4], e[5]); return { lo: p.map((v, n) => Math.min(v, q[n])), hi: p.map((v, n) => Math.max(v, q[n])) }; };
     const S = {
       ...World.tools(r), P, f, gates, route, keep, clamp, alts, dry: def.dry, reseed(v) { seed = v | 0; }, // alts = other ways past the same stretch: { at: route index where it leaves, r: points }
-      at(a, b, h) { const F = DIR[f.d]; return [f.x + F[0] * a - F[1] * b, f.y + h, f.z + F[1] * a + F[0] * b]; },
-      dir(a, b, h) { const F = DIR[f.d]; return [F[0] * a - F[1] * b, h, F[1] * a + F[0] * b]; },
+      at(a, b, h) { const F = DIR[f.d]; if (def.mirror) b = -b; return [f.x + F[0] * a - F[1] * b, f.y + h, f.z + F[1] * a + F[0] * b]; },
+      dir(a, b, h) { const F = DIR[f.d]; if (def.mirror) b = -b; return [F[0] * a - F[1] * b, h, F[1] * a + F[0] * b]; },
       get yaw() { const F = DIR[f.d]; return Math.atan2(-F[0], -F[1]); },
       get low() { return (def.sea ?? def.low ?? -200) - f.y; }, // how far down the ground, sea or lava is from here
       // ---------- blocks ----------
@@ -94,7 +94,7 @@ const Levels = (() => {
       tree(a, b, h, k = 1) { const t = S.num(3, 6) * k, w = S.num(4, 7) * k; S.box(a - 0.5 * k, b - 0.5 * k, h, a + 0.5 * k, b + 0.5 * k, h + t, 'wood', { thin: true }); S.box(a - w / 2, b - w / 2, h + t, a + w / 2, b + w / 2, h + t + 2.4 * k, 'leaf', { thin: true }); S.box(a - w / 4, b - w / 4, h + t + 2.4 * k, a + w / 4, b + w / 4, h + t + 4 * k, 'leaf', { thin: true }); },
       // ---------- layout ----------
       way(a, b, h) { route.push(S.at(a, b, h)); },
-      go(a, b, h, turn = 0) { const p = S.at(a, b, h); f.x = p[0]; f.y = p[1]; f.z = p[2]; f.d = (f.d + turn + 4) % 4; S.way(0, 0, 0); },
+      go(a, b, h, turn = 0) { const p = S.at(a, b, h); f.x = p[0]; f.y = p[1]; f.z = p[2]; f.d = (f.d + (def.mirror ? -turn : turn) + 4) % 4; S.way(0, 0, 0); },
       // Scenery, kept only if it stays clear of the route. fn builds it with the cursor standing at that spot
       far(a, b, h, radius, fn) { later.push({ f: { x: 0, y: 0, z: 0, d: f.d }, p: S.at(a, b, h), radius, fn }); },
       // Scenery sprinkled along a stretch
@@ -143,6 +143,8 @@ const Levels = (() => {
     return S;
   }
   const ready = def => { def.make = (K, all, z) => { const S = site(K, all, z, def); def.build(S); return S.finish(); }; return def; }, add = def => { list.push(ready(def)); };
+  // The same level with a twist: ~m = left and right swapped, ~g = low gravity
+  const twists = {}, twist = id => { const m = /^([a-z]+)~([mg])$/.exec(id || ''), b = m && list.find(d => d.id === m[1]); if (!b) return null; if (twists[id]) return twists[id]; const d = Object.create(b); Object.assign(d, { id, base: b, name: b.name + (m[2] === 'm' ? ', mirrored' : ', low gravity'), ...(m[2] === 'm' ? { mirror: true } : { light: true }) }); return twists[id] = ready(d); };
   // The menu's categories: id, name, what it practises, and which of the eleven hand-built levels leads it
   const CATS = [['run', 'Speed', 'Running, short jumps, long gaps and dash jumps', 'first dunes rooftops domino overdrive piano checkmate train morning harbour bridge stones snake redline'], ['down', 'Slides and drops', 'Slopes, bends and long falls', 'coaster leaves drain haul pinball falls hourglass well meteor sugar whiteout drop luge'], ['up', 'Walls and climbs', 'Wall runs, wall jumps and ways up', 'bean clock steps abbey aqueduct crane shelves pipeline canyon meltdown bamboo'], ['air', 'Air', 'Hoops, pads and wind', 'kites flight drums toadstools stunt orbit corkscrew firefly bounce popcorn moonwalk halo jelly'], ['route', 'Big maps', 'Pick your own way through', 'playhouse dragon crossroads works fleet']].map(c => [c[0], c[1], c[2], c[3].split(' ')]);
   // How hard each level is, 0 to 99, from how much the test runner stumbles when it is careful and when it is fast. Levels are listed in this order
@@ -150,6 +152,6 @@ const Levels = (() => {
   for (const c of CATS) c.levels = () => list.filter(d => c[3].includes(d.id)).sort((a, b) => hard(a) - hard(b));
   const order = () => CATS.flatMap(c => c.levels()), catOf = d => CATS.find(c => c.levels().includes(d));
   // Layout numbers. Raise a level's number when its shape changes: older times and replays are then marked instead of compared
-  const REV = { steps: 3, piano: 2, leaves: 2, rooftops: 2, toadstools: 2, domino: 2, train: 2, meteor: 2, morning: 2, stones: 3, bridge: 2, sugar: 2, coaster: 2, pinball: 2, drain: 3, pipeline: 2, aqueduct: 2, bamboo: 2, shelves: 2, orbit: 2, firefly: 2, drums: 2, jelly: 2, moonwalk: 2, popcorn: 2, abbey: 3, crossroads: 2, fleet: 2, dragon: 2, snake: 2, canyon: 2, clock: 3, bean: 3, crane: 2, kites: 2, works: 4 }, rev = d => d && d.mine ? 1 : (REV[d && d.id] || 1) + 2; // + 1: version 3 changed how everything moves. + 1: version 3.2 made stamina scarce
-  return { list, add, ready, CATS, order, catOf, rev, grade, HARD };
+  const REV = { steps: 3, piano: 2, leaves: 2, rooftops: 2, toadstools: 2, domino: 2, train: 2, meteor: 2, morning: 2, stones: 3, bridge: 2, sugar: 2, coaster: 2, pinball: 2, drain: 3, pipeline: 2, aqueduct: 2, bamboo: 2, shelves: 2, orbit: 2, firefly: 2, drums: 2, jelly: 2, moonwalk: 2, popcorn: 2, abbey: 3, crossroads: 2, fleet: 2, dragon: 2, snake: 2, canyon: 2, clock: 3, bean: 3, crane: 2, kites: 2, works: 4 }, rev = d => d && d.mine ? 1 : (REV[d && (d.base || d).id] || 1) + 2; // + 1: version 3 changed how everything moves. + 1: version 3.2 made stamina scarce
+  return { twist, list, add, ready, CATS, order, catOf, rev, grade, HARD };
 })();

@@ -313,5 +313,5 @@ ${tab === 'saved' ? '' : `<div class="wcol"><div class="tabs">${SLOTS[tab].map((
     el.oninput = e => { if (e.target.type === 'color') { w[slot] = coat(parseInt(e.target.value.slice(1), 16), finOf(w[slot])); changed({ ...w }); } }; el.onchange = e => { if (e.target.type === 'color') draw('input[type=color]'); };
     return (now, focus) => { if (now) w = clean(now); draw(focus); kept.turn?.(tab); };
   }
-  return { FINS, finOf, HATS, FACES, BACKS, CUTS, PATS, TRAILS, KINDS, RAMPS, ramp, nameOf, keyOf, byName, blend, SWATCHES, DEF, boxes, motion, clean, segment, puff, icon, figure, page };
+  return { hex, FINS, finOf, HATS, FACES, BACKS, CUTS, PATS, TRAILS, KINDS, RAMPS, ramp, nameOf, keyOf, byName, blend, SWATCHES, DEF, boxes, motion, clean, segment, puff, icon, figure, page };
 })();

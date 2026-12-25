@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 25 December 2026, version 3.13
+Updated 25 December 2026, version 3.14
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -44,12 +44,12 @@ Built in this order, each part tested and released. [x] = done.
 [x] Stats for each level: times played, best times and more. Most played levels (94)
 
   PART 3: reasons to come back
-[ ] Stars on top of the time medals (56)
-[ ] Rivals: each medal is a named runner with their own look. Watch them up to gold, not Prism (57)
-[ ] Bets on your own time. Nothing up to gold, more the faster you are past it,
+[x] Stars on top of the time medals (56)
+[x] Rivals: each medal is a named runner with their own look. Watch them up to gold, not Prism (57)
+[x] Bets on your own time. Nothing up to gold, more the faster you are past it,
     and easy runs cannot be repeated for endless money (58)
-[ ] A sandbox category: the sandbox, the endless run (54), the marathon (55)
-[ ] Low gravity and mirrored levels to unlock (75)
+[x] A sandbox category: the sandbox, the endless run (54), the marathon (55)
+[x] Low gravity and mirrored levels to unlock (75)
 
   PART 4: moves
 [ ] Run along ceilings for a moment at very high speed (65)
@@ -109,6 +109,12 @@ Write good, bad or a few words after each.
   z2. Levels opening one by one, too slow or right:
   z3. Practice, does the launch give you enough time to react:
   z4. Watching a run, is a side or angle missing:
+
+  New in 3.14:
+  a1. Racing the rivals, fun or in the way:
+  a2. Endless run, does the clock run out too soon or too late:
+  a3. Bets, are the winnings about right:
+  a4. Low gravity, good or floaty:
 
 
 ==================================================

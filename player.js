@@ -175,6 +175,7 @@ class Player {
       if (this.rising && !i.jump && v.y > 3) g *= 2.4;   // short hop on early release
       if (this.wallRun > 0) g *= T.wallGrav;
       if (this.dashT >= 0) g *= 0.5;
+      if (this.light && !(this.carry > 0)) g *= 0.5;
       if (this.heavy > 0) { g += 85 * this.heavy; if (this.speed > 42) this.setH(v.x, v.z, this.speed * (1 - 0.45 * this.heavy * dt)); } // far off the line of a level
       if (this.drop) g += T.dropPull; const most = this.drop ? Math.max(T.fall, T.dropMax) : this.deep ? Math.max(T.fall, -v.y - 60 * dt) : T.fall; if (most <= T.fall) this.deep = false; // let go and you ease back to a normal fall
       v.y = Math.max(-most, v.y - g * dt);

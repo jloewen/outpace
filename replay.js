@@ -20,14 +20,14 @@ const Replay = (() => {
   const event = (e, d) => { if (KEEP.has(e) && len) ev.push([len - 1, e, typeof d === 'object' && d ? { name: d.name, up: d.up, level: d.level } : typeof d === 'number' ? Math.round(d * 10) / 10 : d ?? 0]); }, runEvent = (e, n) => { if (len) ev.push([len - 1, 'run:' + e, typeof n === 'number' ? Math.round(n * 100) / 100 : 0]); };
 
   // ---------- packing: guess each number from the ones before, write down only how wrong the guess was, and count runs of zeros ----------
-  function pack(rows, n) {
+  function pack(rows, n, fine) {
     const out = []; const put = v => { while (v > 127) { out.push((v & 127) | 128); v = Math.floor(v / 128); } out.push(v); };
-    for (let c = 0; c < N; c++) { const [k, order] = COLS[c]; let a = 0, b = 0, zeros = 0; for (let i = 0; i < n; i++) { const v = Math.round(rows[i * N + c] * k), g = order === 2 && i > 1 ? 2 * a - b : a, d = v - g; b = a; a = v; if (!d) { zeros++; continue; } if (zeros) { put(0); put(zeros); zeros = 0; } put(d > 0 ? d * 2 : -d * 2 - 1); } if (zeros) { put(0); put(zeros); } }
+    for (let c = 0; c < N; c++) { const order = COLS[c][1], k = fine && c < 3 ? fine : COLS[c][0]; let a = 0, b = 0, zeros = 0; for (let i = 0; i < n; i++) { const v = Math.round(rows[i * N + c] * k), g = order === 2 && i > 1 ? 2 * a - b : a, d = v - g; b = a; a = v; if (!d) { zeros++; continue; } if (zeros) { put(0); put(zeros); zeros = 0; } put(d > 0 ? d * 2 : -d * 2 - 1); } if (zeros) { put(0); put(zeros); } }
     return b64(Uint8Array.from(out));
   }
-  function unpack(text, n) {
+  function unpack(text, n, fine) {
     const B = un64(text), rows = new Float32Array(n * N); let at = 0; const get = () => { let v = 0, m = 1; for (;;) { const x = B[at++]; if (x === undefined) throw Error('short'); v += (x & 127) * m; if (x < 128) return v; m *= 128; } };
-    for (let c = 0; c < N; c++) { const [k, order] = COLS[c]; let a = 0, b = 0, zeros = 0; for (let i = 0; i < n; i++) { let d = 0; if (zeros) zeros--; else { const t = get(); if (!t) zeros = get() - 1; else d = t % 2 ? -(t + 1) / 2 : t / 2; } const v = (order === 2 && i > 1 ? 2 * a - b : a) + d; b = a; a = v; rows[i * N + c] = v / k; } }
+    for (let c = 0; c < N; c++) { const order = COLS[c][1], k = fine && c < 3 ? fine : COLS[c][0]; let a = 0, b = 0, zeros = 0; for (let i = 0; i < n; i++) { let d = 0; if (zeros) zeros--; else { const t = get(); if (!t) zeros = get() - 1; else d = t % 2 ? -(t + 1) / 2 : t / 2; } const v = (order === 2 && i > 1 ? 2 * a - b : a) + d; b = a; a = v; rows[i * N + c] = v / k; } }
     return rows;
   }
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }, un64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));

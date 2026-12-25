@@ -395,14 +395,17 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
       for (const [L, h, k, o, sd] of [[LL, t.Lh, t.Lk, t.Ls, 1], [LR, t.Rh, t.Rk, t.Rs, -1]]) { L.u.rotation.set(-(h + t.lean) * D, 0, o * sd * D); L.l.rotation.set(k * D, 0, 0); L.e.rotation.set((h - k) * 0.55 * D, 0, 0); }
   }
   // Your best run, racing you: the same figure posed a second time, copied, and drawn as a see-through chequer
-  const rivalM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying float z,s;void main(){vec4 m=modelViewMatrix*vec4(position,1.);z=-m.z;vec3 n=normalize(mat3(modelMatrix)*normal);s=n.y>.6?1.:abs(n.x)>.6?.66:.84;gl_Position=projectionMatrix*m;}',
-    fragmentShader: 'varying float z,s;void main(){ivec2 p=ivec2(gl_FragCoord.xy);if(((p.x+p.y)&1)==0)discard;gl_FragColor=vec4(vec3(.3,.74,1.)*s,smoothstep(1.5,5.,z)*.9);}' });
+  const rivalM = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(0x4dbdff) } }, transparent: true, depthWrite: false, vertexShader: 'varying float z,s;varying vec3 k;\n#ifdef OWN\nattribute vec3 color;\n#endif\nuniform vec3 uC;void main(){k=uC;\n#ifdef OWN\nk=color;\n#endif\nvec4 m=modelViewMatrix*vec4(position,1.);z=-m.z;vec3 n=normalize(mat3(modelMatrix)*normal);s=n.y>.6?1.:abs(n.x)>.6?.66:.84;gl_Position=projectionMatrix*m;}',
+    fragmentShader: 'varying float z,s;varying vec3 k;void main(){ivec2 p=ivec2(gl_FragCoord.xy);if(((p.x+p.y)&1)==0)discard;gl_FragColor=vec4(k*s,smoothstep(1.5,5.,z)*.9);}' });
   const rivalG = new THREE.Group(), rivals = parts.map(o => { const m = new THREE.Mesh(o.geometry, rivalM); m.matrixAutoUpdate = false; m.renderOrder = 1; rivalG.add(m); return m; }), RV = { stride: 0, face: Math.PI, stateB: 0, last: '', held: 1 }, bones = []; root.traverse(o => { if (o.isGroup) bones.push([o, V3(), new THREE.Quaternion(), V3()]); }); rivalG.visible = false; scene.add(rivalG);
+  // One of the four rivals has a colour and things of their own on. Your own best run is plain blue
+  const rivalK = rivalM.clone(); rivalK.defines = { OWN: 1 }; const rivalX = [hat, facing_, pack].map(o => { const m = new THREE.Mesh(new THREE.BufferGeometry(), rivalK); m.matrixAutoUpdate = false; m.renderOrder = 1; m.visible = false; rivalG.add(m); return { o, m }; }); let rivalW = 0;
+  function rivalWear(who) { rivalW = who; rivalM.uniforms.uC.value.setHex(who ? who.tint : 0x4dbdff).multiplyScalar(who ? 0.8 : 1); const w = who && Wear.clean(who.look); [['hat', 'h1', 'h2', Wear.HATS], ['face', 'f1', 'f2', Wear.FACES], ['back', 'b1', 'b2', Wear.BACKS]].forEach(([k, a, b, l], n) => put(rivalX[n].m, w ? Wear.boxes(w[k], w[a], w[b], l) : [])); }
   function rival(g, dt) {
-    rivalG.visible = !!g; if (!g) return; const s = g.speed; RV.stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt; rivalG.position.set(g.p.x, g.p.y, g.p.z); if ((RV.held += dt) < 1 / C.fps) return; RV.held = 0;
+    rivalG.visible = !!g; if (!g) return; if ((g.who || null) !== rivalW) rivalWear(g.who || null); const s = g.speed; RV.stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt; rivalG.position.set(g.p.x, g.p.y, g.p.z); if ((RV.held += dt) < 1 / C.fps) return; RV.held = 0;
     const keep = [stride, face, flip, act, stateB]; for (const [o, p, q, k] of bones) { p.copy(o.position); q.copy(o.quaternion); k.copy(o.scale); }
     RV.stateB = g.state === RV.last ? RV.stateB + 1 : 0; RV.last = g.state; stride = RV.stride; face = RV.face; flip = 0; act = ''; stateB = RV.stateB; if (s > 0.6) face = RV.face = Math.atan2(g.v.x, g.v.z);
-    strike(choose(g), g); root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { rivals[i].matrix.copy(o.matrixWorld); rivals[i].matrixWorldNeedsUpdate = true; });
+    strike(choose(g), g); root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { rivals[i].matrix.copy(o.matrixWorld); rivals[i].matrixWorldNeedsUpdate = true; }); for (const { o, m } of rivalX) if (m.visible) { m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate = true; }
     [stride, face, flip, act, stateB] = keep; for (const [o, p, q, k] of bones) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); } root.updateMatrixWorld(true);
   }
   const DOWN = V3(0, -1, 0), bx = V3(), by = V3(), bz = V3(), qi = new THREE.Quaternion();
