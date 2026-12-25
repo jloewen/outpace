@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 25 December 2026, version 3.17
+Updated 25 December 2026, version 3.18
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -123,6 +123,25 @@ Write good, bad or a few words after each.
   b4. Ceilings, long enough:
   b5. Belts, trains and swaying decks, fun or annoying:
 
+  New in 3.18:
+  d1. Blocky numbers, good everywhere or hard to read somewhere (Settings, Look has the clean ones):
+  d2. The new level pictures, which look best and which look wrong:
+  d3. How busy the menus are: simple, normal or everything, which one do you keep:
+  d4. Your three tricks, which look best and which should go:
+  d5. A trick going into a wall run or a slide, smooth or still a jump:
+  d6. Bounce House after gate 8, does the ramp make sense now:
+  d7. Practice at very high speed, useful, and which speed do you use:
+  d8. The replay route, better in front, behind, both or off:
+  d9. Level colours for medals, which are worth winning and which are ugly:
+  d10. New music sounds, which are bad, too loud or too quiet:
+  d11. Special blocks in the sandbox (catapult, rocket pad, overdrive, charger, trampoline,
+       ice, bumper, magnet wall), which are fun, which are dull, too many or too few:
+  d12. Ready-made worlds for the sandbox, which are good and which are dull:
+  d13. Sandbox rules (gravity, speed, endless stamina and so on), which one is missing:
+  d14. Sky and weather, enough of it, or too much in the way:
+  d15. Replay: free camera and whole level, easy to steer:
+  d16. Replay: camera points, do they do what you expect:
+
   New in 3.17:
   [ ] The new menus: can somebody who has never seen the game find everything?
   [ ] Which menu colours should be the usual ones? (Settings, Menu colours)
@@ -205,6 +224,22 @@ NEW: FEEL AND SOUND
 [ ] 83   S  Slow motion on the last jump of a gold run.
 [ ] 86  +S  The world notices you: birds scatter, flags whip, windows rattle as you pass.
 
+NEW: AFTER 3.18
+[ ] 120 *+S  The best special blocks as pieces in the level designer, once you know which are fun.
+[ ] 121 * S  One special block level: a playground with no clock, only stars to reach.
+[ ] 122  +S  Moving pictures of your tricks, so you can send one to a friend.
+[ ] 123  +S  A fourth trick slot, opened by doing enough different tricks.
+[ ] 124  +M  Combos made of tricks: three different ones in one jump pay extra.
+[ ] 125  +S  Your own colours for a level: pick four, like the menu colours.
+[ ] 126 *+M  Save a replay as a video with the camera points you set, only when you press the button.
+[ ] 127  +M  Two replays side by side, your best against a rival.
+[ ] 128  +S  Turn off single layers of a song while you play it, to hear each one.
+
+[ ] 129  +S  Weather and time of day for levels too, as things to win.
+[ ] 130 * M  Place your own ramps, hoops and special blocks in the sandbox and keep them.
+[ ] 131  +S  Slow motion parts in a replay: mark a stretch and it plays slower there.
+[ ] 132  +S  A world of the day: the same new sandbox for everyone.
+
 NEW: MAKING THINGS
 [ ] 90 * S  Share a level as a link. Today it is a code to paste.
 [ ] 92   M  Build in the level itself, walking or flying around.
@@ -243,15 +278,19 @@ I would not add: enemies, a speed limit, real money.
 ==================================================
 DONE SO FAR
 ==================================================
-Moves      Slides, wall runs, dash boosts, ledges, hoops, bunny hops, one stamina bar
-Levels     56 in five categories, medals, ghosts, replays, a finish scene
-Sandbox    Endless world, secret places, colours and layout you can change
+Moves      Slides, wall runs, dash boosts, ledges, hoops, bunny hops, rails, drifts, one stamina bar
+Tricks     22 to choose from, three at a time
+Levels     65 in six categories, medals, rivals, ghosts, replays, a finish scene, 5 colourings each
+Sandbox    Endless world, secret places, 8 special blocks, 12 ready-made worlds, 66 kinds of place,
+           weather, time of day, your own rules, worlds to save and share as a code
+Replays    11 cameras: free flying, the whole level, first person, trackside, camera points and more
 Rewards    111 goals, coins, a Casino with four games, 297 things to wear, 16 special finishes
 Controller Every screen and every level, prompts that follow what you hold, vibration
 Making     Drag and drop level designer, music editor
 Corner     A little screen you design: 21 shows, 22 frames, colours, 12 effects, size, place
 Music      Eight songs of yours that build with speed, plus any you make
-Settings   Keys, display, comfort, sound, saves, dev mode
+Pictures   Every level draws its own moving picture from its real map, also the ones you make
+Settings   Keys, display, look (how busy, which numbers, which pointer), comfort, sound, saves, dev mode
 
 
 ==================================================

@@ -16,7 +16,7 @@ const Replay = (() => {
     if (p.rag) rags[len] = p.rag.q.map(q => [q.x - p.p.x, q.y - p.p.y, q.z - p.p.z].map(v => Math.max(-127, Math.min(127, Math.round(v * 45))))).flat();
     len++;
   }
-  const KEEP = new Set(['perfect', 'drop', 'dash', 'land', 'airjump', 'walljump', 'jump', 'miss', 'slide', 'mantle', 'hoop', 'boost', 'thread', 'pad', 'launch', 'impact', 'crash', 'grab', 'getup', 'rush', 'combo', 'grind', 'ceil', 'trick', 'trickDone', 'drift', 'drifting']);
+  const KEEP = new Set(['perfect', 'drop', 'dash', 'land', 'airjump', 'walljump', 'jump', 'miss', 'slide', 'mantle', 'hoop', 'boost', 'thread', 'pad', 'launch', 'impact', 'crash', 'grab', 'getup', 'rush', 'combo', 'grind', 'ceil', 'trick', 'trickDone', 'drift', 'drifting', 'toy']);
   const event = (e, d) => { if (KEEP.has(e) && len) ev.push([len - 1, e, typeof d === 'object' && d ? { name: d.name, up: d.up, level: d.level } : typeof d === 'number' ? Math.round(d * 10) / 10 : d ?? 0]); }, runEvent = (e, n) => { if (len) ev.push([len - 1, 'run:' + e, typeof n === 'number' ? Math.round(n * 100) / 100 : 0]); };
 
   // ---------- packing: guess each number from the ones before, write down only how wrong the guess was, and count runs of zeros ----------
@@ -49,6 +49,7 @@ const Replay = (() => {
   }
   function load(id) { const m = list.find(r => r.id === id); if (!m) return null; try { const o = JSON.parse(localStorage.getItem(KEY + id)); return { ...m, rows: unpack(o.d, m.n), ev: o.e, rags: Object.fromEntries(Object.entries(o.r || {}).map(([k, q]) => [k, Array.from(un64(q), v => v - 128)])) }; } catch { return null; } }
   function remove(id) { list = list.filter(r => r.id !== id); try { localStorage.removeItem(KEY + id); } catch {} saveList(); }
+  const cams = (id, l) => { const r = list.find(q => q.id === id); if (r) { r.cams = l; saveList(); } }; // camera points set while watching
   const rename = (id, name) => { const r = list.find(q => q.id === id); if (r) { r.name = name; saveList(); } };
 
   // ---------- putting it back: set the runner to how it was at time t (seconds) ----------
@@ -83,5 +84,5 @@ const Replay = (() => {
   const line = (t, every = 1) => { const l = []; for (let i = 0; i < t.n; i += every) l.push([t.rows[i * N], t.rows[i * N + 1], t.rows[i * N + 2]]); return l; };
   // When in the recording did its clock read s?
   function when(t, s) { const R = t.rows, at = i => R[i * N + 21]; let a = 0, b = t.n - 1; const H = t.hz || HZ; if (s >= at(b)) return b / H; while (b - a > 1) { const m = (a + b) >> 1; if (at(m) <= s) a = m; else b = m; } const d = at(b) - at(a); return (a + (d > 1e-6 && d < 0.4 ? (s - at(a)) / d : 0)) / H; }
-  return { code, fromCode, keepGhost, line, saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
+  return { code, fromCode, keepGhost, line, saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, cams, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
 })();

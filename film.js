@@ -1,0 +1,171 @@
+// The level pictures. Every level, the player's own too, is drawn from its real blocks by a tiny renderer of its own: no graphics card, just pixels.
+// It looks along the level for a good spot, and in the menu the runner goes down the real way through, one shot after another
+const Film = (() => {
+  const SKYDOT = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], hash = (a, b, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const SUN = unit([0.45, 0.8, 0.32]), NEAR = 0.4, FAR = 460;
+
+  // ---------- surfaces ----------
+  // How light a spot on a face is. u, v = metres across it, px = how many metres a pixel covers there: detail too fine to show is left out
+  function grain(pat, u, v, px, side) {
+    const line = (q, s, w) => { const m = q / s - Math.floor(q / s); return m * s < Math.max(w, px * 0.9); };
+    switch (pat) {
+      case 0: return px > 1.6 ? 1 : 0.94 + hash(Math.floor(u / 2), Math.floor(v / 2)) * 0.11;
+      case 1: { if (px > 1) return 1; const r = Math.floor(v / 1.5); return line(v, 1.5, 0.2) || line(u + (r & 1) * 1.6, 3.2, 0.2) ? 0.83 : 0.96 + hash(r, Math.floor((u + (r & 1) * 1.6) / 3.2)) * 0.1; }
+      case 2: { if (px > 1) return 1; const r = Math.floor(v / 1.4); return line(v, 1.4, 0.18) ? 0.8 : 0.94 + hash(r, Math.floor(u / 6 + r * 0.37)) * 0.12; }
+      case 3: return px > 4 ? 1 : (Math.floor(u / 4) + Math.floor(v / 4)) & 1 ? 0.9 : 1.07;
+      case 4: return 0.9 + hash(Math.floor(v / 1.8 + Math.sin(u / 9) * 0.7), 5) * 0.2;
+      case 5: case 11: return px > 3 ? 1 : hash(Math.floor(u / 3 + Math.sin(v / 4)), Math.floor(v / 3 + Math.sin(u / 5))) < 0.36 ? 0.86 : 1.04;
+      case 6: { if (!side || px > 2) return 1; const a = u / 4 - Math.floor(u / 4), b = v / 4.6 - Math.floor(v / 4.6); return a > 0.25 && a < 0.75 && b > 0.25 && b < 0.8 ? (hash(Math.floor(u / 4), Math.floor(v / 4.6)) < 0.42 ? -1 : 0.66) : 1; }
+      case 7: return px > 2 ? 1 : line(u, 6, 0.25) || line(v, 6, 0.25) ? 0.84 : 1.03;
+      case 8: return px > 2.5 ? 1 : (Math.floor((u + Math.abs((v / 3 - Math.floor(v / 3)) - 0.5) * 3) / 3)) & 1 ? 0.88 : 1.1;
+      case 10: { if (px > 1.3) return 1; const a = u / 3 - Math.floor(u / 3) - 0.5, b = v / 3 - Math.floor(v / 3) - 0.5; return a * a + b * b < 0.05 ? 1.22 : 0.98; }
+      case 13: return px > 1.5 ? 1 : line(u, 3, 0.16) || line(v, 3, 0.16) ? 0.86 : 1.02;
+      case 14: return px > 1.2 ? 1 : line(u, 2, 0.7) ? 0.86 : 1.05;
+    } return 1;
+  }
+
+  // ---------- one picture ----------
+  const bufs = {}; function sheet(W, H) { const k = W + 'x' + H; return bufs[k] || (bufs[k] = { W, H, Z: new Float32Array(W * H), C: new Float32Array(W * H * 3), N: new Uint8Array(W * H), R: new Uint8Array(W * H), bg: null }); }
+  const look = (p, at, k) => { const f = unit(sub(at, p)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f); return { p, f, r, u, k }; };
+  function draw(M, cam, W, H, time, actor) {
+    const B = sheet(W, H), { Z, C, N, R } = B, { p, f, r, u } = cam, K = cam.k * W; Z.fill(0); N.fill(0); R.fill(0); const [hr, hg, hb] = M.sky[1];
+    const cx = W / 2, cy = H / 2, tx = cx / K, ty = cy / K, toCam = q => [dot(q, r), dot(q, u), dot(q, f)];
+    const list = []; for (const b of M.boxes) { let x = b.x - p[0], y = b.y - p[1], z = b.z - p[2]; if (b.o) { const c = time / b.T + b.ph, s = b.saw ? (c - Math.floor(c)) * 2 - 1 : Math.sin(c * 6.28318); x = b.o[0] + b.go[0] * s - p[0]; y = b.o[1] + b.go[1] * s - p[1]; z = b.o[2] + b.go[2] * s - p[2]; } const d = x * f[0] + y * f[1] + z * f[2], q = b.r; if (d + q < NEAR || d < cam.skip || d - q > FAR || (d > q * 2 && q * K / d < 0.55)) continue; if (Math.abs(x * r[0] + y * r[1] + z * r[2]) > (d + q) * tx + q * 1.3 || Math.abs(x * u[0] + y * u[1] + z * u[2]) > (d + q) * ty + q * 1.3) continue; list.push([d - q, b, x, y, z]); }
+    list.sort((a, b) => a[0] - b[0]);
+    for (const [, b, x, y, z] of list) for (let a = 0; a < 3; a++) {
+      const A = b.A[a], off = -(x * A[0] + y * A[1] + z * A[2]), h = b.h; if (Math.abs(off) <= h[a]) continue; const s = off > 0 ? 1 : -1, ia = a === 0 ? 2 : 0, ib = a === 1 ? 2 : 1, U = b.A[ia], V = b.A[ib], hu = h[ia], hv = h[ib], n = [A[0] * s, A[1] * s, A[2] * s];
+      const c = toCam([x + n[0] * h[a], y + n[1] * h[a], z + n[2] * h[a]]), cu = toCam(U), cv = toCam(V), cn = toCam(n), pn = dot(cn, c); if (pn > -1e-4) continue;
+      let P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [c[0] + cu[0] * hu * i + cv[0] * hv * j, c[1] + cu[1] * hu * i + cv[1] * hv * j, c[2] + cu[2] * hu * i + cv[2] * hv * j]);
+      if (P.some(q => q[2] < NEAR)) { const o = []; for (let i = 0; i < P.length; i++) { const e = P[i], g = P[(i + 1) % P.length]; if (e[2] >= NEAR) o.push(e); if ((e[2] >= NEAR) !== (g[2] >= NEAR)) { const t = (NEAR - e[2]) / (g[2] - e[2]); o.push(add(e, sub(g, e), t)); } } P = o; if (P.length < 3) continue; }
+      const S = P.map(q => [cx + q[0] / q[2] * K, cy - q[1] / q[2] * K]); let y0 = 1e9, y1 = -1e9; for (const q of S) { if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; } y0 = Math.max(0, Math.ceil(y0 - 0.5)); y1 = Math.min(H - 1, Math.floor(y1 - 0.5));
+      const glow = b.pat === 9, lit = glow ? 1.08 : 0.6 + 0.4 * Math.max(0, dot(n, SUN)) + 0.08 * n[1], side = n[1] < 0.5, wu = dot([x + p[0], y + p[1], z + p[2]], U), wv = dot([x + p[0], y + p[1], z + p[2]], V), oc = dot(c, cu), od = dot(c, cv), col = b.rgb, nid = 1 + a * 2 + (s > 0 ? 1 : 0);
+      for (let Y = y0; Y <= y1; Y++) {
+        let xl = 1e9, xr = -1e9; const yy = Y + 0.5; for (let i = 0; i < S.length; i++) { const e = S[i], g = S[(i + 1) % S.length]; if ((e[1] <= yy) === (g[1] <= yy)) continue; const q = e[0] + (g[0] - e[0]) * (yy - e[1]) / (g[1] - e[1]); if (q < xl) xl = q; if (q > xr) xr = q; }
+        const X0 = Math.max(0, Math.ceil(xl - 0.5)), X1 = Math.min(W - 1, Math.floor(xr - 0.5)), dy = (cy - yy) / K; let at = Y * W + X0;
+        for (let X = X0; X <= X1; X++, at++) {
+          const dx = (X + 0.5 - cx) / K, iz = (cn[0] * dx + cn[1] * dy + cn[2]) / pn; if (iz <= Z[at]) continue; Z[at] = iz; N[at] = nid; const zz = 1 / iz, px = zz / K, a1 = zz * (cu[0] * dx + cu[1] * dy + cu[2]) - oc, b1 = zz * (cv[0] * dx + cv[1] * dy + cv[2]) - od;
+          let k = lit * (side ? grain(b.pat, a1 + wu, b1 + wv, px, true) : grain(b.pat, a1 + wu, b1 + wv, px, false)), cr = col[0], cg = col[1], cb = col[2]; if (k < 0) { [cr, cg, cb] = M.glow; k = 1.05; } else if (!glow) { const e = Math.min(hu - Math.abs(a1), hv - Math.abs(b1)), w = Math.max(0.22, px); if (!side) { if (e < w && hu > 1 && hv > 1) k *= 1.13; } else if (hv - b1 < w && hv > 0.6) k *= 1.16; else if (hv + b1 < 3) k *= 0.9; }
+          if (b.hi) { const q = b.hi, sw = 0.5 - 0.5 * Math.cos((y + p[1] + (side ? b1 : 0)) / 230 * 6.283); cr += (q[0] - cr) * sw; cg += (q[1] - cg) * sw; cb += (q[2] - cb) * sw; }
+          const m = Math.min(0.86, Math.pow(zz / 330, 1.5)) * (glow ? 0.5 : 1), j = at * 3; C[j] = cr * k * (1 - m) + hr * m; C[j + 1] = cg * k * (1 - m) + hg * m; C[j + 2] = cb * k * (1 - m) + hb * m;
+        }
+      }
+    }
+    // Lines and dots with depth: rails, wind, lights and the runner. w = thickness in metres
+    const stroke = (a, b, w, col, who = 0, min = 1) => { let q = toCam(sub(a, p)), e = toCam(sub(b, p)); if (q[2] < NEAR && e[2] < NEAR) return; if (q[2] < NEAR) q = add(e, sub(q, e), (e[2] - NEAR) / (e[2] - q[2])); if (e[2] < NEAR) e = add(q, sub(e, q), (q[2] - NEAR) / (q[2] - e[2])); const A = [cx + q[0] / q[2] * K, cy - q[1] / q[2] * K, 1 / q[2]], D = [cx + e[0] / e[2] * K, cy - e[1] / e[2] * K, 1 / e[2]], n = Math.min(400, Math.ceil(Math.max(Math.abs(A[0] - D[0]), Math.abs(A[1] - D[1])))) || 1; for (let i = 0; i <= n; i++) { const t = i / n, iz = A[2] + (D[2] - A[2]) * t, g = Math.max(min, Math.round(w * K * iz)), X = Math.round(A[0] + (D[0] - A[0]) * t - g / 2), Y = Math.round(A[1] + (D[1] - A[1]) * t - g / 2); if (g > (who ? 60 : 7)) continue; for (let yy = Math.max(0, Y); yy < Math.min(H, Y + g); yy++) for (let xx = Math.max(0, X); xx < Math.min(W, X + g); xx++) { const o = yy * W + xx; if (iz * (who ? 1.06 : 1.01) < Z[o]) continue; Z[o] = iz; N[o] = 9 + who; R[o] = who; C[o * 3] = col[0]; C[o * 3 + 1] = col[1]; C[o * 3 + 2] = col[2]; } } };
+    const nearTo = (q, d) => { const v = sub(q, p), z = dot(v, f); return z > -10 && z < d && Math.abs(dot(v, r)) < z * tx + 30; };
+    for (const l of M.rails) for (let i = 0; i < l.length - 1; i++) if (nearTo(l[i], 260)) stroke(l[i], l[i + 1], 0.42, i & 1 ? [236, 242, 250] : [200, 212, 232]);
+    for (const [q, n] of M.lights) if (nearTo(q, 130)) { const on = (n + Math.floor(time * 9)) % 6 < 2; stroke(q, q, on ? 0.6 : 0.4, on ? [255, 255, 255] : [255, 226, 110]); }
+    for (const v of M.wind) { const m = [0, 1, 2].map(k => (v.lo[k] + v.hi[k]) / 2); if (!nearTo(m, 280)) continue; const V = v.v, S = Math.hypot(...V) || 1, d = V.map(q => q / S), n = Math.min(60, 10 + Math.round(Math.hypot(...sub(v.hi, v.lo)) / 3)); for (let i = 0; i < n; i++) { const q = [0, 1, 2].map(k => { const L = v.hi[k] - v.lo[k]; let t = hash(i, k, 3) * L + V[k] * time * 0.7; t = ((t % L) + L) % L; return v.lo[k] + t; }); stroke(q, add(q, d, 4), 0.16, [255, 255, 255]); } }
+    if (actor) actor(stroke);
+    // Sky, then a dark edge where something near stands before something far, then few enough shades that it looks painted by hand
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), I = g.createImageData(W, H), D = I.data, [s0, s1, s2] = M.sky, sun = toCam(SUN), sx = sun[2] > 0 ? cx + sun[0] / sun[2] * K : -99, sy = sun[2] > 0 ? cy - sun[1] / sun[2] * K : -99, SR = W * 0.05;
+    for (let Y = 0, at = 0; Y < H; Y++) for (let X = 0; X < W; X++, at++) {
+      const di = (SKYDOT[(Y & 3) * 4 + (X & 3)] / 16 - 0.47); let cr, cg, cb;
+      if (!Z[at]) {
+        const dx = (X + 0.5 - cx) / K, dy = (cy - Y - 0.5) / K, l = Math.hypot(dx, dy, 1), e = (u[1] * dy + f[1] + r[1] * dx) / l, az = Math.atan2(r[0] * dx + u[0] * dy + f[0], r[2] * dx + u[2] * dy + f[2]); let t = clamp((e < 0 ? -e * 1.6 : e * 1.5), 0, 1); t = clamp(Math.round(t * 9 + di) / 9, 0, 1); const q = e < 0 ? s2 : s0; cr = s1[0] + (q[0] - s1[0]) * t; cg = s1[1] + (q[1] - s1[1]) * t; cb = s1[2] + (q[2] - s1[2]) * t;
+        const sd = Math.hypot(X - sx, Y - sy); if (sd < SR) { cr = cg = 255; cb = M.dark ? 255 : 225; } else if (sd < SR * 1.7) { cr += (255 - cr) * 0.3; cg += (255 - cg) * 0.3; cb += (255 - cb) * 0.2; }
+        else if (M.dark && hash(Math.floor(az * 70), Math.floor(e * 70), 9) < 0.014) { cr = cg = cb = 235; }
+        if (e > 0.02 && e < 0.6) { const a = az * 9 + 40, b = e * 26, i = Math.floor(b), v = hash(Math.floor(a / 1.6 + i * 0.13), Math.floor(b / 3), M.seed) * (1 - Math.abs((b / 3 - Math.floor(b / 3)) - 0.35) * 1.1); if (v > (M.dark ? 0.8 : 0.66)) { const w = M.dark ? 0.22 : v > 0.8 ? 0.62 : 0.36; cr += (255 - cr) * w; cg += (255 - cg) * w; cb += (255 - cb) * w; } }
+      } else {
+        const j = at * 3; cr = C[j]; cg = C[j + 1]; cb = C[j + 2]; const z = Z[at], e = X > 0 && Z[at - 1] < z * 0.86 || X < W - 1 && Z[at + 1] < z * 0.86 || Y > 0 && Z[at - W] < z * 0.86; if (e && z > 0.007 && !R[at]) { cr *= 0.72; cg *= 0.72; cb *= 0.76; }
+        if (!R[at] && (X > 0 && R[at - 1] || X < W - 1 && R[at + 1] || Y > 0 && R[at - W] || Y < H - 1 && R[at + W])) { [cr, cg, cb] = M.rim; }
+      }
+      const o = at * 4, st = 11; D[o] = Math.round(cr / st + di * 0.7) * st; D[o + 1] = Math.round(cg / st + di * 0.7) * st; D[o + 2] = Math.round(cb / st + di * 0.7) * st; D[o + 3] = 255;
+    }
+    for (let at = 0; at < W * H; at++) if (!Z[at] && R[at] === 0) { const X = at % W; if (X > 0 && R[at - 1] || X < W - 1 && R[at + 1] || at >= W && R[at - W] || at + W < W * H && R[at + W]) { D[at * 4] = M.rim[0]; D[at * 4 + 1] = M.rim[1]; D[at * 4 + 2] = M.rim[2]; } }
+    g.putImageData(I, 0, 0); return cv;
+  }
+
+  // ---------- a level made ready for its picture ----------
+  const rgb = c => [c >> 16 & 255, c >> 8 & 255, c & 255], kept = new Map();
+  const tally = s => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h >>> 0; };
+  const keyOf = (def, pal) => (def ? def.id + (def.mine ? tally(JSON.stringify([def.list, def.look, def.seed, def.dress, def.over])) : '') : 'world' + World.stamp()) + '|' + (pal || (def && def.pal) || '');
+  function model(def, pal) {
+    const key = keyOf(def, pal); let M = kept.get(key); if (M) { kept.delete(key); kept.set(key, M); return M; }
+    const s = World.sketch(def, pal); if (!s) return null; const lum = c => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1, sky = s.sky.map(rgb), dark = lum(sky[0]) + lum(sky[1]) < 210;
+    M = { boxes: s.boxes, wind: s.vols.filter(v => v.type === 'wind' || v.type === 'stream'), rails: (s.rails || []).map(q => q.P), sky, dark, glow: rgb(s.mat.glow[0]), rim: dark ? [28, 30, 58] : [255, 255, 255], skin: dark ? [246, 241, 228] : [28, 34, 64], seed: key.length + (def ? def.seed | 0 : 3), lights: (s.lights || []).map(l => [[l.x, l.y, l.z], l.route]), free: !s.route, path: null };
+    for (const b of M.boxes) { b.rgb = rgb(b.col); b.hi = b.col2 === undefined ? null : rgb(b.col2); }
+    if (s.route && s.route.length > 1) { const P = [], R = s.route; for (let i = 1; i < R.length; i++) { const l = Math.hypot(...sub(R[i], R[i - 1])), n = Math.max(1, Math.round(l)); for (let k = 0; k < n; k++) P.push(add(R[i - 1], sub(R[i], R[i - 1]), k / n)); } P.push(R[R.length - 1]); M.path = P; }
+    kept.set(key, M); if (kept.size > 3) kept.delete(kept.keys().next().value); return M;
+  }
+
+  // ---------- the runner ----------
+  const LEN = 78, PACE = 25; // a shot covers this many metres, at this many a second
+  // One stretch of the way through: where the feet are at every metre, and what the runner is doing there
+  function stretch(M, s0) {
+    const P = M.path, L = []; for (let i = -14; i < LEN + 24; i++) L.push(P[clamp(s0 + i, 0, P.length - 1)]); const mid = L[L.length >> 1], near = M.boxes.filter(b => !b.dec && !b.o && Math.hypot(b.x - mid[0], b.z - mid[2]) < 80 + b.r);
+    const G = L.map(q => { let best = null, slick = false; for (const b of near) { const x = q[0] - b.x, z = q[2] - b.z; if (Math.abs(x) > b.r || Math.abs(z) > b.r) continue; const N = b.A[1]; if (N[1] < 0.2) continue; const y = (b.h[1] - x * N[0] - z * N[2]) / N[1], h = b.y + y, v = [x, y, z]; if (Math.abs(dot(v, b.A[0])) > b.h[0] + 0.1 || Math.abs(dot(v, b.A[2])) > b.h[2] + 0.1 || h > q[1] + 2.4 || h < q[1] - 2.8) continue; if (best === null || h > best) { best = h; slick = b.slick; } } return best === null ? null : [best, slick]; });
+    const rail = q => M.rails.some(l => l.some(e => Math.abs(e[0] - q[0]) < 1.6 && Math.abs(e[1] - q[1]) < 1.8 && Math.abs(e[2] - q[2]) < 1.6)), O = L.map((q, i) => ({ p: [q[0], G[i] ? G[i][0] : q[1], q[2]], how: G[i] ? G[i][1] ? 'slide' : 'run' : M.rails.length && rail(q) ? 'grind' : 'air', k: 0 }));
+    for (let i = 0; i < O.length; i++) if (O[i].how === 'air') { let j = i; while (j < O.length && O[j].how === 'air') j++; const n = j - i + 1, up = Math.min(6, n * 0.13), a = O[i - 1], b = O[j], fall = L[Math.min(L.length - 1, j)][1] - L[Math.max(0, i - 1)][1], how = fall < -n * 0.75 ? 'dive' : fall > n * 0.7 ? 'climb' : 'air'; for (let k = i; k < j; k++) { const t = (k - i + 1) / n; O[k].k = t; O[k].how = how; O[k].n = n; if (how === 'air') O[k].p[1] = (a && b ? a.p[1] + (b.p[1] - a.p[1]) * t : O[k].p[1]) + Math.sin(t * Math.PI) * up; } i = j; }
+    return O;
+  }
+  const at = (O, s) => { const q = clamp(s + 14, 0, O.length - 1.001), i = Math.floor(q), t = q - i, a = O[i], b = O[i + 1]; return { p: add(a.p, sub(b.p, a.p), t), how: a.how, k: a.k, n: a.n || 0 }; };
+  const heading = (O, s) => { const v = sub(at(O, s + 16).p, at(O, s - 6).p); v[1] = 0; return Math.hypot(...v) < 1.5 ? null : unit(v); };
+  // Arms, legs, head and scarf, as lines in space. F = the way they face
+  function runner(M, O, s, F) {
+    const c = at(O, s), S = [-F[2], 0, F[0]], Z = 1.6, ph = s * 0.62, w = Math.sin(ph), v = Math.cos(ph); let J, hip = 1.0, turn = 0;
+    // Each joint: [forward, up, sideways] from the hip
+    if (c.how === 'run') J = { neck: [0.22, 0.62, 0], Lk: [0.36 * w + 0.12, -0.42, -0.13], Lf: [0.55 * w - 0.22 + 0.1 * v, -0.92 + Math.max(0, v) * 0.36, -0.13], Rk: [-0.36 * w + 0.12, -0.42, 0.13], Rf: [-0.55 * w - 0.22 - 0.1 * v, -0.92 + Math.max(0, -v) * 0.36, 0.13], Le: [-0.3 * w, 0.3, -0.27], Lh: [-0.4 * w + 0.22, 0.22 - 0.18 * w, -0.24], Re: [0.3 * w, 0.3, 0.27], Rh: [0.4 * w + 0.22, 0.22 + 0.18 * w, 0.24] };
+    else if (c.how === 'slide') { hip = 0.36; J = { neck: [-0.42, 0.42, 0], Lk: [0.42, 0.12, -0.13], Lf: [0.9, -0.16, -0.13], Rk: [0.35, 0.42, 0.13], Rf: [0.6, -0.02, 0.13], Le: [-0.7, 0.1, -0.3], Lh: [-0.85, -0.26, -0.34], Re: [-0.15, 0.4, 0.34], Rh: [0.15, 0.55, 0.42] }; }
+    else if (c.how === 'grind') { hip = 0.8; const q = Math.sin(s * 0.3) * 0.12; J = { neck: [0.1 + q, 0.6, 0], Lk: [0.32, -0.3, -0.1], Lf: [0.42, -0.74, 0], Rk: [-0.1, -0.34, 0.16], Rf: [-0.36, -0.74, 0], Le: [0.1, 0.55, -0.42], Lh: [0.05, 0.66 + q, -0.8], Re: [0.05, 0.5, 0.42], Rh: [0, 0.62 - q, 0.8] }; }
+    else if (c.how === 'climb') { J = { neck: [0.18, 0.64, 0], Lk: [0.4, -0.12 + w * 0.2, -0.16], Lf: [0.36, -0.56 + w * 0.26, -0.16], Rk: [0.36, -0.2 - w * 0.2, 0.16], Rf: [0.3, -0.64 - w * 0.26, 0.16], Le: [0.3, 0.72, -0.26], Lh: [0.42, 1.05 - w * 0.2, -0.22], Re: [0.3, 0.62, 0.26], Rh: [0.42, 0.95 + w * 0.2, 0.22] }; }
+    else if (c.how === 'dive') J = { neck: [0.34, -0.5, 0], Lk: [-0.2, 0.42, -0.2], Lf: [-0.4, 0.84 + w * 0.06, -0.26], Rk: [-0.1, 0.4, 0.2], Rf: [-0.46, 0.72 - w * 0.06, 0.26], Le: [0.1, -0.3, -0.5], Lh: [-0.1, 0, -0.7], Re: [0.1, -0.3, 0.5], Rh: [-0.1, 0, 0.7] };
+    else { const flip = c.n > 11 && c.k > 0.18 && c.k < 0.82; hip = 1.1; if (flip) { turn = -(c.k - 0.18) / 0.64 * Math.PI * 2 * (c.n > 40 ? 2 : 1); J = { neck: [0.24, 0.5, 0], Lk: [0.44, 0.1, -0.12], Lf: [0.12, -0.24, -0.12], Rk: [0.42, 0.04, 0.12], Rf: [0.08, -0.28, 0.12], Le: [0.45, 0.3, -0.26], Lh: [0.4, 0, -0.2], Re: [0.45, 0.3, 0.26], Rh: [0.4, 0, 0.2] }; } else J = { neck: [0.12, 0.64, 0], Lk: [0.42, -0.2, -0.13], Lf: [0.5, -0.62, -0.13], Rk: [-0.12, -0.42, 0.13], Rf: [-0.5, -0.66, 0.13], Le: [0.1, 0.7, -0.4], Lh: [0.12, 0.98, -0.6], Re: [-0.1, 0.62, 0.4], Rh: [-0.2, 0.86, 0.66] }; }
+    const H = [c.p[0], c.p[1] + hip * Z, c.p[2]], ct = Math.cos(turn), st = Math.sin(turn), W3 = ([a, b, d]) => add(add([H[0], H[1] + (a * st + b * ct) * Z, H[2]], F, (a * ct - b * st) * Z), S, d * Z), skin = M.skin, red = [255, 92, 72], q = {}; for (const k in J) q[k] = W3(J[k]);
+    const hd = W3([J.neck[0] * 1.35, J.neck[1] + (c.how === 'dive' ? -0.3 : 0.3), 0]);
+    return { p: c.p, body(stroke) { const L = (a, b, w, col = skin) => stroke(a, b, w, col, 1); L(H, q.neck, 0.42); for (const e of ['L', 'R']) { L(H, q[e + 'k'], 0.3); L(q[e + 'k'], q[e + 'f'], 0.26); L(q[e + 'f'], add(q[e + 'f'], F, 0.3), 0.3, red); L(q.neck, q[e + 'e'], 0.24); L(q[e + 'e'], q[e + 'h'], 0.22); } L(hd, hd, 0.85); let a = q.neck; for (let i = 0; i < 4; i++) { const b = at(O, s - 1.1 * (i + 1)).p, e = [a[0] * 0.35 + (b[0]) * 0.65, q.neck[1] - (c.p[1] - b[1]) * 0.8 + Math.sin(s * 0.9 - i * 1.3) * 0.22, a[2] * 0.35 + b[2] * 0.65]; L(a, e, 0.34 - i * 0.05, red); a = e; } if (c.how === 'slide' || c.how === 'grind') for (let i = 0; i < 6; i++) { const b = at(O, s - 0.6 - hash(i, Math.floor(s * 3)) * 4).p; stroke(add(b, [0, 0.3 + hash(i, Math.floor(s * 3), 2) * 1.2, 0]), add(b, [0, 0.4, 0]), 0.16, i & 1 ? [255, 255, 255] : [255, 210, 63]); } } };
+  }
+
+  // ---------- where the camera stands ----------
+  const KINDS = [[-13, 7, 6, 10], [-3, 18, 5, 5], [15, 8, 4, -4], [-20, 15, 20, 12], [-10, 4, 2.6, 14], [2, 26, 13, 4]]; // [behind, beside, above, looking ahead]
+  function camera(shot, s, was) {
+    const c = at(shot.O, s), F = shot.F = heading(shot.O, s) || shot.F || [0, 0, -1], S = [-F[2], 0, F[0]], [a, b, h, l] = KINDS[shot.kind], sm = [0, 0, 0]; for (let q = -6; q <= 6; q += 2) { const e = at(shot.O, s + q).p; for (let k = 0; k < 3; k++) sm[k] += e[k] / 7; } const q = [(sm[0] + c.p[0]) / 2, (sm[1] + c.p[1]) / 2, (sm[2] + c.p[2]) / 2];
+    let p = add(add([q[0], q[1] + h + 1.5, q[2]], F, a), S, b * shot.side), at2 = add([q[0], q[1] + 1.8, q[2]], F, l); if (was) { const e = 0.3; p = add(was.p, sub(p, was.p), e); at2 = add(was.at, sub(at2, was.at), e); } const o = look(p, at2, 0.72); o.at = at2; return o;
+  }
+  // Is anything in the way between two points, or is the first inside something?
+  const blocked = (M, a, b) => { const d = sub(b, a), l = Math.hypot(...d); return M.boxes.some(q => { if (q.dec && q.r < 3) return false; const v = [q.x - a[0], q.y - a[1], q.z - a[2]], t = clamp(dot(v, d) / (l * l), 0, 1); if (Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t) > q.r) return false; let t0 = 0, t1 = 0.93; for (let k = 0; k < 3; k++) { const o = -dot(v, q.A[k]), e = dot(d, q.A[k]), h = q.h[k] + 0.15; if (Math.abs(e) < 1e-6) { if (Math.abs(o) > h) return false; continue; } let x = (-h - o) / e, y = (h - o) / e; if (x > y) [x, y] = [y, x]; t0 = Math.max(t0, x); t1 = Math.min(t1, y); if (t0 > t1) return false; } return true; }); };
+  // How much there is to see: many colours, some sky, things near and far, and the runner in plain view
+  function worth(M, shot, s) {
+    const cam = camera(shot, s), me = add(at(shot.O, s).p, [0, 2.2, 0]); let v = blocked(M, cam.p, me) ? -9 : 0; if (blocked(M, cam.p, add(at(shot.O, s + 14).p, [0, 2.2, 0]))) v -= 2; const W = 40, H = 22; draw(M, cam, W, H, 0, null); const { Z, C } = sheet(W, H), seen = new Map(); let sky = 0, far = 0, close = 0; for (let i = 0; i < W * H; i++) { if (!Z[i]) { sky++; continue; } if (Z[i] > 0.16) close++; if (Z[i] < 0.012) far++; const j = i * 3, m = Math.max(C[j], C[j + 1], C[j + 2]) || 1, k = [0, 1, 2].map(q => Math.round(C[j + q] / m * 4)).join(); seen.set(k, (seen.get(k) || 0) + 1); }
+    let kinds = 0; for (const n of seen.values()) if (n > 6) kinds++; const A = W * H; sky /= A; return v + kinds * 0.75 - Math.abs(sky - 0.34) * 7 - Math.max(0, close / A - 0.18) * 14 + Math.min(0.2, far / A) * 3;
+  }
+  const shotAt = (M, s, kind, side) => ({ s, kind, side, O: stretch(M, s) });
+  function best(M, s, seed) { const O = stretch(M, s); let b = null; for (let n = 0; n < KINDS.length; n++) { const q = { s, kind: n, side: (n + seed) & 1 ? 1 : -1, O }; let v = worth(M, q, 18) + (hash(seed, n, 4) - 0.5) * 1.5; if (v < 0) { q.side *= -1; v = worth(M, q, 18) - 0.2; } if (!b || v > b.v) b = Object.assign(q, { v }); } return b; }
+  // The spot for the still picture: found by trying a dozen, or written down for the levels that come with the game
+  const PICK = { first: [1212, 4, 1], dunes: [1738, 0, 1], rooftops: [894, 0, -1], domino: [245, 2, -1], overdrive: [2053, 0, 1], piano: [1868, 2, 1], baggage: [50, 4, -1], harbour: [1984, 2, -1], checkmate: [1667, 2, -1], train: [1332, 4, 1], morning: [230, 0, 1], bridge: [1876, 0, 1], rushhour: [2103, 0, 1], upsidedown: [883, 2, 1], stones: [926, 4, -1], snake: [1492, 4, -1], redline: [379, 3, -1], coaster: [1977, 0, 1], leaves: [1658, 2, -1], drain: [1224, 3, 1], haul: [3059, 0, 1], pinball: [993, 4, -1], falls: [228, 3, -1], hourglass: [1342, 0, 1], well: [1061, 3, -1], meteor: [934, 3, -1], sugar: [1907, 1, -1], whiteout: [1293, 4, -1], drop: [521, 3, -1], luge: [240, 3, -1], bean: [249, 0, 1], clock: [141, 3, -1], steps: [1224, 2, -1], swingshift: [504, 2, 1], abbey: [960, 2, -1], aqueduct: [801, 4, 1], crane: [1029, 2, -1], shelves: [2197, 0, 1], pipeline: [235, 0, 1], canyon: [584, 4, 1], meltdown: [4125, 2, 1], bamboo: [182, 0, -1], kites: [225, 2, 1], flight: [1510, 1, 1], drums: [1889, 2, -1], toadstools: [416, 2, 1], stunt: [744, 4, -1], orbit: [1032, 0, 1], corkscrew: [1175, 4, -1], firefly: [1985, 4, 1], bounce: [1217, 4, -1], popcorn: [380, 2, -1], moonwalk: [1227, 4, -1], halo: [1112, 2, 1], jelly: [972, 0, -1], railhead: [365, 2, -1], drillbit: [543, 2, -1], skyline: [73, 0, -1], switchyard: [1339, 4, -1], livewire: [1198, 2, 1], dragon: [975, 4, -1], playhouse: [1426, 4, -1], crossroads: [851, 2, 1], works: [2450, 0, -1] };
+  function first(M, def) { const k = def && !def.mine && PICK[def.id.split('~')[0]]; if (k && !def.mirror) return shotAt(M, k[0], k[1], k[2]); const T = Math.max(1, M.path.length - LEN * 0.6), n = Math.min(12, Math.ceil(T / 40)); let b = null; for (let i = 0; i < n; i++) { const q = best(M, Math.round(T * (i + 0.3) / n), i); if (!b || q.v > b.v) b = q; } return b; }
+  const round = (M, a) => { let q = M.mid; if (!q) { const l = M.boxes.filter(b => !b.dec); q = M.mid = l.length ? [0, 1, 2].map(k => l.reduce((s, b) => s + [b.x, b.y, b.z][k], 0) / l.length) : [0, 0, 0]; } const R = 175, o = look([q[0] + Math.cos(a) * R, q[1] + R * 0.45, q[2] + Math.sin(a) * R], q, 0.8); o.skip = 85; return o; };
+  const STILL = 18;
+  function still(def, pal, W, H) { const M = model(def, pal); if (!M) return null; if (!M.path) return draw(M, round(M, 0.9), W, H, 0, null); const q = M.first || (M.first = first(M, def)), cam = camera(q, STILL); return draw(M, cam, W, H, 0, runner(M, q.O, STILL, q.F).body); }
+
+  // ---------- pictures for the menu ----------
+  // Pictures are drawn one at a time while nothing else happens. Until then the place holds a tiny stand-in that ends in #its name, which is how it is found again
+  const done = new Map(), queue = []; let busy = 0; const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAACYuTAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
+  function pic(def, pal, W = 100, H = 56) { const key = keyOf(def, pal) + '|' + W, u = done.get(key); if (u) return u; const name = 'p' + key.replace(/[^\w]/g, '_'); if (!queue.some(q => q.key === key)) queue.push({ key, name, def, pal, W, H }); if (!busy) busy = setTimeout(work, 30); return BLANK + '#' + name; }
+  const shown = q => [...document.querySelectorAll(`[style*="#${q.name}"],img[src$="#${q.name}"]`)];
+  function work() {
+    busy = 0; if (!queue.length) return; let n = queue.findIndex(q => shown(q).some(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; })); if (n < 0) n = 0; const q = queue.splice(n, 1)[0], els = shown(q); let u = ''; if (els.length) { try { const c = still(q.def, q.pal, q.W, q.H); u = c ? c.toDataURL() : ''; } catch (e) { console.warn('picture', q.key, e); } if (u) { done.set(q.key, u); if (done.size > 260) done.delete(done.keys().next().value); for (const e of els) { if (e.tagName === 'IMG') e.src = u; else e.style.backgroundImage = `url(${u})`; } } }
+    if (queue.length) busy = setTimeout(work, els.length ? 12 : 0);
+  }
+  // The moving one. It draws itself into el for as long as el is on the page and its picture is switched on
+  let on = null; const W = 176, H = 99;
+  function play(el, def, pal) {
+    const key = keyOf(def, pal); if (on && on.el === el && on.key === key) return; stop(); if (!el) return; const cv = el.querySelector('canvas') || el.appendChild(document.createElement('canvas')); cv.width = W; cv.height = H; const me = on = { el, key, cv, def, pal, g: cv.getContext('2d'), s: 0, n: 0, t: 0, cam: null, shot: null, hid: 0, M: null }; me.timer = setTimeout(() => step(me), 40);
+  }
+  function stop() { if (on) clearTimeout(on.timer); on = null; }
+  const live = () => document.body.classList.contains('ui-film') && !document.body.classList.contains('still') && !document.hidden;
+  function step(me) {
+    if (on !== me) return; if (!me.el.isConnected) return stop(); const t0 = performance.now(), seen = me.el.getClientRects().length; if (seen && (live() || !me.M)) try {
+      const M = me.M || (me.M = model(me.def, me.pal)); if (!M) return stop(); let c;
+      if (!M.path) { me.t += 0.08; c = draw(M, round(M, 0.9 + me.t * 0.12), W, H, me.t, null); }
+      else {
+        if (!me.shot) { me.shot = M.first || (M.first = first(M, me.def)); me.s = STILL; me.at = me.shot.s; me.cam = null; }
+        else { me.s += PACE * 0.08; me.t += 0.08; if (me.s > LEN || me.hid > 5 || me.at + me.s > M.path.length + 4) { me.n++; const T = Math.max(1, M.path.length - LEN * 0.7); me.at = Math.round((me.at + T * 0.2 + 30) % T); me.shot = best(M, me.at, me.n); me.s = 2; me.cam = null; me.hid = 0; } }
+        const cam = me.cam = camera(me.shot, me.s, me.cam), r = runner(M, me.shot.O, me.s, me.shot.F); if (blocked(M, cam.p, add(r.p, [0, 2.2, 0]))) me.hid++; else me.hid = 0; c = draw(M, cam, W, H, me.t, r.body);
+      } me.g.drawImage(c, 0, 0); me.cv.classList.add('ok');
+    } catch (e) { console.warn('film', e); return stop(); }
+    const took = performance.now() - t0; me.timer = setTimeout(() => step(me), Math.max(seen && live() ? 28 : 400, 80 - took)); // never more than about two thirds of the time
+  }
+  return { pic, play, stop, still, model, first, best, PICK, get on() { return on; } };
+})();

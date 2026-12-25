@@ -12,7 +12,7 @@ const World = (() => {
   let SEED = 7;
   // How the sandbox is put together. main = the palette at home, variety = how many palettes share the world, area = how far one reaches (cells),
   // the rest are shares of the usual amount
-  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, deco: 1, safe: false };
+  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, toys: 1, deco: 1, safe: false, size: 1, towers: 1, marks: 1, floats: 1, holes: 1, hard: 0, kind: '', offToys: '' }, USUAL = { ...OPT };
   // Signals in colours that stay apart whichever kind of colour vision you have: dark blue, orange-red, pale yellow, sky blue
   const SAFE = { slide: 0x0050b0, wall: 0xd55e00, up: 0xf8ec60, boost: 0x8ad4ff }, HOOPS = [PAL.hoops.slice(), [0x8ad4ff, 0xf8ec60, 0xd55e00]];
   function setup(o) { const was = JSON.stringify(OPT); Object.assign(OPT, o); PAL.hoops = HOOPS[OPT.safe ? 1 : 0]; if (JSON.stringify(OPT) === was) return false; memoPerm.seed = null; reseed(SEED); return true; }
@@ -40,6 +40,13 @@ const World = (() => {
   // Surface patterns, drawn in the shader
   const PAT = { voxel: 0, brick: 1, plank: 2, checker: 3, strata: 4, blotch: 5, window: 6, panel: 7, stripe: 8, glow: 9, dots: 10, camo: 11, fade: 12, tile: 13, rib: 14, plain: 15 };
   const shade = (c, k) => ((((c >> 16) & 255) * k) << 16) | ((((c >> 8) & 255) * k) << 8) | ((c & 255) * k);
+  // The special blocks of the sandbox: colours, size (w across, l along, h high), and the empty space they need: to the sides, above, ahead
+  const TOYS = {
+    toss: { name: 'Catapult', say: 'Throws you a long way in the direction you are going', col: 0xff8a2a, col2: 0xffc060, pat: 'stripe', w: 7, l: 7, h: 0.35, room: 1, up: 14 }, rocket: { name: 'Rocket pad', say: 'Straight up, higher than anything else', col: 0xff4fd8, pat: 'glow', w: 5, l: 5, h: 0.35, room: 1.5, up: 60 },
+    over: { name: 'Overdrive', say: 'A boost strip that goes past the usual top speed', col: 0x9a48ff, col2: 0xd08cff, pat: 'stripe', w: 6, l: 15, h: 0.3, room: 0.3, up: 5, ahead: 62 }, charge: { name: 'Charger', say: 'Endless stamina for five seconds', col: 0x4cf080, pat: 'glow', w: 6, l: 6, h: 0.35, room: 0.5, up: 5 },
+    tramp: { name: 'Trampoline', say: 'Every bounce goes higher than the last', col: 0x18b890, col2: 0x60ffd0, pat: 'dots', w: 9, l: 9, h: 0.5, room: 0.5, up: 32 }, ice: { name: 'Ice', say: 'You keep all your speed, but it is hard to steer', col: 0xc4f2ff, col2: 0x8cd4f6, pat: 'blotch', w: 14, l: 14, h: 0.2, room: 0, up: 4 },
+    bump: { name: 'Bumper', say: 'Knocks you away. The faster you hit it, the harder', col: 0xffe03a, pat: 'checker', w: 3.4, l: 3.4, h: 5.5, room: 3, up: 9 }, magnet: { name: 'Magnet wall', say: 'You never slip off it, and you get faster all the way along', col: 0xc058ff, col2: 0x6a3cff, pat: 'rib', w: 1.4, l: 18, h: 10, room: 2.2, up: 11 }
+  };
   // Turns a hand-picked palette into materials: [colour, pattern, colour higher up]. Which colours lead changes from area to area
   function palette(p, pats, mix) {
     const c = { ...p.c, ...(OPT.safe ? SAFE : {}) }, f = { ...p.fade }, swap = (a, b) => { [c[a], c[b]] = [c[b], c[a]]; [f[a], f[b]] = [f[b], f[a]]; };
@@ -66,12 +73,12 @@ const World = (() => {
   // A region as it looks under the palette of the area it's in
   function zone(i, j, k) { if (course) return course.zone; const q = key(i, j, k); let v = memoLook.get(q); if (!v) memoLook.set(q, v = look(i, j, k)); return v; }
   function look(i, j, k) {
-    const g = genome(i, j, k), home = g.name === 'Home', [a, b, c] = home ? [0, 0, 0] : area(i, j, k), q = key(a, b, c); let v = g.looks.get(q); if (v) return v;
+    const g = genome(i, j, k), home = g.name === 'Home' || isHome(i, j, k), [a, b, c] = home ? [0, 0, 0] : area(i, j, k), q = key(a, b, c); let v = g.looks.get(q); if (v) return v;
     const p = paletteAt(a, b, c); v = { ...g, id: g.id + '/' + a + ',' + b + ',' + c, pal: p.name, mat: palette(p, g.pats, home || OPT.variety < 2 ? 0.99 : hash(a, b, c, 76)), sky: p.sky, weather: p.lamp, haze: 1, clear: p.clear * (g.every > 1 ? 0.88 : 1), title: home ? 'Home' : p.name + ' ' + g.name };
     g.looks.set(q, v); return v;
   }
   function genome(i, j, k) {
-    const home = isHome(i, j, k), [a, b, c] = home ? [999, 999, 999] : region(i, j, k), q = key(a, b, c); let g = memoZone.get(q); if (g) return g;
+    const home = isHome(i, j, k) && !(OPT.kind && (i || j || k)), [a, b, c] = home ? [999, 999, 999] : region(i, j, k), q = key(a, b, c); let g = memoZone.get(q); if (g) return g;
     const r = stream(a, b, c, 60), t = tools(r);
     g = {
       id: a + ',' + b + ',' + c, 
@@ -81,25 +88,25 @@ const World = (() => {
       hoops: 0.25, wind: 0.1, tags: {}, only: null, muts: t.int(1, 3), cast: 6, name: 'Isles'
     };
     let arch = null; if (home) Object.assign(g, { hard: 0, muts: 1, pats: ['voxel', 'brick', 'voxel', 'plain', 'tile'], name: 'Home' });
-    else if (LIB.region.length) { arch = draw(LIB.region, e => e.w, r); arch.build(g, t); g.name = arch.name; }
-    g.hard = clamp(g.hard, 0, 1); g.looks = new Map(); g.hoops = home ? 0.35 : 0.14 + hash(a, b, c, 62) * 0.28; g.arch = arch && arch.name;
+    else if (LIB.region.length) { arch = draw(LIB.region, e => e.w, r); if (OPT.kind) arch = LIB.region.find(e => e.name === OPT.kind) || arch; arch.build(g, t); g.name = arch.name; }
+    g.hard = clamp(g.hard + (home ? 0 : OPT.hard), 0, 1); g.looks = new Map(); g.hoops = home ? 0.35 : 0.14 + hash(a, b, c, 62) * 0.28; g.arch = arch && arch.name;
     if (home) g.tags = { easy: 4, hard: 0.1 };
     g.casts = { quad: cast('quad', g, r, g.cast), float: cast('float', g, r, 4), route: cast('route', g, r, 4), slide: cast('slide', g, r, 4), hub: cast('hub', g, r, 3), mutator: cast('mutator', g, r, g.muts) };
     memoZone.set(q, g); return g;
   }
 
-  const mega = Mega.bind(stream, tools, C, L, isHome);
+  const mega = Mega.bind(stream, tools, C, L, isHome, () => OPT.marks);
   // ---------- decks: one island per cell, or a storey of an endless tower ----------
   // Towers stand 3 to 7 storeys tall, then stop: open air, and further up something else. spireAt = { k0, n } for the tower a level belongs to, or null
-  function column(i, j) { const q = i * 8192 + j; let v = memoCol.get(q); if (v === undefined) { const n = (a, b) => hash(a, b, 0, 90) < 0.11; v = (i === 1 && j === 0) || (Math.abs(i) + Math.abs(j) > 1 && n(i, j) && !n(i - 1, j) && !(i === 2 && j === 0)); memoCol.set(q, v); } return v; }
+  function column(i, j) { const q = i * 8192 + j; let v = memoCol.get(q); if (v === undefined) { const n = (a, b) => hash(a, b, 0, 90) < 0.11 * OPT.towers; v = (i === 1 && j === 0) || (Math.abs(i) + Math.abs(j) > 1 && n(i, j) && !n(i - 1, j) && !(i === 2 && j === 0)); memoCol.set(q, v); } return v; }
   const TALLEST = 7, EVERY = 15;
   function spireAt(i, j, k) { if (!column(i, j)) return null; const home = i === 1 && j === 0, c = home ? 0 : Math.floor((k + Math.floor(hash(i, j, 0, 97) * EVERY)) / EVERY); if (home) { if (k >= -2 && k < 4) return { k0: -2, n: 6 }; if (k > -20 && k < 20) return null; } const c2 = Math.floor((k + Math.floor(hash(i, j, 0, 97) * EVERY)) / EVERY), k0 = c2 * EVERY - Math.floor(hash(i, j, 0, 97) * EVERY) + 2 + Math.floor(hash(i, j, c2, 98) * 4), n = 3 + Math.floor(hash(i, j, c2, 99) * (TALLEST - 2)); return hash(i, j, c2, 96) < 0.7 && k >= k0 && k < k0 + n ? { k0, n } : null; }
   const isSpire = (i, j, k) => !!spireAt(i, j, k), byRoof = (i, j, k) => isSpire(i, j, k - 1) || isSpire(i, j, k - 2) || isSpire(i, j, k + 1); // room to stand on the roof, and nothing jammed under the foot
   // Shafts of open air, 256 m across and most of 500 m tall, wander through the world. Nothing but sky and the odd hoop
-  const shaft = (i, j, k) => { const c = Math.floor((k + hash(Math.floor(i / 2), Math.floor(j / 2), 0, 93) * 10) / 10); return !isHome(i, j, k) && !isHome(i - 1, j, k) && !isHome(i + 1, j, k) && !isHome(i, j - 1, k) && !isHome(i, j + 1, k) && hash(Math.floor(i / 2), Math.floor(j / 2), c, 91) < 0.13; };
+  const shaft = (i, j, k) => { const c = Math.floor((k + hash(Math.floor(i / 2), Math.floor(j / 2), 0, 93) * 10) / 10); return !isHome(i, j, k) && !isHome(i - 1, j, k) && !isHome(i + 1, j, k) && !isHome(i, j - 1, k) && !isHome(i, j + 1, k) && hash(Math.floor(i / 2), Math.floor(j / 2), c, 91) < 0.13 * OPT.holes; };
   function deck(i, j, k) {
     const q = key(i, j, k); let d = memoDeck.get(q); if (d !== undefined) return d;
-    const h = s => hash(i, j, k, s), g = zone(i, j, k), size = s => g.deck[0] + Math.floor(h(s) * (g.deck[1] - g.deck[0] + 1));
+    const h = s => hash(i, j, k, s), g = zone(i, j, k), size = s => Math.round((g.deck[0] + Math.floor(h(s) * (g.deck[1] - g.deck[0] + 1))) * OPT.size);
     if (isSpire(i, j, k)) d = { x: i * C, z: j * C, y: k * L, hx: 34, hz: 24, spire: true };
     else if (!i && !j && !k) d = { x: 0, z: 0, y: 0, hx: 26, hz: 26 };
     else if (shaft(i, j, k) || (!isHome(i, j, k) && byRoof(i, j, k))) d = null;
@@ -242,10 +249,12 @@ const World = (() => {
   // ---------- building a cell ----------
   const VOLQ = [0, 46], EDGE = 15; // corner stages start 15 m from the middle of an island and are 46 m square
   // A course is one finished, hand-designed place that stands in for the endless world
+  // In colours other than its own, the sea far below takes after the sky
+  const seaOf = p => { const a = p.sky[2], b = p.c.body; return [16, 8, 0].reduce((s, k) => s | Math.round((a >> k & 255) * 0.65 + (b >> k & 255) * 0.35) << k, 0); };
   let course = null; const NOTHING = { boxes: [], deco: [], vols: [] };
   function load(def) {
     course = null; cells.clear(); nearKey = null; if (!def) return null;
-    const pal = [...PALETTES, PALETTES.play, PALETTES.blank].find(p => p.name === def.pal), z = { id: "level:" + def.id, name: def.name, title: def.name, pal: def.pal, mat: palette(pal, def.pats, 0.99), sky: Array.isArray(def.sky) ? def.sky : pal.sky, weather: def.lamp || pal.lamp, haze: 1, clear: def.clear || pal.clear, hard: 0.5, lift: 1 };
+    const look = API.dress && API.dress(def), pal = PALETTES.get(look || def.pal), z = { id: "level:" + def.id, name: def.name, title: def.name, pal: pal.name, mat: palette(pal, def.pats, 0.99), sea: look && seaOf(pal), sky: !look && Array.isArray(def.sky) ? def.sky : pal.sky, weather: !look && def.lamp || pal.lamp, haze: 1, clear: def.clear || pal.clear, hard: 0.5, lift: 1 };
     const all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, K = maker(all, z); if (def.prepare && !def.ready) def.prepare(); const info = def.make(K, all, z), map = new Map();
     for (const v of all.vols) if (v.type === "hoop") rings(K, v);
     const home = (x, y, zz) => { const i = idx(x), j = idx(zz), k = lev(y), q = key(i, j, k); let c = map.get(q); if (!c) map.set(q, c = { i, j, k, q, z, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); return c; };
@@ -255,6 +264,15 @@ const World = (() => {
     { const lots = new Map(); for (const [q, c] of map) { if (c.boxes.length || c.vols.length) continue; const id = [c.i, c.j, c.k].map(v => Math.floor(v / 3)).join(), l = lots.get(id); if (!l) { lots.set(id, c); continue; } for (const b of c.deco) l.deco.push(b); for (let a = 0; a < 3; a++) { l.lo[a] = Math.min(l.lo[a], c.lo[a]); l.hi[a] = Math.max(l.hi[a], c.hi[a]); } map.delete(q); } }
     for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], rails: all.rails || null, belts: all.belts || null, boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; return course;
   }
+  // A level's blocks for a picture of it, without going there. No level: a piece of the sandbox as it is set up now
+  function sketch(def, look) {
+    const was = course; course = null; try {
+      if (!def) { const boxes = []; let z = null; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 0; k++) { const c = cell(i, j, k, true); z = z || c.z; for (const b of c.boxes) boxes.push({ ...b }); for (const b of c.deco) boxes.push({ ...b, dec: true }); } if (was) { cells.clear(); memoLook.clear(); } return { boxes, vols: [], sky: z.sky, mat: z.mat }; }
+      const pal = PALETTES.get(look || def.pal) || PALETTES[0], z = { mat: palette(pal, def.pats, 0.99), sea: look && seaOf(pal) }, all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, K = maker(all, z); if (def.prepare && !def.ready) def.prepare(); const info = def.make(K, all, z); for (const v of all.vols) if (v.type === 'hoop') rings(K, v); for (const b of all.deco) b.dec = true;
+      return { boxes: [...all.boxes, ...(all.movers || []), ...all.deco].filter(b => !b.hid), vols: all.vols, rails: all.rails, sky: !look && Array.isArray(def.sky) ? def.sky : pal.sky, mat: z.mat, route: info.route, lights: info.lights };
+    } finally { course = was; }
+  }
+  const stamp = () => [SEED, OPT.main, OPT.variety, OPT.islands, OPT.stages, OPT.hoops, OPT.toys, OPT.deco, OPT.size, OPT.towers, OPT.marks, OPT.floats, OPT.holes, OPT.hard, OPT.kind, OPT.offToys].join();
   // Platforms that glide to and fro, in step with the run's clock, so every run and every replay meets them in the same place
   let clockAt = 0;
   function clock(t) { if (!course || !course.movers.length) return; const near = Math.abs(t - clockAt) < 0.02; clockAt = t; for (const b of course.movers) { const c = t / b.T + b.ph, s = b.saw ? (c - Math.floor(c)) * 2 - 1 : Math.sin(c * 6.28318), q = [b.x, b.y, b.z], on = near && !(b.saw && s < b.s0); b.s0 = s; b.x = b.o[0] + b.go[0] * s; b.y = b.o[1] + b.go[1] * s; b.z = b.o[2] + b.go[2] * s; b.m = on ? [b.x - q[0], b.y - q[1], b.z - q[2]] : [0, 0, 0]; } }
@@ -271,7 +289,7 @@ const World = (() => {
     const run = (e, s) => { if (!e) return; c.used.push(e.role + ':' + e.name); const n0 = c.boxes.length; c.marks.push(n0); attempt(e, s); if (e.role === 'quad' || e.role === 'tower' || e.role === 'hub' || e.role === 'float') K.tidy(n0); };
     const hid = D || course ? -1 : secret(i, j, k); if (hid >= 0) place(hid); else if (!D) { if (!landmark()) floats(); } else if (D.spire) spire(); else island();
     if (D) routes();
-    if (hid < 0) hoops();
+    if (hid < 0) { hoops(); if (D && !D.spire && OPT.toys) toys(); }
     const mr = stream(i, j, k, 400); if (c.boxes.length && hid < 0) for (const e of g.casts.mutator) { const solid = c.boxes.slice(); let n = 0; run(e, { ...tools(mr), g, c, boxes: solid, mat: g.mat, deco: (x0, y0, z0, x1, y1, z1, m = 'leaf') => { if (n++ < 220 && n * 0.618 % 1 < OPT.deco && x1 > x0 && y1 > y0 && z1 > z0) K.block(x0, y0, z0, x1, y1, z1, m, { deco: true }); } }); }
     index(c); return c;
 
@@ -285,6 +303,24 @@ const World = (() => {
       else if (n === 4) { for (let q = 0; q < 12; q++) { const a = q / 12 * 6.2832, x = Math.cos(a) * 17, z = Math.sin(a) * 17; O(x, 0, z, 3.4, 1 + (q % 3), 3.4, 'stone'); for (let e = 0; e < 7; e++) D(x + e * 1.3 - 0.7, 8 + q % 4 * 6 + e * 2, z - 0.7, x + e * 1.3 + 0.7, 9.8 + q % 4 * 6 + e * 2, z + 0.7, e ? e < 3 ? 'up' : 'white' : 'glow'); } O(0, 0, 0, 10, 0.8, 10, 'glow'); }
       else { for (let q = 0; q < 14; q++) { const a = q / 14 * 6.2832; O(Math.cos(a) * 15, 0, Math.sin(a) * 15, 9, 3 + q % 3, 9, 'wood'); } O(-4, 0, 3, 4, 5, 4, 'up'); O(4, 0, 2, 4, 5, 4, 'glow'); O(0, 0, -5, 4, 5, 4, 'accent'); O(0, 26, 0, 6, 12, 5, 'accent'); O(0, 38, 0, 4, 5, 6, 'up'); O(0, 39, 4, 1.6, 1.6, 3, 'glow'); for (const s of [-1, 1]) for (let q = 0; q < 6; q++) O(s * (6 + q * 5), 31 + q * 3.4, 0, 5.4, 11 - q * 0.8, 2.4, q % 2 ? 'up' : 'accent'); for (let q = 0; q < 5; q++) O(0, 22 - q * 4, -3 - q * 2, 5 - q * 0.6, 5, 2, q % 2 ? 'up' : 'accent'); }
       c.used.push('secret:' + n);
+    }
+    // Special blocks: found lying about on the islands, never in a level
+    function toys() {
+      const t = tools(stream(i, j, k, 860)), B = c.boxes.map(b => { const e = [0, 1, 2].map(a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2]); return [b.x - e[0], b.y - e[1], b.z - e[2], b.x + e[0], b.y + e[1], b.z + e[2]]; }), tops = c.boxes.filter(b => !b.step && !b.kind && b.h[0] > 4 && b.h[2] > 4), all = tops.reduce((s, b) => s + b.h[0] * b.h[2], 0); if (!all) return;
+      const clear = (x0, y0, z0, x1, y1, z1) => !B.some(q => x1 > q[0] && x0 < q[3] && y1 > q[1] && y0 < q[4] && z1 > q[2] && z0 < q[5]), lanes = []; for (const ax of [0, 1]) for (const a of [-1, 0]) { const l = link(i + (ax ? 0 : a), j + (ax ? a : 0), k, ax); if (l) lanes.push([ax, (l.A.w + l.B.w) / 2 + (l.slide ? 6 : -6)]); }
+      const no = OPT.offToys.split(','), kinds = Object.keys(TOYS).filter(k => !no.includes(k)); if (!kinds.length) return; let left = Math.round(OPT.toys * t.num(1.6, 4.4)), want = t.pick(kinds), tries = 0;
+      for (let n = 0; n < 90 && left > 0; n++) { if (++tries > 24) { want = t.pick(kinds); tries = 0; }
+        let q = t.num(0, all), b = tops[0]; for (const e of tops) { q -= e.h[0] * e.h[2]; b = e; if (q < 0) break; } const kind = want, T = TOYS[kind], ax = t.int(0, 1), s = t.pick([1, -1]), a = (ax ? T.w : T.l) / 2, d = (ax ? T.l : T.w) / 2; if (b.h[0] < a + 1 || b.h[2] < d + 1) { t.num(0, 1); t.num(0, 1); continue; }
+        const x = b.x + t.num(-1, 1) * (b.h[0] - a - 0.8), z = b.z + t.num(-1, 1) * (b.h[2] - d - 0.8), y = b.y + b.h[1], m = T.room, up = T.up, F = T.ahead || 0; if (Math.hypot(x, z) < 26 && !k && !i && !j) continue;
+        if (!clear(x - a - m, y + 0.05, z - d - m, x + a + m, y + up, z + d + m) || (F && !clear(x - (ax ? a : s > 0 ? 0 : F), y + 0.8, z - (ax ? (s > 0 ? 0 : F) : d), x + (ax ? a : s > 0 ? F : 0), y + 4, z + (ax ? (s > 0 ? F : 0) : d))) || (T.h > 1 && lanes.some(([e, w]) => Math.abs((e ? x : z) - w) < 6 + Math.max(a, d)))) continue;
+        const M = [T.col, PAT[T.pat], T.col2]; K.block(x - a, y, z - d, x + a, y + T.h, z + d, M, { kind, dir: ax ? [0, s] : [s, 0], pow: T.pow }); B.push([x - a - 2, y, z - d - 2, x + a + 2, y + Math.max(3, T.h), z + d + 2]); c.used.push('toy:' + kind); left--; tries = 99;
+        const D = (x0, y0, z0, x1, y1, z1, mt) => K.block(x + Math.min(x0, x1), y + Math.min(y0, y1), z + Math.min(z0, z1), x + Math.max(x0, x1), y + Math.max(y0, y1), z + Math.max(z0, z1), mt, { deco: true });
+        if (T.h < 1) for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) D(u ? u * a : -a - 0.5, 0, v ? v * d : -d - 0.5, u ? u * (a + 0.5) : a + 0.5, T.h * 0.7, v ? v * (d + 0.5) : d + 0.5, 'white'); else if (kind === 'magnet') for (const e of [0, T.h - 0.6]) D(-a - 0.3, e, -d - 0.3, a + 0.3, e + 0.9, d + 0.3, 'white');
+        // A sign that tells it from the others at a distance
+        const g = M; if (kind === 'rocket') for (const u of [-1, 1]) for (const v of [-1, 1]) for (let e = 0; e < 3; e++) D(u * (a + 0.4), e * 2.2, v * (d + 0.4), u * (a + 1.1), e * 2.2 + 1.5, v * (d + 1.1), e & 1 ? 'white' : g); else if (kind === 'charge') { D(-0.6, T.h, -2, 0.6, T.h + 0.1, 2, 'white'); D(-2, T.h, -0.6, 2, T.h + 0.1, 0.6, 'white'); } else if (kind === 'toss') for (const u of [-1, 1]) for (const v of [-1, 1]) D(u * (a + 0.4), 0, v * (d + 0.4), u * (a + 1), 1.8, v * (d + 1), g);
+        else if (kind === 'over') for (let e = 0; e < 4; e++) for (let r = -2; r <= 2; r++) { const f = s * (-5.5 + e * 3.6 - Math.abs(r) * 0.6), w0 = r * 0.9 - 0.45; ax ? D(w0, T.h, f, w0 + 0.9, T.h + 0.08, f + s * 1.1, 'white') : D(f, T.h, w0, f + s * 1.1, T.h + 0.08, w0 + 0.9, 'white'); } else if (kind === 'tramp') for (let e = 1; e < 4; e++) { const r = e * 1.15; for (const u of [-1, 1]) { D(-r, T.h, u * r - 0.12, r, T.h + 0.06, u * r + 0.12, 'white'); D(u * r - 0.12, T.h, -r, u * r + 0.12, T.h + 0.06, r, 'white'); } }
+        else if (kind === 'bump') { D(-a - 0.4, T.h * 0.3, -d - 0.4, a + 0.4, T.h * 0.3 + 0.6, d + 0.4, 'dark'); D(-a - 0.4, T.h * 0.7, -d - 0.4, a + 0.4, T.h * 0.7 + 0.6, d + 0.4, 'dark'); }
+      }
     }
     // Hoops: strings of them that hand you from one to the next, spirals up the shafts, and the finishing touches on every hoop a stage put up
     function hoops() {
@@ -338,7 +374,7 @@ const World = (() => {
       return true;
     }
     function floats() {
-      const r = stream(i, j, k, 200), many = shaft(i, j, k) ? 0.03 : g.floats * OPT.stages; if (deck(i, j, k - 1) && !deck(i, j, k - 1).spire) return; // that air belongs to the island below
+      const r = stream(i, j, k, 200), many = shaft(i, j, k) ? 0.03 * OPT.floats : g.floats * OPT.stages * OPT.floats; if (deck(i, j, k - 1) && !deck(i, j, k - 1).spire) return; // that air belongs to the island below
       for (let n = 0; n < 4; n++) if (r() < many) { const sx = n & 1 ? 1 : -1, sz = n & 2 ? 1 : -1, s = K.stage({ ox: i * C + sx * EDGE, oy: k * L + Math.floor(r() * 13) - 6, oz: j * C + sz * EDGE, sx, sz, swap: r() < 0.5 }, { a: VOLQ, b: VOLQ, h: [-14, 24] }, stream(i, j, k, 210 + n)); const from = c.boxes.length; run(choose('float', r), s);
         // A few loose blocks drifting round it: handholds, and no two alike
         const t = tools(stream(i, j, k, 220 + n)), f = [i * C + sx * EDGE, s.vol, j * C + sz * EDGE], y0 = k * L; for (let m = t.int(1, 5); m--;) { const w = t.int(4, 14) / 2, d = t.int(4, 14) / 2, h = t.int(1, 6) / 2, X = f[0] + sx * t.num(3, 43), Z = f[2] + sz * t.num(3, 43), Y = y0 + t.num(-12, 20); if (c.boxes.some((q, o) => o >= from && Math.abs(q.x - X) < q.r + w && Math.abs(q.z - Z) < q.r + d && Math.abs(q.y - Y) < q.r + 3)) continue; K.block(X - w / 2, Y - h, Z - d / 2, X + w / 2, Y, Z + d / 2, t.pick(['top', 'alt', 'body', 'stone', 'accent'])); } }
@@ -472,5 +508,5 @@ const World = (() => {
   // First surface under a point: {h, x, y, z (normal), box} or null
   function below(x, y, z, max) { const r = ray(x, y, z, 0, -1, 0, max); return r && { h: y - r.t, x: r.x, y: r.y, z: r.z, box: r.box }; }
   const vols = (x, y, z) => { const l = around(x, y, z); if (nearVols && !solo) return nearVols; const o = []; for (const c of l) for (const v of c.vols) o.push(v); nearVols = solo ? null : o; return o; };
-  return { load, clock, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, secret, secretNear, beacon, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } };
+  const API = { TOYS, USUAL, kinds: () => LIB.region.map(e => e.name), load, sketch, stamp, clock, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, secret, secretNear, beacon, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } }; return API;
 })();

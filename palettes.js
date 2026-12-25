@@ -44,5 +44,14 @@ const PALETTES = (() => {
   // Not part of the mix: near-white everything, so only the signals carry colour
   P('Blank',      'eef0f4 d9dde5 cdd3dd c2c9d5 f8f9fb d0d5de b9c0cd ffffff a3abba ffffff e3e9f1', '86acd8 dfe8f2 aebfd4', '1f62f5 ff4f6e ffb800 00c4dc', 'plain', 1);
   list.blank = list.pop();
-  P('Playhouse',  'fbe9c6 8fd6b0 b9dc7a c79be8 ffb3cf dca974 a86f42 ffffff 5a3d66 fff2b0 c4e8f6', '6cb6ee fff0e0 f0cda8', '1f62f5 f0405a ffc400 18cfe8', 'day', 1); list.play = list.pop(); return list;
+  P('Playhouse',  'fbe9c6 8fd6b0 b9dc7a c79be8 ffb3cf dca974 a86f42 ffffff 5a3d66 fff2b0 c4e8f6', '6cb6ee fff0e0 f0cda8', '1f62f5 f0405a ffc400 18cfe8', 'day', 1); list.play = list.pop();
+  // Won in the levels, and never part of the mix
+  const N = list.length;
+  P('Gilded',     '2a2420 14110f d8a02c ffcc40 3c342c 241e1a 8a6420 fff0c0 0a0808 ffd860 c8a050', '0c0a10 6a4c18 060508', '2c6cf8 ff3c50 ffe23c 28e0f8', 'neon', 0.85, { alt: '5a4424' });
+  P('Hologram',   'c8f4ff e8b8ff a0ffe0 ff9ce8 f4e0ff b0c8ff c890f0 ffffff 3a3068 a0fff8 d8ffff', '90b0ff ffd8f8 b8f8f0', '2c70f8 ff5080 ffc820 10c8e8', 'day', 1, { body: '90f0ff', stone: 'ffb0e0', alt: 'c0ffe8' });
+  P('Blueprint',  '1c4fa0 123a80 6ca8f0 ffffff 2a62b8 184690 3c78c8 e8f2ff 0a2450 c8e4ff 90c0ff', '0e3474 2a68c0 0a2858', '58acff ff5c78 ffe040 40fff0', 'mist', 0.9);
+  P('Inferno',    '4a1c18 2a0e10 ff7a1c ffb830 6a2818 381414 5a2010 ffe0b0 140608 ff9030 ff6040', '200608 c03c10 100304', '3080ff ff2c60 ffe848 30e8ff', 'neon', 0.85, { body: '7a2010' });
+  P('Newsprint',  'f4f4f4 101014 8c8c94 303038 d8d8dc 26262c 5c5c64 ffffff 000008 ffffff b0b0b8', 'a0a0a8 f4f4f4 505058', '2468ff ff2848 ffc800 00d0f0', 'mist', 0.9);
+  P('Aurora',     '2c5a6c 1a2c50 4cf0a8 b070ff 3a7888 243c60 3a3070 e0fff4 0a1024 7cffd0 80d0ff', '0a1030 2ca888 281450', '3c84ff ff5888 ffe050 40f0ff', 'neon', 0.85, { body: '4c2c80' });
+  list.won = list.splice(N); list.get = name => [...list, ...list.won, list.play, list.blank].find(p => p.name === name); return list;
 })();

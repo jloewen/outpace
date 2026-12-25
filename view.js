@@ -80,7 +80,8 @@ const View = (() => {
   const LAMPS = { day: [0xfff0d6, 0.52, 0.66], dawn: [0xffd9c2, 0.55, 0.62], dusk: [0xffa98a, 0.5, 0.56], mist: [0xffffff, 0.28, 0.8], storm: [0xcfe0ff, 0.36, 0.58], odd: [0xfff4e6, 0.48, 0.66], gold: [0xffc877, 0.66, 0.58], night: [0xa9bcff, 0.36, 0.54], neon: [0xe4dcff, 0.44, 0.74], plain: [0xffffff, 0.3, 0.98, 0xd3d8e2] }, under = new THREE.Color(0xa9a3c4); let lamp = LAMPS.day; const lampC = new THREE.Color(0xfff0d6);
   const tint = [new THREE.Color(), new THREE.Color(), new THREE.Color()]; let clear = 1, tintK = 0, tintTo = 0, tintNew = true;
   // Each region leans the sky toward its own colours
-  function region(z, now) { if (now) { tintNew = true; ceiling = 1e9; } C.sky = z.sky; C.pal = z.pal; tintTo = z.haze; clear = z.clear || 1; lamp = LAMPS[z.weather] || LAMPS.day; lampC.set(lamp[0]); under.setHex(lamp[3] || 0xa9a3c4); }
+  // The sandbox may have a time of day and weather of its own. C.mood = { time, clear, clouds, fall, many }
+  function region(z, now) { const o = !World.course && C.mood; if (o) z = { sky: Worlds.SKY[o.time] || z.sky, pal: z.pal, haze: z.haze, weather: o.time || z.weather, clear: Math.min(1, (z.clear || 1) * o.clear) }; if (now) { tintNew = true; ceiling = 1e9; } C.sky = z.sky; C.pal = z.pal; tintTo = z.haze; clear = z.clear || 1; lamp = LAMPS[z.weather] || LAMPS.day; lampC.set(lamp[0]); under.setHex(lamp[3] || 0xa9a3c4); }
   function skyDrift(dt) { if (!C.sky) return; const k = tintNew ? 1 : 1 - Math.exp(-1.3 * dt); tintNew = false; tint.forEach((t, n) => t.lerp(tmpC.set(C.sky[n]), k)); tintK += (tintTo - tintK) * k; sun.color.lerp(lampC, k); hemi.groundColor.lerp(under, k); sun.intensity += (lamp[1] - sun.intensity) * k; hemi.intensity += (lamp[2] - hemi.intensity) * k; [U.uA, U.uB, U.uG].forEach((u, n) => u.value.lerp(tint[n], tintK)); }
   const tmpC = new THREE.Color();
   function skyAt(y) { const v = y / 320, i = Math.floor(v), f = v - i, t = f * f * (3 - 2 * f), a = SKIES[((i % 5) + 5) % 5], b = SKIES[(((i + 1) % 5) + 5) % 5]; [U.uA, U.uB, U.uG].forEach((u, k) => u.value.copy(a[k]).lerp(b[k], t)); }
@@ -178,7 +179,7 @@ const View = (() => {
     const g = new THREE.BufferGeometry(), attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm).onUpload(function () { this.array = null; }); g.setIndex(index); g.setDrawRange(0, q * 6); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 4, true)); g.setAttribute('color', attr(K, 4, true));
     g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2); const m = b.m = new THREE.Mesh(g, l[0].m.material); m.position.set(bi * SIZE, bk * TALL, bj * SIZE); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); scene.add(m);
   }
-  const clearOf = m => { const s = m.geometry.boundingSphere; return Math.hypot(m.position.x + s.center.x - pos.x, m.position.y + s.center.y - pos.y, m.position.z + s.center.z - pos.z) - s.radius < U.uFar.value + 25; }; // past this it is exactly sky colour
+  const clearOf = m => { const s = m.geometry.boundingSphere; const E = C.from || pos; return Math.hypot(m.position.x + s.center.x - E.x, m.position.y + s.center.y - E.y, m.position.z + s.center.z - E.z) - s.radius < U.uFar.value + 25; }; // past this it is exactly sky colour
   function show(b) { b.on = !!b.m; for (const c of b.has) if (c.near) b.on = false; if (b.m) b.m.visible = b.on && clearOf(b.m); for (const c of b.cells) c.m.visible = !(b.on && b.has.has(c)) && clearOf(c.m); }
   let todo = []; // bunches waiting to be put together: a couple each frame
   function sort() { todo = []; for (const b of bunches.values()) { if (!b.cells.size) { burn(b); bunches.delete(b.id); continue; } if (b.cells.size > 1) { let near = false; for (const c of b.cells) { if (c.near) near = true; if (!c.far && !c.fine && b.has.has(c)) b.dirty = true; } if (b.dirty && !near) todo.push(b); } show(b); } }
@@ -199,15 +200,15 @@ const View = (() => {
   }
   // A squashed ball of cells round the player, nearest and most in-the-way first
   function stream(pl, budget, now) {
-    const D = C.far * Math.min(1, clear + 0.08), X = pos.x + pl.v.x, Y = pos.y + pl.v.y, Z = pos.z + pl.v.z, lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw), level = !!World.course; // centred a second ahead of where you're going
+    const D = C.wide ? 1e9 : C.far * Math.min(1, clear + 0.08), E = C.from || pos, X = E.x + (C.from ? 0 : pl.v.x), Y = E.y + (C.from ? 0 : pl.v.y), Z = E.z + (C.from ? 0 : pl.v.z), lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw), level = !!World.course; // centred a second ahead of where you're going
     const far = (i, j, k) => Math.hypot(i * SIZE - X, j * SIZE - Z, (k * TALL - Y) / VERT);
     if (level && !whole) { whole = true; moversOf(World.course); railsOf(World.course); beltsOf(World.course); for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) build(c.i, c.j, c.k); scan = 0; } // a level is small enough to build in one go, before you start
     if (--scan <= 0) {
       scan = 8; queue = []; const ci = World.idx(X), cj = World.idx(Z), ck = World.lev(Y), r = Math.ceil(D / SIZE), h = Math.ceil(D * VERT / TALL);
       if (!level) { for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (let k = ck - h; k <= ck + h; k++) { const d = far(i, j, k); if (d < D && !live.has(World.key(i, j, k))) queue.push([d * ((i * SIZE - pos.x) * lx + (j * SIZE - pos.z) * lz < -100 ? 1.8 : 1), i, j, k]); }
         queue.sort((a, b) => b[0] - a[0]); }
-      const lod = 170, mid = Math.max(300, D * 0.55);
-      for (const [id, c] of live) { const d = far(c.i, c.j, c.k); if (d > D + 130) { if (!level) unload(id, c); else if (c.m) c.m.visible = false; } else if (c.m) { const e = Math.hypot(c.i * SIZE - pos.x, c.k * TALL - pos.y, c.j * SIZE - pos.z), near = e < lod, g = c.m.geometry, u = c.m.userData, n = near ? u.all : e < mid ? u.big : u.huge; if (g.drawRange.count !== n) g.setDrawRange(0, n); c.m.castShadow = near; c.far = e >= mid; c.near = near; if (level) c.m.visible = clearOf(c.m); if (level || near) release(c); } }
+      const lod = 170, mid = C.wide ? 900 : Math.max(300, D * 0.55);
+      for (const [id, c] of live) { const d = far(c.i, c.j, c.k); if (d > D + 130) { if (!level) unload(id, c); else if (c.m) c.m.visible = false; } else if (c.m) { const e = Math.hypot(c.i * SIZE - E.x, c.k * TALL - E.y, c.j * SIZE - E.z), near = e < lod, g = c.m.geometry, u = c.m.userData, n = near ? u.all : e < mid ? u.big : u.huge; if (g.drawRange.count !== n) g.setDrawRange(0, n); c.m.castShadow = near; c.far = e >= mid; c.near = near; if (level) c.m.visible = clearOf(c.m); if (level || near) release(c); } }
       if (!level) sort();
       if (helper && (!level || asked)) { // most urgent last: the ground you're about to reach, then everything you can see
         const list = level ? [] : queue.slice(-48).map(q => [q[1], q[2], q[3], true, World.close(q[1], q[2], q[3], X, Y, Z)]); if (!level) { const has = new Set(list.map(q => World.key(q[0], q[1], q[2]))); for (const [i, j, k] of World.missing(pos.x + pl.v.x * 0.8, pos.y + pl.v.y * 0.8, pos.z + pl.v.z * 0.8)) { const id = World.key(i, j, k); if (has.has(id)) { const n = list.findIndex(q => q[0] === i && q[1] === j && q[2] === k), [q] = list.splice(n, 1); q[4] = true; list.push(q); } else list.push([i, j, k, !live.has(id), true]); } }
@@ -233,16 +234,30 @@ const View = (() => {
       // Already seeing as little as it should and still slow: coarser shadows, then none
       if (C.far > 330 || slow <= budget * 1.1) poor = 0; else if (++poor > 5 && thrift < 2) { poor = 0; best = slow; if (++thrift === 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } else sun.castShadow = false; }
     }
-    U.uPat.value = World.course ? 1 : C.pats; U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); post.uniforms.reach.value = U.uFar.value;
+    U.uPat.value = World.course ? 1 : C.pats; U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); if (C.wide) { U.uFar.value = C.wide; wasWide = true; } else if (wasWide) { wasWide = false; U.uFar.value = (C.far - 70) * clear; } post.uniforms.reach.value = U.uFar.value;
   }
 
-  let poor = 0, thrift = 0;
+  let poor = 0, thrift = 0, wasWide = false;
+  // How near and how far the camera draws. Only a replay seen from far away needs more than the usual
+  function reachTo(n, f) { if (cam.near === n && cam.far === f) return; cam.near = n; cam.far = f; post.uniforms.nf.value.set(n, f); cam.updateProjectionMatrix(); }
   // ---------- clouds: stacked slabs that wrap round you, and shrink away before you could mistake them for footing ----------
-  const puffs = []; for (let i = 0; i < 70; i++) { const x = (i * 0.618) % 1, z = (i * 0.414 + 0.13) % 1, y = (i * 0.732) % 1, s = 1 + (i % 4) * 0.4; puffs.push([x, y, z, 0, 0, 0, 44 * s, 6 * s, 22 * s], [x, y, z, 10 * s, 6 * s, 4, 22 * s, 6 * s, 14 * s]); }
+  const puffs = []; for (let i = 0; i < 140; i++) { const x = (i * 0.618) % 1, z = (i * 0.414 + 0.13) % 1, y = (i * 0.732) % 1, s = 1 + (i % 4) * 0.4; puffs.push([x, y, z, 0, 0, 0, 44 * s, 6 * s, 22 * s], [x, y, z, 10 * s, 6 * s, 4, 22 * s, 6 * s, 14 * s]); }
   const clouds = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), block({ color: 0xffffff }, false), puffs.length); clouds.frustumCulled = false; scene.add(clouds);
   function sky2(clock) {
     const L = 1500, H = 900, w = (a, c, l) => c + ((((a - c) % l) + l * 1.5) % l) - l / 2;
-    puffs.forEach(([x, y, z, ox, oy, oz, a, b, c], i) => { const X = w(x * L + clock * 2, pos.x, L), Y = w(y * H, pos.y, H), Z = w(z * L, pos.z, L), k = Math.min(1, Math.max(0.0001, (Math.hypot(X - pos.x, Y - pos.y, Z - pos.z) - 190) / 80)); M.makeScale(a * k, b * k, c * k).setPosition(X + ox * k, Y + oy * k, Z + oz * k); clouds.setMatrixAt(i, M); }); clouds.instanceMatrix.needsUpdate = true;
+    const n = clouds.count = C.wide ? 0 : Math.min(puffs.length, Math.round(140 * (!World.course && C.mood ? C.mood.clouds : 1)));
+    for (let i = 0; i < n; i++) { const [x, y, z, ox, oy, oz, a, b, c] = puffs[i], X = w(x * L + clock * 2, pos.x, L), Y = w(y * H, pos.y, H), Z = w(z * L, pos.z, L), k = Math.min(1, Math.max(0.0001, (Math.hypot(X - pos.x, Y - pos.y, Z - pos.z) - 190) / 80)); M.makeScale(a * k, b * k, c * k).setPosition(X + ox * k, Y + oy * k, Z + oz * k); clouds.setMatrixAt(i, M); } clouds.instanceMatrix.needsUpdate = true;
+  }
+  // ---------- what comes down (or drifts up) in the sandbox: little blocks in a box of air that moves along with the camera ----------
+  const DROPS = 1800, FALL = { // size, colours, speed down, sway, how fast it turns
+    rain: [[0.06, 1.7, 0.06], [0xbfd8ff, 0x9fc4f5], 46, 0, 0], snow: [[0.17, 0.17, 0.17], [0xffffff, 0xe6f0ff], 4.5, 1.2, 0], petals: [[0.26, 0.05, 0.2], [0xffb3cf, 0xff8fb8, 0xffd9e6], 2.6, 2.2, 1.4], leaves: [[0.32, 0.05, 0.24], [0xe8872f, 0xc9542a, 0xf2bd45], 3.4, 2.6, 1.8],
+    embers: [[0.12, 0.12, 0.12], [0xff9a2e, 0xff5a2e, 0xffd45e], -3.6, 1.6, 0], confetti: [[0.24, 0.04, 0.16], [0xff4d8d, 0x3df0ff, 0xffd23f, 0x6fe08a, 0x9a6bff], 3.2, 1.4, 4], sparks: [[0.16, 0.16, 0.16], [0xd8ff6a, 0xfff2a0], 0.25, 2.8, 0] };
+  const fallM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), DROPS); fallM.frustumCulled = false; fallM.count = 0; scene.add(fallM); let fallIs = ''; const fallQ = new THREE.Quaternion(), fallE = new THREE.Euler(), fallP = new THREE.Vector3(), fallS = new THREE.Vector3();
+  function weather(clock) {
+    const o = !World.course && C.mood, f = o && FALL[o.fall]; if (!f) { fallM.count = 0; fallIs = ''; return; } const [size, cols, down, sway, turn] = f, W = 46, T = 32, n = fallM.count = Math.min(DROPS, Math.round((o.fall === "rain" ? 900 : 650) * o.many)), at = cam.position, w = (a, c, l) => c + ((((a - c) % l) + l * 1.5) % l) - l / 2;
+    if (fallIs !== o.fall) { fallIs = o.fall; for (let i = 0; i < DROPS; i++) fallM.setColorAt(i, tmpC.set(cols[i % cols.length])); fallM.instanceColor.needsUpdate = true; }
+    for (let i = 0; i < n; i++) { const a = i * 0.618 % 1, b = i * 0.7548 % 1, c = i * 0.5698 % 1, q = clock * (0.7 + a * 0.6) + i, x = w(a * W + Math.sin(q) * sway, at.x, W), y = w(b * T - clock * down * (0.8 + c * 0.4), at.y, T), z = w(c * W + Math.cos(q * 0.8) * sway, at.z, W), d = Math.hypot(x - at.x, y - at.y, z - at.z), k = Math.max(0.0001, Math.min(1, (d - 2.5) / 3) * (fallIs === 'sparks' ? 0.6 + 0.6 * Math.sin(q * 3) : 1));
+      if (turn) fallQ.setFromEuler(fallE.set(q * turn, q * turn * 0.7, 0)); else fallQ.identity(); M.compose(fallP.set(x, y, z), fallQ, fallS.set(size[0] * k, size[1] * k, size[2] * k)); fallM.setMatrixAt(i, M); } fallM.instanceMatrix.needsUpdate = true;
   }
 
   // ---------- runner: a stickman cut from square blocks, flat coloured like a sprite ----------
@@ -350,11 +365,6 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     kick: [P({ ...AIR, lean: -8, bend: -8, La: 100, Lo: 96, Le: 12, Ra: -30, Ro: 88, Re: 18, Lh: -42, Lk: 4, Rh: 88, Rk: 104, sq: 1.12 })],
     hang: [P({ y: 0.62, lean: -6, La: 158, Lo: 14, Le: 34, Ra: 158, Ro: 14, Re: 34, Lh: 42, Lk: 30, Rh: 26, Rk: 48, nod: -16 }), P({ y: 0.6, lean: 2, La: 160, Lo: 12, Le: 30, Ra: 160, Ro: 12, Re: 30, Lh: 10, Lk: 24, Rh: -6, Rk: 20, nod: -20 })],
     climb: [P({ ...AIR, lean: 34, bend: 14, La: 35, Lo: 22, Le: 70, Ra: 35, Ro: 22, Re: 70, Lh: 96, Lk: 118, Rh: -12, Rk: 24 }), P({ y: 0.7, lean: 44, bend: 10, La: -20, Lo: 20, Le: 20, Ra: -20, Ro: 20, Re: 20, Lh: 100, Lk: 112, Rh: 20, Rk: 80 })],
-    star: [P({ ...AIR, La: 60, Lo: 88, Le: 2, Ra: -20, Ro: 98, Re: 2, Lh: 8, Lk: 2, Ls: 48, Rh: 8, Rk: 2, Rs: 48, sq: 1.06 })],
-    spin: [P({ ...AIR, La: 168, Lo: 22, Le: 26, Ra: 168, Ro: 22, Re: 26, Lh: 4, Lk: 4, Rh: 62, Rk: 118, sq: 1.08 })],
-    sit: [P({ ...AIR, lean: -30, bend: 12, La: 150, Lo: 40, Le: 128, Ra: 150, Ro: 40, Re: 128, Lh: 96, Lk: 74, Rh: 84, Rk: 20, nod: 12 })],
-    fly: [P({ ...AIR, lean: 84, La: 176, Lo: 6, Le: 0, Ra: -6, Ro: 40, Re: 92, Lh: -72, Lk: 4, Rh: -66, Rk: 30, nod: -62 })],
-    cork: [P({ ...AIR, lean: 20, bend: 10, La: 40, Lo: 20, Le: 118, Ra: 20, Ro: 24, Re: 110, Lh: 30, Lk: 60, Rh: -18, Rk: 80 })],
     grind: [P({ y: 0.68, lean: 14, bend: 16, La: 12, Lo: 84, Le: 16, Ra: -14, Ro: 96, Re: 22, Lh: 46, Lk: 72, Ls: 22, Rh: 34, Rk: 74, Rs: 26 }), P({ y: 0.66, lean: 17, bend: 14, La: 20, Lo: 94, Le: 22, Ra: -8, Ro: 84, Re: 14, Lh: 48, Lk: 75, Ls: 22, Rh: 36, Rk: 77, Rs: 26 })],
     tucked: [P({ y: 0.42, lean: 40, bend: 34, La: 40, Lo: 40, Le: 40, Ra: -40, Ro: 60, Re: 20, Lh: 92, Lk: 122, Ls: 18, Rh: 78, Rk: 124, Rs: 20, nod: -10, sq: 0.92 })],
     vault: [P({ ...AIR, lean: 40, bend: 10, La: 20, Lo: 10, Le: 6, Ra: 60, Ro: 70, Re: 30, Lh: 104, Lk: 96, Rh: 92, Rk: 104, roll: 14 })],
@@ -377,7 +387,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   function choose(pl) {
     const s = pl.speed, st = pl.state, vy = pl.v.y, at = (list, i) => list[Math.min(list.length - 1, i)], loop = (list, every = 1) => list[(beat / every | 0) % list.length];
     if (C.act) return P(C.act); // somebody else is posing them
-    if (pl.trick) return POSE[{ front: 'tuck', back: 'tuck', left: 'cork', right: 'cork' }[pl.trick.id] || pl.trick.id][0];
+    if (pl.trick) return P({ ...AIR, ...Tricks.at(pl.trick.id, pl.trick.t).pose });
     if (st === 'grind') return pl.inp && pl.inp.slide ? POSE.tucked[0] : loop(POSE.grind, 3);
     if (st === 'ceil') { const p = runPose(stride | 0, s); p.y = HIP; return p; }
     if (st === 'slide' && pl.drift > 15) { const p = { ...loop(POSE.slide, 2) }, k = Math.min(1, pl.drift / TUNE.driftFull); p.roll = -pl.driftWay * (12 + 16 * k); p.twist = pl.driftWay * 22; return p; }
@@ -404,24 +414,30 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const s = pl.speed; stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt;
     flip = pl.ground || pl.trick || pl.hang || pl.man || pl.rag || pl.crash ? 0 : Math.max(0, flip - dt / 0.5);
     held += dt; if (!pl.rag) { root.position.copy(pos); scarf.mesh.position.copy(pos); }
-    if (held < 1 / C.fps) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / C.fps); beat++; fidget(step);
+    if (held < 1 / (C.fps * (pl.trick || tween ? 1.6 : 1))) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / C.fps); beat++; fidget(step);
     if (pl.state !== lastSt) { lastSt = pl.state; stateB = 0; } else stateB++;
     const wide = pl.crash || pl.rag ? 1.5 : 1, shut = !pl.rag && beat % 41 < 2 ? 0.12 : 1; for (const e of eyes) e.scale.set(wide, (wide > 1 ? 1.4 : 1) * shut, 1);
     if (pl.rag) flop(pl.rag);
     else {
       if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (C.act && C.act.face !== undefined) face = C.act.face; else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
-      strike(choose(pl), pl); actB++;
+      strike(ease(choose(pl), pl), pl, true); actB++;
     }
     if (bob || bobV) { bobV -= (bob * 190 + bobV * 11) * step; bob = Math.max(-0.05, Math.min(0.3, bob + bobV * step)); if (Math.abs(bob) + Math.abs(bobV) < 0.004) bob = bobV = 0; } hat.position.y = 0.5575 + Math.max(0, bob); // a hat hops when you land
     root.updateMatrixWorld(true); scarf.update(step, pl); ghost();
   }
   // Put the figure in a pose
-  function strike(t, pl) {
+  // Frames in between, so one thing runs into the next: two out of a trick, one between most other moves. From where the body was, the short way round
+  let tween = 0, shown = null, turned = [0, 0, 0], kind = ''; const TWEEN = { y: 1, lift: 1, lean: 1, bend: 1, twist: 1, nod: 1, roll: 1, La: 1, Lo: 1, Le: 1, Ra: 1, Ro: 1, Re: 1, Lh: 1, Lk: 1, Ls: 1, Rh: 1, Rk: 1, Rs: 1, sq: 1 }, near0 = a => Math.atan2(Math.sin(a), Math.cos(a));
+  function ease(t, pl) {
+    const k = pl.trick ? 'trick' + pl.trick.id : C.act ? 'act' : pl.state; if (k !== kind) { const big = kind.startsWith('trick') || k.startsWith('trick'); tween = !shown || pl.crash || pl.hang && !big ? 0 : big ? 2 : /air|wall|slide|grind|ceil|mantle/.test(kind + k) && !/act|dash/.test(kind + k) ? 1 : 0; kind = k; }
+    if (tween && shown) { const w = tween === 2 ? 0.4 : 0.7, o = { ...t }; for (const q in TWEEN) { if (t[q] == null) continue; const a = shown[q] ?? t[q]; o[q] = a + (t[q] - a) * w; } o.back = turned.map(a => near0(a) * (1 - w)); tween--; t = o; } shown = t; return t;
+  }
+  function strike(t, pl, me) {
       const turn = -t.twist * D;
       // Plant the lower foot: hip height comes from how far the legs actually reach
       const reach = (h, k) => THIGH * cos(h) + SHIN * cos(h - k) + 0.055, y = t.y ?? Math.max(reach(t.Lh, t.Lk), reach(t.Rh, t.Rk)) + t.lift;
-      const T = pl.trick, e = T ? T.t * T.t * (3 - 2 * T.t) * Math.PI * 2 : 0, side = pl.state === 'grind' ? 1.15 : 0; root.rotation.set(0, face + side, 0); root.scale.set(1 / Math.sqrt(t.sq), t.sq, pl.crash ? 0.6 : 1 / Math.sqrt(t.sq));
-      spin.position.y = MID; spin.rotation.set(flip ? flipDir * (1 - flip) * Math.PI * 2 : 0, 0, t.roll * D); if (T) spin.rotation.set(T.id === 'front' ? e : T.id === 'back' ? -e : T.id === 'left' || T.id === 'right' ? 0.7 * Math.sin(e / 2) : 0, T.id === 'spin' ? e * 2 : T.id === 'left' ? e : T.id === 'right' ? -e : T.id === 'sit' ? e : 0, T.id === 'left' ? e : T.id === 'right' ? -e : T.id === 'star' || T.id === 'fly' ? e : 0); else if (pl.state === 'ceil') spin.rotation.z = Math.PI; pelvis.position.y = y - MID;
+      const T = pl.trick || (me && C.act && C.act.trick), side = pl.state === 'grind' ? 1.15 : 0; root.rotation.set(0, face + side, 0); root.scale.set(1 / Math.sqrt(t.sq), t.sq, pl.crash ? 0.6 : 1 / Math.sqrt(t.sq));
+      spin.position.y = MID; spin.rotation.set(flip ? flipDir * (1 - flip) * Math.PI * 2 : 0, 0, t.roll * D); if (T) spin.rotation.set(...Tricks.at(T.id, T.t).rot); else if (pl.state === 'ceil') spin.rotation.z = Math.PI; if (t.back && !flip) { const r = spin.rotation; r.set(r.x + t.back[0], r.y + t.back[1], r.z + t.back[2]); } if (me) turned = T ? [spin.rotation.x, spin.rotation.y, spin.rotation.z] : t.back || [0, 0, 0]; pelvis.position.y = y - MID;
       pelvis.rotation.set(t.lean * D, 0, 0); chest.rotation.set(t.bend * D, turn, 0); neck.rotation.set(0, 0, 0); head.rotation.set((t.nod - t.bend * 0.4) * D, -turn - side * 0.85, 0);
       const up = (t.lean + t.bend) * 0.45;
       for (const [A, a, o, e, sd] of [[AL, t.La, t.Lo, t.Le, 1], [AR, t.Ra, t.Ro, t.Re, -1]]) { A.u.rotation.set(-(a + up) * D, 0, o * sd * D, 'ZXY'); A.l.rotation.set(-e * D, 0, 0); }
@@ -644,21 +660,28 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   function look(dx, dy) { C.yaw -= dx; C.pitch = Math.max(-0.95, Math.min(1.25, C.pitch + dy)); if (dx || dy) C.idle = 0; }
   const bv = new THREE.Vector3(), bq = new THREE.Quaternion();
   // The way a run went, drawn over everything. For watching a replay from above
-  let way = null; function wayLine(pts) {
+  let way = null; function wayLine(pts, hue) { // hue(n) gives the colour of point n, from 0 slow to 1 fast. Without it the line is pink
     if (way) { scene.remove(way); way.children.forEach(o => { o.geometry.dispose(); o.material.dispose(); }); way = null; } if (!pts) return; way = new THREE.Group(); const g = new THREE.BufferGeometry().setFromPoints(pts.map(p => V3(p[0], p[1] + 0.6, p[2])));
-    const o = { color: 0xff4d8d, depthTest: false, fog: false, transparent: true }; way.add(new THREE.Line(g, new THREE.LineBasicMaterial(o)), new THREE.Points(g.clone(), new THREE.PointsMaterial({ ...o, size: 3, sizeAttenuation: false }))); way.children.forEach(m => { m.frustumCulled = false; m.renderOrder = 9; }); scene.add(way);
+    if (hue) { const a = new Float32Array(pts.length * 3), c = new THREE.Color(); pts.forEach((_, n) => { c.setHSL(0.62 - 0.62 * hue(n), 1, 0.56).toArray(a, n * 3); }); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+    const o = { color: hue ? 0xffffff : 0xff4d8d, vertexColors: !!hue, depthTest: false, fog: false, transparent: true }; way.add(new THREE.Line(g, new THREE.LineBasicMaterial(o)), new THREE.Points(g.clone(), new THREE.PointsMaterial({ ...o, size: 3, sizeAttenuation: false }))); way.children.forEach(m => { m.frustumCulled = false; m.renderOrder = 9; }); scene.add(way);
   }
+  // Dots for finding things from far off: the checkpoints, and the runner. Same size on the screen however far away they are
+  const dotsM = (c, s) => { const m = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: c, size: s, sizeAttenuation: false, depthTest: false, fog: false, transparent: true })); m.frustumCulled = false; m.renderOrder = 10; m.visible = false; scene.add(m); return m; }, gateDots = dotsM(0xffd23f, 5), meEdge = dotsM(0x161c3a, 11), meDot = dotsM(0xffffff, 7);
+  for (const m of [meEdge, meDot]) m.geometry.setFromPoints([V3()]); function dots(list) { gateDots.geometry.dispose(); gateDots.geometry = new THREE.BufferGeometry().setFromPoints((list || []).map(p => V3(p[0], p[1], p[2]))); }
+  function dotsShow(on) { const d = Math.hypot(cam.position.x - pos.x, cam.position.y - pos.y, cam.position.z - pos.z); gateDots.visible = on && !!C.wide; for (const m of [meEdge, meDot]) { m.visible = on && d > 70; m.position.set(pos.x, pos.y + 1, pos.z); } }
+  // Which part of it to draw. at = the point the runner has reached: all of it, only what is ahead, only what is behind, or none
+  function wayAt(at, mode) { if (!way) return; const n = way.children[0].geometry.attributes.position.count, k = Math.max(0, Math.min(n, Math.round(at))); way.visible = mode !== 'off'; for (const o of way.children) o.geometry.setDrawRange(mode === 'ahead' ? k : 0, mode === 'ahead' ? n - k : mode === 'behind' ? k : n); }
   // Menu pages that show something off park the camera themselves: { yaw, pitch, dist, x, y, z (from the runner), side (how far right of centre it sits) }
   let aside = false; const cineM = new THREE.Matrix4(), cineQ = new THREE.Quaternion();
-  function parked(s) {
-    const cp = Math.cos(s.pitch), dx = Math.sin(s.yaw) * cp, dy = Math.sin(s.pitch), dz = Math.cos(s.yaw) * cp, x = pos.x + (s.x || 0), y = pos.y + (s.y || 0), z = pos.z + (s.z || 0); let R = s.dist; if (s.solid) { const h = World.ray(x, y, z, dx, dy, dz, R + 0.3, true); if (h) R = Math.max(1.2, h.t - 0.3); } if (s.slow) R = s.slow = R < s.slow ? R + (s.slow - R) * 0.8 : s.slow + (R - s.slow) * 0.06;
+  const R0 = s => s.dist || 0; function parked(s) {
+    const cp = Math.cos(s.pitch), dx = Math.sin(s.yaw) * cp, dy = Math.sin(s.pitch), dz = Math.cos(s.yaw) * cp, x = s.abs ? s.abs[0] : pos.x + (s.x || 0), y = s.abs ? s.abs[1] : pos.y + (s.y || 0), z = s.abs ? s.abs[2] : pos.z + (s.z || 0); reachTo(C.wide ? Math.max(0.4, R0(s) * 0.02) : 0.2, C.wide ? C.wide * 1.5 : 1500); let R = s.dist; if (s.solid) { const h = World.ray(x, y, z, dx, dy, dz, R + 0.3, true); if (h) R = Math.max(1.2, h.t - 0.3); } if (s.slow) R = s.slow = R < s.slow ? R + (s.slow - R) * 0.8 : s.slow + (R - s.slow) * 0.06;
     { const b = C.blend; if (b && !b.p) { b.p = C.off ? C.off.clone() : cam.position.clone().sub(pos); b.q = cam.quaternion.clone(); b.fov = cam.fov; } } cam.position.set(x + dx * R, y + dy * R, z + dz * R); cam.rotation.set(-s.pitch, s.yaw, 0, 'YXZ'); cam.fov = C.fov = s.fov || 50;
     if (C.blend) { const b = C.blend, k = Math.min(1, b.t / b.T), e = k * k * k * (k * (k * 6 - 15) + 10); if (k >= 1) C.blend = null; else { bv.copy(cam.position).sub(pos); cam.position.copy(b.p).lerp(bv, e).add(pos); bq.copy(cam.quaternion); cam.quaternion.copy(b.q).slerp(bq, e); cam.fov = C.fov = b.fov + (cam.fov - b.fov) * e; } } // glide over from wherever the view was
-    const W = target.width, Hh = target.height; cam.setViewOffset(W, Hh, -Math.round(W * (s.side || 0)), 0, W, Hh); aside = true; C.f.copy(pos); C.f.y += 1.6; C.was = null; root.visible = s.runner !== false;
+    const W = target.width, Hh = target.height; cam.setViewOffset(W, Hh, -Math.round(W * (s.side || 0)), Math.round(Hh * (s.low || 0)), W, Hh); aside = true; C.f.copy(pos); C.f.y += 1.6; C.was = null; root.visible = s.runner !== false;
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(1); sun.target.position.copy(pos); sun.position.copy(pos).addScaledVector(SUN, 160);
   }
   function camera(pl, dt) {
-    if (C.show) return parked(C.show); if (aside) { aside = false; cam.clearViewOffset(); cam.fov = 0; }
+    if (C.show) return parked(C.show); if (aside) { aside = false; cam.clearViewOffset(); cam.fov = 0; reachTo(0.2, 1500); }
     const p = pos, s = pl.speed, sp = Math.hypot(s, pl.v.y), fast = sp > 12 && !pl.rag ? 1 - Math.exp(-(sp - 12) / 34) : 0, e = r => 1 - Math.exp(-r * dt);
     C.idle += dt; // the view is yours: nothing here turns it except a string of hoops
     if (pl.ride > 0 && C.idle > 0.2) { if (s > 5) C.yaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, angDelta(Math.atan2(-pl.v.x, -pl.v.z), C.yaw) * e(5))); C.pitch += (0.2 - Math.atan2(pl.v.y, s) * 0.6 - C.pitch) * e(4); } // on a string of hoops, look where it's taking you
@@ -695,13 +718,14 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     else if (e === 'airjump') { burst(0xffffff, 1.8); flip = 1; flipDir = 1; held = 1; } else if (e === 'walljump') { burst(PAL.coral, 2, pl.wall); play('kick'); }
     else if (e === 'jump' || e === 'miss' || e === 'slide' || e === 'mantle') held = 1;
     else if (e === 'hoop') { for (let n = 0; n < d; n++) burst(PAL.hoops[d - 1], 4 + n * 3 + d); puff(d * 8, 4 + d * 3); C.kick = 8 + d * 6; held = 1; if (d > 1) { flip = 1; flipDir = 1; } } else if (e === 'light') puff(3, 4, 0.8); else if (e === 'boost' || e === 'thread') { puff(10, 6); C.kick = 7; }
+    else if (e === 'toy') { burst(World.TOYS[d].col, d === 'rocket' ? 26 : d === 'ice' ? 4 : 14); if (d !== 'ice' && d !== 'charge') { C.kick = d === 'rocket' || d === 'over' ? 18 : 10; held = 1; } if (d === 'rocket' || d === 'toss') puff(24, 14); if (d === 'toss') { flip = 1; flipDir = 1; } }
     else if (e === 'pad') { burst(PAL.yellow, 3); C.kick = 8; held = 1; } else if (e === 'launch') { burst(PAL.yellow, 16); puff(24, 14); C.kick = 16; flip = 1; flipDir = -1; held = 1; }
     else if (e === 'impact') { burst(0xffffff, 3, pl.wall); puff(10, 5, 1); C.kick = -8; held = 1; }
     else if (e === 'crash') { puff(26, 7, 1); held = 1; } else if (e === 'grab' || e === 'getup') { puff(4, 1.5, e === 'grab' ? 1.6 : 0); held = 1; }
   }
   let sparkT = 0; function sparks(pl, dt) { if ((sparkT -= dt) > 0) return; const g = pl.state === 'grind', d = pl.state === 'slide' && pl.drift > 15; if (!g && !d) return; sparkT = 0.035; puff(g ? 1 : pl.drift > TUNE.driftFull ? 4 : pl.drift > TUNE.driftFrom ? 2 : 1, g ? 2.5 : 4); }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
-    clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); if (C.pix !== pixNow) resize();
+    clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
     camera(pl, dt); renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); renderer.shadowMap.autoUpdate = true;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
@@ -716,5 +740,5 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); const url = renderer.domElement.toDataURL(); if (m) scene.remove(m); root.visible = true; for (const o of keep) o.visible = true; return url;
   }
   pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250, true); prime(); // enough to stand in before the first frame
-  return { trail: wayLine, wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  return { trail: wayLine, wayAt, dots, dotsShow, wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();

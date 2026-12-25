@@ -58,11 +58,11 @@ const Mega = (() => {
   }
 
   // Bind to one world: which landmark voxels fall in which cell
-  function bind(stream, tools, C, L, isHome) {
+  function bind(stream, tools, C, L, isHome, often = () => 1) {
     let memo = new Map(); const cellKey = (i, j, k) => ((i + 4096) * 8192 + j + 4096) * 8192 + k + 4096;
     function at(a, b, c) {
       const id = cellKey(a, b, c); let m = memo.get(id); if (m !== undefined) return m; m = null; const t = tools(stream(a, b, c, 800));
-      if (t.chance(0.5)) {
+      if (t.chance(0.5 * often())) {
         const z = size(t), q = z.q; m = { ...z, abc: [a, b, c] }; m.x = Math.round((a * GI + GI / 2 + t.num(-1, 1)) * C / q) * q; m.y = Math.round((c * GK + GK / 2 + t.num(-1.5, 1.5)) * L / q) * q; m.z = Math.round((b * GI + GI / 2 + t.num(-1, 1)) * C / q) * q; }
       if (memo.size > 1500) memo.clear(); memo.set(id, m); return m;
     }
