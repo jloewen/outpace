@@ -86,8 +86,8 @@ class Player {
   get roof() { return 1 + (this.mult - 1) * 0.35; } // hard speed limits rise less, so the world can keep up
   give(n) { this.stam = Math.min(TUNE.stamina, this.stam + n); }
   score(kind, pts, name) {
-    const seen = this.comboLog.filter(k => k === kind).length, was = Math.floor(this.combo); this.give((World.course && !World.course.def.hall ? TUNE.refillRun : TUNE.refill) * pts * (kind === "launch" ? TUNE.refillRamp : 1) * (World.course && !World.course.def.lean ? 1 : 1 - (1 - TUNE.refillFast) * Math.max(0, Math.min(1, (this.speed - 40) / 50))) * (1 + was * 0.08) / (1 + seen * (kind.includes('wall') ? 0.2 : 1.2))); // stamina comes from moving well, and from mixing it up
-    this.comboLog.push(kind); if (this.comboLog.length > 4) this.comboLog.shift();
+    const seen = this.comboLog.filter(k => k === kind).length, was = Math.floor(this.combo), stam = this.stam; this.give((World.course && !World.course.def.hall ? TUNE.refillRun : TUNE.refill) * pts * (kind === "launch" ? TUNE.refillRamp : 1) * (World.course && !World.course.def.lean ? 1 : 1 - (1 - TUNE.refillFast) * Math.max(0, Math.min(1, (this.speed - 40) / 50))) * (1 + was * 0.08) / (1 + seen * (kind.includes('wall') ? 0.2 : 1.2))); // stamina comes from moving well, and from mixing it up
+    if (this.stam > stam + 1e-3) this.emit('won', this.stam - stam); this.comboLog.push(kind); if (this.comboLog.length > 4) this.comboLog.shift();
     this.combo = Math.min(10, this.combo + pts / (1 + 0.5 * seen) / (1 + 0.15 * was)); const full = TUNE.comboTime - was * 0.15;
     this.comboT = pts >= 0.5 ? full : Math.min(full, Math.max(0, this.comboT) + 1.4); const now = Math.floor(this.combo); this.comboTop = Math.max(this.comboTop, now);
     this.on("combo", { name, up: now > was, level: now });
@@ -618,7 +618,8 @@ class Player {
         }
       });
     if (this.rag) return;
-    if (roof !== null && this.ceil <= 0 && this.inp.jump && !this.drop && this.speed > TUNE.ceilMin && this.ceilKey !== roof) { this.ceil = TUNE.ceilTime + Math.min(0.6, (this.speed - TUNE.ceilMin) * 0.02); this.ceilKey = roof; v.y = 0; this.emit('ceil'); }
+    if (roof !== null && this.ceil <= 0 && this.inp.jump && !this.drop && this.speed > TUNE.ceilMin && this.ceilKey !== roof && [0.15, 0.3].every(t => World.ray(this.p.x + v.x * t, this.p.y + 0.9, this.p.z + v.z * t, 0, 1, 0, 2.6))) { // only a ceiling that goes on ahead, not the underside of a ledge
+      this.ceil = TUNE.ceilTime + Math.min(0.6, (this.speed - TUNE.ceilMin) * 0.02); this.ceilKey = roof; v.y = 0; this.emit('ceil'); }
     // A tired pad stops bouncing and is just floor until you've rested or done something skilful
     if (bounced && bounced.kind === 'pad' && this.buf <= 0 && Math.max(bounced.pow || 27, -vy0 * TUNE.bounce) * TUNE.bounceTired ** this.padN < 8) { bounced = null; if (v.y < 0) v.y = 0; touchGround(0, 1, 0); }
     // Falling faster is for catching ramps, so pads and lips pay what a normal fall would

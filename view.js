@@ -294,15 +294,15 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   // Hat: every block of it in one mesh, so any hat costs a single draw
   const hat = mesh(head, new THREE.BufferGeometry(), hatM, 0, 0.5575, 0); hat.visible = false; hat.scale.setScalar(0.05);
   const facing_ = mesh(head, new THREE.BufferGeometry(), hatM, 0, 0.5575, 0), pack = mesh(chest, new THREE.BufferGeometry(), hatM, 0, 0.1, 0); for (const o of [facing_, pack]) { o.visible = false; o.scale.setScalar(0.05); }
-  const cube = new THREE.BoxGeometry(1, 1, 1); let outfit = Wear.DEF, wearT = 0;
+  const cube = new THREE.BoxGeometry(1, 1, 1); let outfit = Wear.DEF, wearT = 0, kitOn = null; const shoes = [];
   const extra = [[hat, 'hat', () => Wear.HATS], [facing_, 'face', () => Wear.FACES], [pack, 'back', () => Wear.BACKS]].map(([o, k, l]) => { const m = mesh(o, new THREE.BufferGeometry(), hatM, 0, 0, 0); m.visible = false; return { o, m, k, list: l() }; }); // the parts that move
-  function fidget(dt) { wearT += dt; for (const { m, k, list } of extra) { if (!m.visible) continue; const q = Wear.motion(outfit[k], list, wearT); if (!q) continue; const [x, y, z, ry, rz, at, s] = q; m.rotation.set(0, ry, rz); m.position.set(x + Math.sin(rz) * at, y + at * (1 - Math.cos(rz)), z); m.scale.setScalar(s); } }
+  function fidget(dt) { wearT += dt; for (const { m, k, list } of extra) { if (!m.visible) continue; const q = Wear.motion(outfit[k], list, wearT); if (!q) continue; const [x, y, z, ry, rz, at, s] = q; m.rotation.set(0, ry, rz); m.position.set(x + Math.sin(rz) * at, y + at * (1 - Math.cos(rz)), z); m.scale.setScalar(s); } if (shoes.length && shoes[0].m.visible) { const q = Wear.motion(outfit.shoe, Wear.SHOES, wearT); if (q) for (const { m } of shoes) { m.position.set(q[0], q[1], q[2]); m.rotation.y = q[3]; } } }
   function put(o, B) {
     o.visible = B.length > 0; o.geometry.dispose();
     if (B.length) { const g = join(B.map(([x, y, z, a, h, d]) => cut(a, h, d).translate(x, y, z))), c = new Float32Array(B.length * 108), k = new THREE.Color(); B.forEach((b, i) => { k.setHex(b[6]); for (let v = 0; v < 36; v++) c.set([k.r, k.g, k.b], (i * 36 + v) * 3); }); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('fin', new THREE.BufferAttribute(new Float32Array(B.length * 36).map((_, v) => Wear.finOf(B[v / 36 | 0][6])), 1)); o.geometry = g; }
   }
   function wear(w) {
-    outfit = w = Wear.clean(w); coat(ink, w.body); coat(coral, w.trim); coat(white, w.eye); [['h1', 'h2'], ['f1', 'f2'], ['b1', 'b2']].forEach(([a, b], n) => { const { o, m, k, list } = extra[n]; put(o, Wear.boxes(w[k], w[a], w[b], list, 0)); put(m, Wear.boxes(w[k], w[a], w[b], list, 1)); m.rotation.set(0, 0, 0); m.position.set(0, 0, 0); m.scale.setScalar(1); }); fidget(0); wake.set(w);
+    outfit = w = Wear.clean(w); coat(ink, w.body); coat(coral, w.trim); coat(white, w.eye); [['h1', 'h2'], ['f1', 'f2'], ['b1', 'b2']].forEach(([a, b], n) => { const { o, m, k, list } = extra[n]; put(o, Wear.boxes(w[k], w[a], w[b], list, 0)); put(m, Wear.boxes(w[k], w[a], w[b], list, 1)); m.rotation.set(0, 0, 0); m.position.set(0, 0, 0); m.scale.setScalar(1); }); for (const { o, m } of shoes) { put(o, Wear.boxes(w.shoe, w.g1, w.g2, Wear.SHOES, 0)); put(m, Wear.boxes(w.shoe, w.g1, w.g2, Wear.SHOES, 1)); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); } kitOn = Gear.setOf(w); fidget(0); wake.set(w);
     scarf.cut(w);
   }
   // Two square bars per limb, overlapping at the joint
@@ -313,6 +313,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   const AL = limb(chest, 0.16, 0.2, UPPER, FORE, 0.125), AR = limb(chest, -0.16, 0.2, UPPER, FORE, 0.125), LL = limb(pelvis, 0.085, 0, THIGH, SHIN, 0.145), LR = limb(pelvis, -0.085, 0, THIGH, SHIN, 0.145);
   for (const a of [AL, AR]) chunk(a.e, 0.19, 0.19, 0.19, coral, 0, -0.02, 0);
   for (const l of [LL, LR]) chunk(l.e, 0.18, 0.15, 0.32, coral, 0, 0.02, 0.06);
+  [LL, LR].forEach((l, n) => { const o = mesh(l.e, new THREE.BufferGeometry(), hatM, 0, 0, 0), m = mesh(o, new THREE.BufferGeometry(), hatM, 0, 0, 0); o.visible = m.visible = false; o.scale.set(n ? -0.05 : 0.05, 0.05, 0.05); shoes.push({ o, m }); });
   // ---------- aura: glowing shells round the figure that stream backwards with speed, plus after-images ----------
   const parts = []; root.traverse(o => { if (o.isMesh && (o.material === ink || o.material === coral)) parts.push(o); });
   const GHOSTS = 5, SHELLS = 3, auraM = new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: HU,
@@ -533,6 +534,14 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     paper.instanceColor.needsUpdate = true;
   }
   function partyStep(dt) { if (!paper || !paper.visible) return; for (let i = 0; i < PN; i++) { const b = bits[i]; let k = 0; if (b && b.t < b.life) { b.t += dt; b.v -= 9 * dt; const e = Math.exp(-(b.tall > 1 ? 0 : 1.6) * dt); b.u *= e; b.w *= e; if (b.tall === 1 && b.v < -2.2) b.v = -2.2; b.x += b.u * dt; b.y += b.v * dt; b.z += b.w * dt; if (b.y < b.f + 0.05) { b.y = b.f + 0.05; b.u = b.w = 0; } k = b.s * Math.min(1, (b.life - b.t) * 4); M.makeScale(k, k * b.tall, k).setPosition(b.x, b.y, b.z); } else M.makeScale(0, 0, 0); paper.setMatrixAt(i, M); } paper.instanceMatrix.needsUpdate = true; }
+  // A whole set worn together lets go of a few small blocks round the runner
+  const KN = 18, crumbs = []; let kitM = null, kitWas = null;
+  function kitStep(dt) {
+    const show = kitOn && root.visible; if (!show) { if (kitM) kitM.visible = false; return; } if (!kitM) { kitM = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial({ color: 0xffffff }), KN); kitM.frustumCulled = false; const c = new THREE.Color(); for (let i = 0; i < KN; i++) kitM.setColorAt(i, c); scene.add(kitM); } kitM.visible = true; const how = kitOn.how, c = new THREE.Color();
+    for (let i = 0; i < KN; i++) { let b = crumbs[i]; if (!b || kitWas !== kitOn) b = crumbs[i] = { t: 1, life: 0, k: 0 }; b.t += dt; if (b.t > b.life) { const a = Math.random() * 6.283, r = 0.45 + Math.random() * 0.5, first = !b.life; Object.assign(b, { a, r, x: pos.x + Math.cos(a) * r, z: pos.z + Math.sin(a) * r, y: pos.y + (how === 'fall' ? 1.9 + Math.random() * 0.5 : how === 'low' ? 0.08 : how === 'round' ? 0.4 + Math.random() * 1.3 : 0.3 + Math.random()), life: 0.9 + Math.random() * 1.1, k: 0.035 + Math.random() * 0.04, v: how === 'rise' ? 0.9 : how === 'fall' ? -0.95 : how === 'low' ? 0.35 : 0 }); b.t = first ? Math.random() * b.life : 0; kitM.setColorAt(i, c.setHex(kitOn.colours[i % kitOn.colours.length])); kitM.instanceColor.needsUpdate = true; }
+      let x = b.x, z = b.z; b.y += b.v * dt; if (how === 'round') { const q = b.a + b.t * 1.8; x = pos.x + Math.cos(q) * b.r; z = pos.z + Math.sin(q) * b.r; } else x += Math.sin(b.t * 4 + i) * 0.05; const f = b.t / b.life, k = b.k * Math.min(1, f * 6, (1 - f) * 4), y = how === 'round' ? pos.y + (b.y0 = b.y0 && b.t > dt ? b.y0 : 0.4 + (i % 6) * 0.25) : b.y; M.makeScale(k, k, k).setPosition(x, y, z); kitM.setMatrixAt(i, M); }
+    kitWas = kitOn; kitM.instanceMatrix.needsUpdate = true;
+  }
   function burst(color, size, n) {
     const m = bursts[bi++ % 12]; m.visible = true; m.userData = { t: 0, size }; m.material.color.setHex(color); m.position.copy(pos); m.position.y += n ? 1 : 0.15;
     m.quaternion.setFromUnitVectors(V3(0, 1, 0), n ? V3(n.x, 0, n.z) : V3(0, 1, 0));
@@ -627,7 +636,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     }
     for (const m of bursts) if (m.visible || m.userData.t < 0) { m.visible = m.userData.t >= 0; const u = m.userData; u.t += dt / 0.45; if (u.t < 0) continue; if (u.t >= 1) { m.visible = false; continue; } m.scale.setScalar(0.5 + u.size * (1 - (1 - u.t) ** 3)); m.material.opacity = 1 - u.t; }
     if (pl.state === 'slide' && pl.speed > 6 && Math.random() < dt * 40) puff(1, 1.2);
-    partyStep(dt); dust.forEach((d, i) => { d.t += dt / (d.life || 0.5); const k = d.t < 1 ? d.s * (1 - d.t) : 0; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; d.v -= (d.g ?? 5) * dt; if (d.g === 0) { const e = Math.exp(-2.6 * dt); d.u *= e; d.v *= e; d.w *= e; } M.makeScale(k, k, k).setPosition(d.x, d.y, d.z); dm.setMatrixAt(i, M); }); dm.instanceMatrix.needsUpdate = true;
+    partyStep(dt); kitStep(dt); dust.forEach((d, i) => { d.t += dt / (d.life || 0.5); const k = d.t < 1 ? d.s * (1 - d.t) : 0; d.x += d.u * dt; d.y += d.v * dt; d.z += d.w * dt; d.v -= (d.g ?? 5) * dt; if (d.g === 0) { const e = Math.exp(-2.6 * dt); d.u *= e; d.v *= e; d.w *= e; } M.makeScale(k, k, k).setPosition(d.x, d.y, d.z); dm.setMatrixAt(i, M); }); dm.instanceMatrix.needsUpdate = true;
   }
 
   // ---------- camera ----------
@@ -682,7 +691,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     else if (e === 'drifting') burst(d > 1 ? PAL.yellow : 0xffffff, 1.4 + d); else if (e === 'drift') { burst(PAL.yellow, 3 + d * 2); puff(14, 6); C.kick = 6 + d * 7; }
     else if (e === 'drop') { puff(5, 3, 1.6); flip = 0; held = 1; }
     else if (e === 'dash') { burst(0xffffff, 2.2); C.kick = 6; puff(5, 3); held = 1; }
-    else if (e === 'land') { bobV = Math.min(3.6, 0.8 + d * 0.09); C.dip = C.fx ? Math.min(0.5, d * 0.016) : 0; puff(Math.min(10, d / 2.5 | 0), 2.5); if (d > 9) play('land'); }
+    else if (e === 'land') { bobV = Math.min(3.6, 0.8 + d * 0.09); C.dip = C.fx ? Math.min(0.5, d * 0.016) : 0; if (C.fx && d > 9 && outfit.shoe !== 'none') burst(outfit.g1 & 0xffffff, Math.min(3, 0.9 + d * 0.04)); puff(Math.min(10, d / 2.5 | 0), 2.5); if (d > 9) play('land'); }
     else if (e === 'airjump') { burst(0xffffff, 1.8); flip = 1; flipDir = 1; held = 1; } else if (e === 'walljump') { burst(PAL.coral, 2, pl.wall); play('kick'); }
     else if (e === 'jump' || e === 'miss' || e === 'slide' || e === 'mantle') held = 1;
     else if (e === 'hoop') { for (let n = 0; n < d; n++) burst(PAL.hoops[d - 1], 4 + n * 3 + d); puff(d * 8, 4 + d * 3); C.kick = 8 + d * 6; held = 1; if (d > 1) { flip = 1; flipDir = 1; } } else if (e === 'light') puff(3, 4, 0.8); else if (e === 'boost' || e === 'thread') { puff(10, 6); C.kick = 7; }

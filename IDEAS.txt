@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 25 December 2026, version 3.15
+Updated 25 December 2026, version 3.16
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -59,14 +59,14 @@ Built in this order, each part tested and released. [x] = done.
 [x] Things that move: conveyor belts, trains, lifts. Never anything to wait for (70)
 
   PART 5: sound, sandbox and looks
-[ ] Songs for levels: random at first, yours to assign, also for levels you make (85, 91)
-[ ] Stamina you win flies into the bar (87)
-[ ] Music fades a little in a long drop and comes back when you land (88)
-[ ] A sandbox menu with its own key, and a small sign that says so (76)
-[ ] Finish poses as cosmetics, for sad, happy and ecstatic (100)
-[ ] Shoes, won like everything else (104)
-[ ] Matching sets with a small effect, looks only (101)
-[ ] Trophy room with medals and rare things, maybe in the Casino (103)
+[x] Songs for levels: random at first, yours to assign, also for levels you make (85, 91)
+[x] Stamina you win flies into the bar (87)
+[x] Music fades a little in a long drop and comes back when you land (88)
+[x] A sandbox menu with its own key, and a small sign that says so (76)
+[x] Finish poses as cosmetics, for sad, happy and ecstatic (100)
+[x] Shoes, won like everything else (104)
+[x] Matching sets with a small effect, looks only (101)
+[x] Trophy room with medals and rare things, maybe in the Casino (103)
 
   YOU SAID NO: hints (41), trading speed for height (68)
 
@@ -123,6 +123,13 @@ Write good, bad or a few words after each.
   b4. Ceilings, long enough:
   b5. Belts, trains and swaying decks, fun or annoying:
 
+  New in 3.16:
+  c1. Races, deliveries and high jumps in the sandbox, too easy or too hard for gold:
+  c2. Music sinking in a long drop, too much or too little:
+  c3. Stamina sparks, clear or distracting:
+  c4. Shoes, poses and sets, which are good and which should go:
+  c5. Trophy room, what is missing:
+
 
 ==================================================
 FIX
@@ -142,8 +149,8 @@ FIX
 CUT, HIDE OR SHRINK
 ==================================================
 [ ] 20 * M  Cut 10 to 15 more weak levels. 65 is a lot, and 40 great ones beat it.
-[ ] 24   M  Cut the plainest wardrobe items. 271 makes each prize feel small.
-[ ] 25   S  Cut the 101 goals to about 50 good ones.
+[ ] 24   M  Cut the plainest wardrobe items. 297 makes each prize feel small.
+[ ] 25   S  Cut the 111 goals to about 50 good ones.
 [ ] 26   S  Fewer signs in the air: lights, arrow boards, dotted lines, curtains, beams.
 [ ] 28   S  Music editor: put half the sliders under a More button.
 [ ] 29   S  Drop the triple pull, or make it the only pull.
@@ -231,7 +238,7 @@ DONE SO FAR
 Moves      Slides, wall runs, dash boosts, ledges, hoops, bunny hops, one stamina bar
 Levels     56 in five categories, medals, ghosts, replays, a finish scene
 Sandbox    Endless world, secret places, colours and layout you can change
-Rewards    101 goals, coins, a Casino with four games, 271 things to wear, 16 special finishes
+Rewards    111 goals, coins, a Casino with four games, 297 things to wear, 16 special finishes
 Controller Every screen and every level, prompts that follow what you hold, vibration
 Making     Drag and drop level designer, music editor
 Corner     A little screen you design: 21 shows, 22 frames, colours, 12 effects, size, place

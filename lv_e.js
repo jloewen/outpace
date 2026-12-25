@@ -63,7 +63,7 @@
   });
 
   // ---------- the levels ----------
-  const PAR = { railhead: 21, drillbit: 32, switchyard: 28, skyline: 29.5, livewire: 45, baggage: 18, rushhour: 26, upsidedown: 16, swingshift: 38 };
+  const PAR = { railhead: 21, drillbit: 32, switchyard: 28, skyline: 29.5, livewire: 45, baggage: 18, rushhour: 26, upsidedown: 16.5, swingshift: 42 };
   const L = (id, name, look, seq, over, seed = 1) => Levels.add(Kit.make({ id, name, cat: 'rails', look, seq, over, seed: seed * 7 + id.length, par: PAR[id] || 40 }));
   L('railhead', 'Railhead', 'meadow', 'rail L140 D30 x0 | gaps n3 g11 | rail L180 D44 x16 n2 > | hopper n3 L70 | rail L160 D30 x10 n3 y3 < | skips n2 g14 | hopper n4', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'gold' });
   L('drillbit', 'Drill Bit', 'forge', 'helix n1 R30 | rail L120 D20 | helix n2 R26 D20 > | leapwall n2 | helix n3 R32 D16 < | skips n3 g20 | rail L220 D70 x22 n3', { pal: 'Saffron', scenes: ['works', 'gears'], lamp: 'dusk' });
