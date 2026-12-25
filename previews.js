@@ -34,7 +34,7 @@ const Previews = (() => {
   const maps = {}; function map(def) {
     if (maps[def.id]) return maps[def.id]; const none = () => ({}), dry = def.dry; let c; def.dry = true; try { c = def.make({ block: none, slope: none, launch: none }, { boxes: [], deco: [], vols: [] }, null); } catch { return null; } finally { def.dry = dry; }
     const flat = p => [p[0] * 0.94 - p[2] * 0.34, p[2] * 0.42 + p[0] * 0.2 - p[1] * 0.9], R = c.route.map(flat), xs = R.map(p => p[0]), ys = R.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, k = Math.min(134 / (w || 1), 64 / (h || 1)), at = p => [(p[0] - x0) * k + 8 + (134 - w * k) / 2, (p[1] - y0) * k + 8 + (64 - h * k) / 2].map(Math.round);
-    return maps[def.id] = { d: 'M' + R.map(p => at(p).join(' ')).join('L'), gates: c.gates.slice(1).map(g => at(flat(g.p))), start: at(R[0]), length: c.length, ...climb(c), at: p => at(flat(p)) };
+    return maps[def.id] = { d: 'M' + R.map(p => at(p).join(' ')).join('L'), gates: c.gates.slice(1).map(g => at(flat(g.p))), start: at(R[0]), length: c.length, c: { route: c.route, gates: c.gates }, ...climb(c), at: p => at(flat(p)) };
   }
   // Two decorations for the menus: a runner on the spot, four steps, and a skyline to be coloured in by the page
   const dude = () => { const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 128; cv.height = 18; const t = { g, r: (x, y, w, h, m) => { g.fillStyle = hex(m === 0x1c2240 ? 0xf6f1e4 : m); g.fillRect(x, y, w, h); } }; for (let f = 0; f < 8; f++) body(t, f * 16 + 8, 8 + (f & 1), f < 5 ? f & 1 : f === 5 ? 2 : 3, f > 5 ? f - 5 : 0, f); return cv.toDataURL(); };

@@ -45,3 +45,18 @@ class Run {
   }
 }
 Run.LID = 26;
+// A launch point for practice, chosen by hand. s = { side: -1..1, fore: -1..1, up, back (metres), turn, tilt (degrees) }. Gives where you start, which way you fly, and if checkpoint n is already behind you
+Run.SPOT = { side: 0, fore: 0, up: 0, back: 0, turn: 0, tilt: 0 };
+Run.high = g => g.n[1] ? 0 : Math.max(4, Math.min(40, Math.floor(g.up + 1)));
+Run.launch = (c, n, s) => {
+  const g = c.gates[n], D = Math.PI / 180, yaw = Math.hypot(g.n[0], g.n[2]) > 0.1 ? Math.atan2(-g.n[0], -g.n[2]) : g.yaw, f = [-Math.sin(yaw), -Math.cos(yaw)];
+  if (g.n[1]) { // one you fall through: anywhere above its opening
+    const z = (g.zones || []).find(z => g.p[0] > z[0] && g.p[0] < z[2] && g.p[2] > z[1] && g.p[2] < z[3]), w = z ? Math.max(1, Math.min(z[2] - z[0], z[3] - z[1]) / 2 - 2) : Math.min(20, g.side - 2), x = z ? (z[0] + z[2]) / 2 : g.p[0], y = z ? (z[1] + z[3]) / 2 : g.p[2];
+    return { p: [x + (-f[1] * s.side + f[0] * s.fore) * w, g.p[1] + 3 + s.back, y + (f[0] * s.side + f[1] * s.fore) * w], dir: [0, -1, 0], past: false, wide: w };
+  }
+  let p = [g.p[0], g.p[1] - 4, g.p[2]], d = [f[0], f[1]], left = s.back; const R = c.route, w = Math.max(1, g.side - 2);
+  for (let k = Math.min(g.route, R.length - 1), stop = n > 0 ? c.gates[n - 1].route : 0; left > 0 && k > stop; k--) { const a = R[k], b = R[k - 1], l = Math.hypot(a[0] - b[0], a[2] - b[2]); if (l < 0.5) continue; const m = Math.min(l, left) / l; d = [(a[0] - b[0]) / l, (a[2] - b[2]) / l]; p = a.map((v, q) => v + (b[q] - v) * m); left -= l; }
+  const side = [d[0], d[1]], gx = g.p[0] - p[0] + side[1] * s.side * w, gz = g.p[2] - p[2] - side[0] * s.side * w, gl = Math.hypot(gx, gz); if (s.back >= 2 && gl > 4) d = [gx / gl, gz / gl]; // from further back you fly at the checkpoint, also round a corner
+  const a = s.turn * D, t = s.tilt * D, C = Math.cos(a), S = Math.sin(a), x = d[0] * C - d[1] * S, z = d[1] * C + d[0] * S, k = Math.cos(t);
+  return { p: [p[0] - side[1] * s.side * w, p[1] + Math.min(s.up, Run.high(g)), p[2] + side[0] * s.side * w], dir: [x * k, Math.sin(t), z * k], past: s.back < 2, wide: w };
+};

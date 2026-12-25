@@ -1,5 +1,5 @@
 OUTPACE IDEAS
-Updated 25 December 2026, version 3.19
+Updated 25 December 2026, version 3.20
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -36,7 +36,7 @@ Built in this order, each part tested and released. [x] = done.
 [x] Test files and notes out of the project (33)
 
   PART 2: runs
-[x] Practice: pick a checkpoint, see it on the map, pick a speed, get launched from behind it (46)
+[x] Practice: pick a checkpoint, see it on the turning map, pick a speed, choose where you launch from (46)
 [x] Watch best run from the level menu
 [x] Watch from many sides, also from above with the line you ran. In the game and in the designer (96)
 [x] A run as a code, to race a friend's ghost (52)
@@ -122,6 +122,11 @@ Write good, bad or a few words after each.
   b3. Drifting, does it pay too little or too much:
   b4. Ceilings, long enough:
   b5. Belts, trains and swaying decks, fun or annoying:
+
+  New in 3.20:
+  f1. Choosing your launch point in practice, easy to use, and which spot do you use most:
+  f2. The turning maps, chunky enough, and is the turning too fast or too slow:
+  f3. The new pointer, right shape and size:
 
   New in 3.19:
   e1. The starting screen: do the maps turn too fast, too slow or just right:

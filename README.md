@@ -32,6 +32,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `endless.js` | The endless run |
 | `tricks.js` | The 22 tricks and the page where you pick three |
 | `film.js` | Draws the moving level pictures from the level itself |
+| `map3.js` | The turning pixel maps of a level, and the picture where you put your launch point |
 | `title.js` | The starting screen: which maps turn in the background, the wipes, and its lettering. `Title.add` takes more maps |
 | `worlds.js` | Making your own sandbox: ready-made worlds, sky, rules and world codes |
 | `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |
