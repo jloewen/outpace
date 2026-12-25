@@ -641,7 +641,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     else if (e === 'airjump') { burst(0xffffff, 1.8); flip = 1; flipDir = 1; held = 1; } else if (e === 'walljump') { burst(PAL.coral, 2, pl.wall); play('kick'); }
     else if (e === 'jump' || e === 'miss' || e === 'slide' || e === 'mantle') held = 1;
     else if (e === 'hoop') { for (let n = 0; n < d; n++) burst(PAL.hoops[d - 1], 4 + n * 3 + d); puff(d * 8, 4 + d * 3); C.kick = 8 + d * 6; held = 1; if (d > 1) { flip = 1; flipDir = 1; } } else if (e === 'light') puff(3, 4, 0.8); else if (e === 'boost' || e === 'thread') { puff(10, 6); C.kick = 7; }
-    else if (e === 'pad') { burst(PAL.yellow, 3); C.kick = 8; held = 1; } else if (e === 'launch') { burst(PAL.yellow, 7); puff(24, 8); C.kick = 16; flip = 1; flipDir = -1; held = 1; }
+    else if (e === 'pad') { burst(PAL.yellow, 3); C.kick = 8; held = 1; } else if (e === 'launch') { burst(PAL.yellow, 16); puff(24, 14); C.kick = 16; flip = 1; flipDir = -1; held = 1; }
     else if (e === 'impact') { burst(0xffffff, 3, pl.wall); puff(10, 5, 1); C.kick = -8; held = 1; }
     else if (e === 'crash') { puff(26, 7, 1); held = 1; } else if (e === 'grab' || e === 'getup') { puff(4, 1.5, e === 'grab' ? 1.6 : 0); held = 1; }
   }

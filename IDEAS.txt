@@ -1,11 +1,12 @@
 DRIFTLINE IDEAS
-Updated 24 December 2026, version 3.10
+Updated 25 December 2026, version 3.11
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
 Or just tell me the numbers, like "yes to 4, 12 and 30, no to the rest of Casino".
 Size:  S = small   M = medium   L = big
 *  = the ones I would pick
++  = new since last time
 
 
 ==================================================
@@ -44,6 +45,9 @@ Write good, bad or a few words after each.
   p. Corner screen, which shows and frames are dull or ugly:
   q. Controller, do the sticks, buttons and vibration feel right:
   r. Medal times, now tighter, too hard or fair:
+  s. Stamina from ramps and at high speed, now lower, right or too scarce:
+  t. Music near 100%, clean or harsh:
+  u. The thin colour bands on hats and backs, fine or ugly:
 
 
 ==================================================
@@ -56,6 +60,9 @@ FIX
 [ ]  8   M  Finish reactions. They are a first version and need better animation.
 [ ] 10   S  Slower computers and other browsers. I have only tested on this one, in Edge.
 [ ] 11   S  Songs and levels live on one device. One button to move everything across.
+[ ] 12 *+S  A "note this spot" key. It saves the level, place and speed with a few words from you.
+            At the end you copy the list to me. Much easier than remembering what felt bad.
+[ ] 13  +M  A map of where you fall in each level, so the unfair spots stand out.
 
 
 ==================================================
@@ -73,6 +80,9 @@ CUT, HIDE OR SHRINK
 [ ] 31   M  Remove the secret places. 5 hours of looking may not be worth it.
 [ ] 32   S  Remove combo speed. Keep the combo as a score only.
 [ ] 33   S  Delete old test files and notes that are only for making the game.
+[ ] 34  +S  Settings: show the ten that matter, and put the rest under More.
+[ ] 35  +S  Fewer popups while you run. Name only the best moves, not every one.
+[ ] 36  +S  Wardrobe: a switch to show only what you own.
 
 
 ==================================================
@@ -83,6 +93,9 @@ NEW: STARTING OUT
 [ ] 42   S  Show the right move as a ghost at hard spots.
 [ ] 43   S  Easy mode: stamina refills by itself, no medals.
 [ ] 44   S  One clear "next level" button on the front page.
+[ ] 45 *+M  Rewind: hold a key to go back three seconds and try again. No medal for that run.
+[ ] 46  +S  Practise from any checkpoint you have reached, as often as you like.
+[ ] 47  +S  After a level, one tip on where you lost the most time against your best.
 
 NEW: REASONS TO COME BACK
 [ ] 50 * L  Daily run. A new short level every day, the same for everyone.
@@ -92,6 +105,10 @@ NEW: REASONS TO COME BACK
 [ ] 54   M  Endless run: a course that builds itself until you fall.
 [ ] 55   M  Marathon: a whole category in one go, one clock.
 [ ] 56   S  Stars for how you ran, as well as how fast: no falls, big combo.
+[ ] 57 *+M  Rivals. Each medal is a named runner with their own look, and you race them.
+            Beat one and you win what they wear.
+[ ] 58  +S  Bets: put coins on beating a time before you start.
+[ ] 59  +M  Hidden second exits in some levels, leading to a harder ending.
 
 NEW: MOVES
 [ ] 60 * M  Rails to grind, with a hop to switch between them.
@@ -101,6 +118,10 @@ NEW: MOVES
 [ ] 64   S  Vault over low blocks without slowing down.
 [ ] 65   M  Run along ceilings for a moment at very high speed.
 [ ] 66   S  Tricks in the air that build the combo, just for style.
+[ ] 67 *+M  Drift. Hold slide through a bend to charge up, let go for a burst.
+            It fits the name, and it rewards turning well rather than dashing.
+[ ] 68  +M  Trade speed for height: hit a wall very fast and run straight up it.
+[ ] 69  +S  Slipstream: run close behind your ghost for a little extra speed.
 
 NEW: LEVELS AND WORLD
 [ ] 70   M  Things that move: trains, lifts, swinging platforms you can ride.
@@ -111,6 +132,8 @@ NEW: LEVELS AND WORLD
 [ ] 75   M  Low gravity or mirrored levels as an unlock.
 [ ] 76   M  Things to do in the sandbox: short races, deliveries, high jump spots.
 [ ] 77   M  A map for the sandbox, with places you have found.
+[ ] 78 *+L  A level built to its song: platforms and gates move on the beat.
+[ ] 79  +M  Risky lines: a harder, faster way through every level, marked in one colour.
 
 NEW: FEEL AND SOUND
 [ ] 80 * S  Music that reacts: a drop on a perfect boost, muffled when you fall.
@@ -118,6 +141,9 @@ NEW: FEEL AND SOUND
 [ ] 82   S  A freeze of a split second on perfect moves.
 [ ] 83   S  Slow motion on the last jump of a gold run.
 [ ] 85   M  Pick a song for each level, or each category.
+[ ] 86  +S  The world notices you: birds scatter, flags whip, windows rattle as you pass.
+[ ] 87  +S  Stamina you win flies into the bar, so you see which move paid and how much.
+[ ] 88  +S  Go quiet just before a big drop, then bring everything back when you land.
 
 NEW: MAKING THINGS
 [ ] 90 * S  Share a level as a link. Today it is a code to paste.
@@ -126,18 +152,26 @@ NEW: MAKING THINGS
 [ ] 93   S  Ready-made starters: a slide level, a climb, a race.
 [ ] 94   S  Remember which songs and levels you like most, sorted to the top.
 [ ] 95   S  Photo mode with free camera, and poses for the runner.
+[ ] 96 *+S  Designer: draw the line you ran in your last test over the map.
+[ ] 97  +M  Designer: save a group of blocks as your own piece to use again.
+[ ] 98  +M  Designer: a make-me-a-start button that lays out a rough level to change.
 
 NEW: LOOKS AND REWARDS
 [ ] 100   S  Pick your own finish pose, won like clothes are.
 [ ] 101   S  Matching sets with a small extra effect when you wear all of it.
 [ ] 102   S  Give the hardest level of each category its own prize.
 [ ] 103   M  A room that shows your medals and rarest things.
+[ ] 104  +S  Shoes, with their own footprints and landing puffs.
+[ ] 105  +S  Let the finish on your clothes wake up with speed: plain when slow, full when fast.
+[ ] 106  +S  Share your look as a short code.
 
 NEW: GETTING IT OUT THERE
 [ ] 110   M  Play with a friend: two ghosts live at once. Needs a server.
 [ ] 111   L  Phone and tablet controls.
 [ ] 112   M  A page and short video to show the game to people.
 [ ] 113   L  Put it on itch.io or Steam. Trim and polish first.
+[ ] 114  +S  Save the finish scene as a short video, but only when you press the button.
+[ ] 115  +M  The Windows version tells you when there is a newer one.
 
 
 ==================================================

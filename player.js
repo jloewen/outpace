@@ -13,6 +13,7 @@ const TUNE = {
   stamina: 3, dashCost: 1, jumpCost: 0.6,  // one bar for dashes and air jumps, measured in dashes
   startStam: 1, backStam: 1.5,            // levels only: what you set off with, and what you have after a fall, however much you had before
   refill: 0.5, refillRun: 0.2, gateRefill: 0.5,           // what a fresh skilful move gives back in the sandbox and in a level (more with a combo going), and what a checkpoint does
+  refillRamp: 1, refillFast: 0.6,           // the share of that a ramp launch pays, and the share any move still pays at 90 and over (from 40 it starts to fall). That second one is for the sandbox and levels marked lean: elsewhere it cost too many runs
   stamRegen: 1, stamRegenAir: 5,           // sandbox only: seconds to win back one dash by itself, on the ground and in the air
   wallTime: 2.4,                           // seconds you can run along one wall. Wall runs and wall jumps cost no stamina
   slideFric: 1.6, slideGrav: 30, slideUp: 0.2, slideDrag: 0.0006, slideTurn: 3, slideKick: 3,
@@ -80,7 +81,7 @@ class Player {
   get roof() { return 1 + (this.mult - 1) * 0.35; } // hard speed limits rise less, so the world can keep up
   give(n) { this.stam = Math.min(TUNE.stamina, this.stam + n); }
   score(kind, pts, name) {
-    const seen = this.comboLog.filter(k => k === kind).length, was = Math.floor(this.combo); this.give((World.course && !World.course.def.hall ? TUNE.refillRun : TUNE.refill) * pts * (1 + was * 0.08) / (1 + seen * (kind.includes('wall') ? 0.2 : 1.2))); // stamina comes from moving well, and from mixing it up
+    const seen = this.comboLog.filter(k => k === kind).length, was = Math.floor(this.combo); this.give((World.course && !World.course.def.hall ? TUNE.refillRun : TUNE.refill) * pts * (kind === "launch" ? TUNE.refillRamp : 1) * (World.course && !World.course.def.lean ? 1 : 1 - (1 - TUNE.refillFast) * Math.max(0, Math.min(1, (this.speed - 40) / 50))) * (1 + was * 0.08) / (1 + seen * (kind.includes('wall') ? 0.2 : 1.2))); // stamina comes from moving well, and from mixing it up
     this.comboLog.push(kind); if (this.comboLog.length > 4) this.comboLog.shift();
     this.combo = Math.min(10, this.combo + pts / (1 + 0.5 * seen) / (1 + 0.15 * was)); const full = TUNE.comboTime - was * 0.15;
     this.comboT = pts >= 0.5 ? full : Math.min(full, Math.max(0, this.comboT) + 1.4); const now = Math.floor(this.combo); this.comboTop = Math.max(this.comboTop, now);
@@ -92,7 +93,7 @@ class Player {
   }
   emit(e, d) {
     this.on(e, d); const m = e === "perfect" ? { dash: [1, "Perfect dash"], wall: [1.3, "Perfect kick"], land: [1, "Clean landing"], ledge: [0.8, "Ledge slide"], pad: [0.8, "Perfect bounce"] }[d]
-      : e === "hoop" ? [0.35 + d * 0.15, ["Hoop", "Strong hoop", "Mega hoop"][d - 1]] : { launch: [0.8, "Launch"], walljump: [0.7, "Wall jump"], boost: [0.4, "Boost strip"], wall: [0.6, "Wall run"] }[e] || (e === "slide" && this.speed > this.top + 2 ? [0.25, "Slide"] : null);
+      : e === "hoop" ? [0.35 + d * 0.15, ["Hoop", "Strong hoop", "Mega hoop"][d - 1]] : { launch: [1.4, "Launch"], walljump: [0.7, "Wall jump"], boost: [0.4, "Boost strip"], wall: [0.6, "Wall run"] }[e] || (e === "slide" && this.speed > this.top + 2 ? [0.25, "Slide"] : null);
     if (m) this.score(e + (e === "perfect" ? d : ""), m[0], m[1]); else if (e === "crash") { this.carry = this.pool = 0; this.combo *= 0.4; this.comboT = Math.min(this.comboT, 2.5); }
     if (e === 'hoop' || (e === 'perfect' && d !== 'land')) this.landN = 0; if (e === 'perfect' || e === 'walljump' || e === 'grab' || e === 'hoop') this.padN = 0;
   }
@@ -534,15 +535,15 @@ class Player {
     if (bounced && bounced.kind === 'pad' && this.buf <= 0 && Math.max(bounced.pow || 27, -vy0 * TUNE.bounce) * TUNE.bounceTired ** this.padN < 8) { bounced = null; if (v.y < 0) v.y = 0; touchGround(0, 1, 0); }
     // Falling faster is for catching ramps, so pads and lips pay what a normal fall would
     if (bounced) { vy0 = Math.max(vy0, -TUNE.fall); this.dropLock = true; this.dove = false;
-      const lip = bounced.kind === 'launch', s = Math.hypot(pre.x, vy0, pre.z), h = lip ? Math.min(TUNE.maxSpeed * this.roof, Math.max(Math.hypot(pre.x, pre.z), this.lead)) : Math.hypot(pre.x, pre.z);
+      const lip = bounced.kind === 'launch', again = lip && this.lip === bounced.id && this.wallLock > 0, s = Math.hypot(pre.x, vy0, pre.z), h = lip ? Math.min(TUNE.maxSpeed * this.roof, Math.max(Math.hypot(pre.x, pre.z), this.lead)) : Math.hypot(pre.x, pre.z);
       if (lip) { // height on top of the speed you bring
-        v.y = Math.min(150, (TUNE.launch + TUNE.launchGain * s) * (bounced.pow || 1)); this.setH(pre.x, pre.z, Math.max(h, 12)); this.chain++; const w = World.course && World.vols(p.x, p.y, p.z).find(w => w.type === "aim" && p.x > w.lo[0] && p.x < w.hi[0] && p.y > w.lo[1] && p.y < w.hi[1] && p.z > w.lo[2] && p.z < w.hi[2]); if (w) this.aimed(w, h);
+        v.y = Math.min(150, (TUNE.launch + TUNE.launchGain * s) * (bounced.pow || 1)); this.setH(pre.x, pre.z, Math.max(h, 12)); if (!again) this.chain++; const w = World.course && World.vols(p.x, p.y, p.z).find(w => w.type === "aim" && p.x > w.lo[0] && p.x < w.hi[0] && p.y > w.lo[1] && p.y < w.hi[1] && p.z > w.lo[2] && p.z < w.hi[2]); if (w) this.aimed(w, h);
       } else { // pads: time a jump on contact for more than you came in with
         const good = this.buf > 0; v.y = Math.min(100, good ? Math.max((bounced.pow || 27) * 1.15 * TUNE.padUp, -vy0 * TUNE.bouncePerfect) : Math.max((bounced.pow || 27) * TUNE.padUp, -vy0 * TUNE.bounce) * TUNE.bounceTired ** this.padN); v.x = pre.x; v.z = pre.z;
         this.buf = 0; this.padN++; if (good) { this.chain++; this.emit('perfect', 'pad'); }
       }
       this.ground = false; this.coy = 0; this.slide = false; this.endDash(); this.lastWall = null; this.wallHops = 0; this.rising = false;
-      this.grip = 1; this.wallLock = lip ? 0.3 : 0; this.emit(lip ? 'launch' : 'pad', v.y); return;
+      this.grip = 1; this.wallLock = lip ? 0.3 : 0; this.lip = lip ? bounced.id : null; if (!again) this.emit(lip ? 'launch' : 'pad', v.y); return; // the feet can touch a lip for many steps in a row, and that is still one launch
     }
     // Stick to ground that falls away gently; fly off anything that drops faster
     if (!ground && was && !jumped) {
