@@ -599,6 +599,11 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   // Trails behind on a soft spring, widens with speed, never passes through geometry.
   function look(dx, dy) { C.yaw -= dx; C.pitch = Math.max(-0.95, Math.min(1.25, C.pitch + dy)); if (dx || dy) C.idle = 0; }
   const bv = new THREE.Vector3(), bq = new THREE.Quaternion();
+  // The way a run went, drawn over everything. For watching a replay from above
+  let way = null; function wayLine(pts) {
+    if (way) { scene.remove(way); way.children.forEach(o => { o.geometry.dispose(); o.material.dispose(); }); way = null; } if (!pts) return; way = new THREE.Group(); const g = new THREE.BufferGeometry().setFromPoints(pts.map(p => V3(p[0], p[1] + 0.6, p[2])));
+    const o = { color: 0xff4d8d, depthTest: false, fog: false, transparent: true }; way.add(new THREE.Line(g, new THREE.LineBasicMaterial(o)), new THREE.Points(g.clone(), new THREE.PointsMaterial({ ...o, size: 3, sizeAttenuation: false }))); way.children.forEach(m => { m.frustumCulled = false; m.renderOrder = 9; }); scene.add(way);
+  }
   // Menu pages that show something off park the camera themselves: { yaw, pitch, dist, x, y, z (from the runner), side (how far right of centre it sits) }
   let aside = false; const cineM = new THREE.Matrix4(), cineQ = new THREE.Quaternion();
   function parked(s) {
@@ -664,5 +669,5 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); const url = renderer.domElement.toDataURL(); if (m) scene.remove(m); root.visible = true; for (const o of keep) o.visible = true; return url;
   }
   pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250, true); prime(); // enough to stand in before the first frame
-  return { wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  return { trail: wayLine, wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();

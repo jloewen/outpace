@@ -76,7 +76,7 @@ class Player {
   // ---------- combo ----------
   // Every skilful move builds it, different moves build it fastest, and letting the timer run out drains it.
   // The bonus is gentle at first: about 5% at level 1, 20% at 3, 40% at 5, double at 10.
-  get mult() { const c = this.combo; return 1 + (0.05 * c + 0.005 * c * c) * TUNE.combo; }
+  get mult() { const c = TUNE.comboOff ? 0 : this.combo; return 1 + (0.05 * c + 0.005 * c * c) * TUNE.combo; }
   get top() { return TUNE.run * this.mult; }
   get roof() { return 1 + (this.mult - 1) * 0.35; } // hard speed limits rise less, so the world can keep up
   give(n) { this.stam = Math.min(TUNE.stamina, this.stam + n); }

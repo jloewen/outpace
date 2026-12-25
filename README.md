@@ -1,6 +1,6 @@
 # Driftline
 
-A third-person parkour game that runs in the browser: 56 levels in nine categories (start with First Steps), an endless sandbox with secret places, a level designer, a music editor, a corner screen to make your own, replays, 101 goals, a casino, 271 things to wear and 16 special finishes for their colours. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 56 levels in five categories (start with First Steps), an endless sandbox with secret places, a level designer, a music editor, a corner screen to make your own, replays, 101 goals, a casino, 271 things to wear and 16 special finishes for their colours. Built with Three.js, no build step.
 
 ## Play it locally
 
@@ -44,7 +44,6 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `studio.js` | Music editor |
 | `palettes.js` | Colours |
 | `world.js`, `mega.js`, `st_*.js` | The endless sandbox |
-| `test.js`, `pool.js`, `perf.js` | Development and testing only |
 | `IDEAS.txt` | What could be added, changed or cut next |
 
 ## Making a level

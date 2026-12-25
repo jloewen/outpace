@@ -1,6 +1,7 @@
 // Goals, and what they unlock. Half of what the runner can wear is won here by skill or exploring, the other half in the slot machine (shop.js).
 const Feats = (() => {
-  const CAT = { run: 'Running', dash: 'Dashing', slide: 'Sliding', wall: 'Wall running', climb: 'Climbing', fall: 'Falling', hoop: 'Hoops', bounce: 'Bouncing', route: 'Routes' };
+  // Two goals for each of these, by level category: all of it, or a first part of it. The ids are older than the categories, so nobody loses a goal they had
+  const CAT = { run: ['run', 'Speed'], dash: ['run', 'Speed', 8, 5], slide: ['down', 'Slides and drops'], wall: ['up', 'Walls and climbs'], climb: ['up', 'Walls and climbs', 6, 4], fall: ['down', 'Slides and drops', 7, 4], hoop: ['air', 'Air'], bounce: ['air', 'Air', 7, 4], route: ['route', 'Big maps'] };
   // What a few goals are for. The rest take the next thing from POOL
   const PRIZE = { levels20: 'fin 1', silver20: 'fin 2', km100: 'fin 9', cl200: 'fin 8', gold40: 'fin 16', prism25: 'fin 6', hoops3: 'fin 7', lights3: 'fin 14', first: 'hat grad', 'run:all': 'hat bunny', 'dash:all': 'hat fox', 'slide:all': 'hat santa', 'wall:all': 'hat ninja', 'climb:all': 'hat antlers', 'fall:all': 'hat cat', 'hoop:all': 'hat halo', 'bounce:all': 'hat shroom', 'route:all': 'hat pirate', combo5: 'pat 9', combo10: 'pat 11', flow30: 'cut 15', sonic: 'hat viking', warp: 'hat saucer', perfect: 'pat 10', kicks: 'hat horns', rings: 'cut 7', clean: 'hat duck', gold: 'hat crown', prism: 'hat unicorn', prisms: 'hat cube', rival: 'hat mouse', zones: 'hat cowboy', high: 'hat moon', deep: 'hat miner', build: 'hat hard',
     'climb:gold': 'hat plane', marathon: 'back flag', nodash: 'back shell', nodash10: 'back jet', all: 'back wings', prismall: 'hat emperor', falls: 'back balloon', crash: 'face nose', photo: 'hat visor', lights: 'hat candle', pads: 'hat frog', place1: 'back tanks', place2: 'hat campfire', place3: 'hat planet', place4: 'pat 25', place5: 'trail 17', place6: 'back phoenix', statue: 'hat castle', night: 'trail 13', ouch: 'face skull', spins: 'face monocle', coins: 'trail 15', warp2: 'face laser', deep2: 'face snork', high2: 'hat storm', goldall: 'back sword', ledges: 'back rod', hoops: 'back prop' };
@@ -22,7 +23,7 @@ goldall|Midas|Earn gold or better in every level|0 gold*
 prism|One of a kind|Earn a prism medal|1 prism
 prism10|Bright spark|Earn 10 prism medals|10 prism*
 prism25|Split the light|Earn 25 prism medals|25 prism*
-prisms|Every colour|Earn a prism medal in every category|9 prismcats*
+prisms|Every colour|Earn a prism medal in every category|5 prismcats*
 prismall|Untouchable|Earn a prism medal in every level|0 prism*
 combo5|Warming up|Reach a combo of 5
 combo10|Full flow|Reach a combo of 10
@@ -89,7 +90,7 @@ place6|It was real|Find the firebird's nest, the rarest place in the sandbox|*?
 statue|Statue|Stand perfectly still for two minutes in the sandbox|?
 night|Night owl|Play between three and four in the morning|?
 ouch|That left a mark|Crash into a wall at a speed of 90 or more|?`.split('\n')].map(l => { let [id, name, how, x = ''] = l.split('|'); const rare = x.includes('*'), secret = x.includes('?'), [goal, stat] = x.replace(/[*?]/g, '').split(' '); return { id, name, how, rare, secret, stat: stat || '', goal: +goal || 0 }; });
-  { const at = LIST.findIndex(f => f.id === 'combo5'), more = []; for (const c in CAT) more.push({ id: c + ':all', name: CAT[c] + ' done', how: `Finish every ${CAT[c]} level`, stat: c + '.done', goal: 0 }, { id: c + ':gold', name: CAT[c] + ' ace', how: `Earn gold or better in every ${CAT[c]} level`, stat: c + '.gold', goal: 0, rare: true }); LIST.splice(at, 0, ...more); }
+  { const at = LIST.findIndex(f => f.id === 'combo5'), more = []; for (const c in CAT) { const [k, n, a, g] = CAT[c]; more.push({ id: c + ':all', name: n + (a ? ' regular' : ' done'), how: a ? `Finish ${a} levels in ${n}` : `Finish every level in ${n}`, stat: k + '.done', goal: a || 0 }, { id: c + ':gold', name: n + (g ? ' talent' : ' ace'), how: g ? `Earn gold or better in ${g} levels in ${n}` : `Earn gold or better in every level in ${n}`, stat: k + '.gold', goal: g || 0, rare: true }); } LIST.splice(at, 0, ...more); }
   for (const f of LIST) { [f.kind, f.what] = (PRIZE[f.id] || POOL.shift() || 'hat cap').split(' '); }
   // The hard ones pay out the strangest things. What each used to give is kept in f.was, so nobody loses anything they had won
   const BETTER = { prismall: 'hat hole', goldall: 'back arms', all: 'back door', flow60: 'face scan', high2: 'hat abduct', rings30: 'back portal', kicks14: 'back legs', perfect10: 'hat disco', prism10: 'hat atom', clean30: 'hat hand', 'run:gold': 'hat goose', 'dash:gold': 'hat load', 'slide:gold': 'back sub', 'wall:gold': 'hat mini', 'climb:gold': 'hat house', 'fall:gold': 'back anchor', 'hoop:gold': 'hat alien', 'bounce:gold': 'hat toaster', 'route:gold': 'hat cursor' };

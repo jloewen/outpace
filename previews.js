@@ -106,7 +106,7 @@ const Previews = (() => {
   const maps = {}; function map(def) {
     if (maps[def.id]) return maps[def.id]; const none = () => ({}), dry = def.dry; let c; def.dry = true; try { c = def.make({ block: none, slope: none, launch: none }, { boxes: [], deco: [], vols: [] }, null); } catch { return null; } finally { def.dry = dry; }
     const flat = p => [p[0] * 0.94 - p[2] * 0.34, p[2] * 0.42 + p[0] * 0.2 - p[1] * 0.9], R = c.route.map(flat), xs = R.map(p => p[0]), ys = R.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, k = Math.min(134 / (w || 1), 64 / (h || 1)), at = p => [(p[0] - x0) * k + 8 + (134 - w * k) / 2, (p[1] - y0) * k + 8 + (64 - h * k) / 2].map(Math.round);
-    return maps[def.id] = { d: 'M' + R.map(p => at(p).join(' ')).join('L'), gates: c.gates.slice(1).map(g => at(flat(g.p))), start: at(R[0]), length: c.length };
+    return maps[def.id] = { d: 'M' + R.map(p => at(p).join(' ')).join('L'), gates: c.gates.slice(1).map(g => at(flat(g.p))), start: at(R[0]), length: c.length, at: p => at(flat(p)) };
   }
   return { painter: paint, get(id, palName) { id = id || 'sandbox'; if (!cache[id]) cache[id] = scene(id, palName, 0).toDataURL(); return cache[id]; }, map,
     moving(id, palName) { id = id || 'sandbox'; return cache[id + '*'] = cache[id + '*'] || strip(k => scene(id, palName, k)); }, movingOwn: def => strip(k => { const t = paint((Kit.LOOKS[def.look] || Kit.LOOKS.meadow).pal, k); kitScene(t, def, made); return t.cv; }),

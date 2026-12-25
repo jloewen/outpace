@@ -72,7 +72,16 @@ const Replay = (() => {
     try { localStorage.setItem(GHOST + id, JSON.stringify({ ...info, n, hz: HZ / THIN, d: pack(R, n) })); } catch {}
   }
   function loadGhost(id) { try { const o = JSON.parse(localStorage.getItem(GHOST + id)); return o && { ...o, rows: unpack(o.d, o.n), ev: [], rags: {}, d: 0 }; } catch { return null; } }
+  // A best run as a code a friend can race: which level, which layout of it, the time, and the packed samples
+  function code(id) { try { const o = JSON.parse(localStorage.getItem(GHOST + id)); return o ? ['driftrun', id, o.rev || 1, o.t.toFixed(3), o.n, o.hz, o.d].join(':') : ''; } catch { return ''; } }
+  function fromCode(text) {
+    const m = /^\s*driftrun:([a-z]{1,20}):(\d{1,4}):(\d{1,4}\.\d{1,3}):(\d{1,5}):(\d{1,2}):([A-Za-z0-9+\/=]{8,200000})\s*$/.exec(text || ''); if (!m) return null; const o = { lv: m[1], rev: +m[2], t: +m[3], n: +m[4], hz: +m[5], d: m[6] }; if (o.n < 10 || o.n > MAX || o.hz !== HZ / THIN) return null;
+    try { const R = unpack(o.d, o.n); for (let i = 0; i < R.length; i++) if (!Number.isFinite(R[i]) || Math.abs(R[i]) > 1e5) return null; } catch { return null; } return o;
+  }
+  const keepGhost = (id, o) => { try { localStorage.setItem(GHOST + id, JSON.stringify({ t: o.t, rev: o.rev, n: o.n, hz: o.hz, d: o.d })); return true; } catch { return false; } };
+  // The way it went, as points
+  const line = (t, every = 1) => { const l = []; for (let i = 0; i < t.n; i += every) l.push([t.rows[i * N], t.rows[i * N + 1], t.rows[i * N + 2]]); return l; };
   // When in the recording did its clock read s?
   function when(t, s) { const R = t.rows, at = i => R[i * N + 21]; let a = 0, b = t.n - 1; const H = t.hz || HZ; if (s >= at(b)) return b / H; while (b - a > 1) { const m = (a + b) >> 1; if (at(m) <= s) a = m; else b = m; } const d = at(b) - at(a); return (a + (d > 1e-6 && d < 0.4 ? (s - at(a)) / d : 0)) / H; }
-  return { saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
+  return { code, fromCode, keepGhost, line, saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
 })();

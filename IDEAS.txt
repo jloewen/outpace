@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 25 December 2026, version 3.12
+Updated 25 December 2026, version 3.13
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -17,9 +17,58 @@ So: play, fix, trim, and only then add.
 
   1st  Play for an hour and fill in PLAY AND TELL ME below.
   2nd  Fix what felt bad.
-  3rd  Trim: cut more of the weakest levels (20) and hide the clutter (23).
-  4th  Make the first ten minutes great for a new player (40, 41).
-  5th  Then one big new thing. My pick is a daily run (50).
+  3rd  The plan below, part by part.
+
+
+==================================================
+YOU SAID YES: THE PLAN  (25 December 2026)
+==================================================
+Built in this order, each part tested and released. [x] = done.
+
+  PART 1: a simpler start
+[x] Fewer, bigger categories, with each level where it fits best (27)
+[x] One level open in each category. Playing opens more. Dev mode opens all
+[x] Casino, designers and wardrobe hidden until a few levels are done (23)
+[x] Settings: the ones that matter first, the rest under More (34)
+[x] Fewer popups while you run (35)
+[x] Wardrobe: a switch to show only what you own (36)
+[x] Dev mode: combo speed on, or score only (32)
+[x] Test files and notes out of the project (33)
+
+  PART 2: runs
+[x] Practice: pick a checkpoint, see it on the map, pick a speed, get launched from behind it (46)
+[x] Watch best run from the level menu
+[x] Watch from many sides, also from above with the line you ran. In the game and in the designer (96)
+[x] A run as a code, to race a friend's ghost (52)
+[x] Copy and paste codes for your own levels and songs
+[x] Stats for each level: times played, best times and more. Most played levels (94)
+
+  PART 3: reasons to come back
+[ ] Stars on top of the time medals (56)
+[ ] Rivals: each medal is a named runner with their own look. Watch them up to gold, not Prism (57)
+[ ] Bets on your own time. Nothing up to gold, more the faster you are past it,
+    and easy runs cannot be repeated for endless money (58)
+[ ] A sandbox category: the sandbox, the endless run (54), the marathon (55)
+[ ] Low gravity and mirrored levels to unlock (75)
+
+  PART 4: moves
+[ ] Run along ceilings for a moment at very high speed (65)
+[ ] Trick button. Direction picks the trick. Still in it when you touch something: ragdoll (66)
+[ ] Drift: only a long, turning slide builds up enough to pay (67)
+[ ] Rails: 5 levels in their own category as a test, before they go anywhere else (60)
+[ ] Things that move: conveyor belts, trains, lifts. Never anything to wait for (70)
+
+  PART 5: sound, sandbox and looks
+[ ] Songs for levels: random at first, yours to assign, also for levels you make (85, 91)
+[ ] Stamina you win flies into the bar (87)
+[ ] Music fades a little in a long drop and comes back when you land (88)
+[ ] A sandbox menu with its own key, and a small sign that says so (76)
+[ ] Finish poses as cosmetics, for sad, happy and ecstatic (100)
+[ ] Shoes, won like everything else (104)
+[ ] Matching sets with a small effect, looks only (101)
+[ ] Trophy room with medals and rare things, maybe in the Casino (103)
+
+  YOU SAID NO: hints (41), trading speed for height (68)
 
 
 ==================================================
@@ -55,6 +104,12 @@ Write good, bad or a few words after each.
   x. Prize wheel, coin drop and three boxes, which is the most fun and which is dull:
   y. Prices and prizes of the new games, too kind or too mean:
 
+  New in 3.13:
+  z1. The five categories, any level still in the wrong one:
+  z2. Levels opening one by one, too slow or right:
+  z3. Practice, does the launch give you enough time to react:
+  z4. Watching a run, is a side or angle missing:
+
 
 ==================================================
 FIX
@@ -74,68 +129,43 @@ FIX
 CUT, HIDE OR SHRINK
 ==================================================
 [ ] 20 * M  Cut 10 to 15 more weak levels. 56 is still a lot, and 40 great ones beat it.
-[ ] 23 * S  Hide the Casino, designers and wardrobe until a few levels are done.
 [ ] 24   M  Cut the plainest wardrobe items. 271 makes each prize feel small.
 [ ] 25   S  Cut the 101 goals to about 50 good ones.
 [ ] 26   S  Fewer signs in the air: lights, arrow boards, dotted lines, curtains, beams.
-[ ] 27   S  Merge the smaller level categories. Nine is a lot to choose from.
 [ ] 28   S  Music editor: put half the sliders under a More button.
 [ ] 29   S  Drop the triple pull, or make it the only pull.
 [ ] 30   M  Remove the Casino. Sell prizes in a plain shop, or give them for goals.
 [ ] 31   M  Remove the secret places. 5 hours of looking may not be worth it.
-[ ] 32   S  Remove combo speed. Keep the combo as a score only.
-[ ] 33   S  Delete old test files and notes that are only for making the game.
-[ ] 34  +S  Settings: show the ten that matter, and put the rest under More.
-[ ] 35  +S  Fewer popups while you run. Name only the best moves, not every one.
-[ ] 36  +S  Wardrobe: a switch to show only what you own.
 
 
 ==================================================
 NEW: STARTING OUT
 ==================================================
 [ ] 40 * M  Three short levels that each teach one thing: slide, wall jump, dash jump.
-[ ] 41 * S  A hint only when you fail the same spot three times.
 [ ] 42   S  Show the right move as a ghost at hard spots.
 [ ] 43   S  Easy mode: stamina refills by itself, no medals.
 [ ] 44   S  One clear "next level" button on the front page.
 [ ] 45 *+M  Rewind: hold a key to go back three seconds and try again. No medal for that run.
-[ ] 46  +S  Practise from any checkpoint you have reached, as often as you like.
 [ ] 47  +S  After a level, one tip on where you lost the most time against your best.
 
 NEW: REASONS TO COME BACK
 [ ] 50 * L  Daily run. A new short level every day, the same for everyone.
 [ ] 51   M  Weekly challenge: one level with a twist, like no dashing.
-[ ] 52 * M  Share a run as a code, so a friend can race your ghost. No server needed.
 [ ] 53   L  Online leaderboards. Needs a server, and someone to look after it.
-[ ] 54   M  Endless run: a course that builds itself until you fall.
-[ ] 55   M  Marathon: a whole category in one go, one clock.
-[ ] 56   S  Stars for how you ran, as well as how fast: no falls, big combo.
-[ ] 57 *+M  Rivals. Each medal is a named runner with their own look, and you race them.
-            Beat one and you win what they wear.
-[ ] 58  +S  Bets: put coins on beating a time before you start.
 [ ] 59  +M  Hidden second exits in some levels, leading to a harder ending.
 
 NEW: MOVES
-[ ] 60 * M  Rails to grind, with a hop to switch between them.
 [ ] 61   M  Swing from ropes or poles. Let go at the right time for speed.
 [ ] 62   M  Grapple points: a short pull that keeps your speed.
 [ ] 63   S  Roll on landing. Time it and you skip the hard landing.
 [ ] 64   S  Vault over low blocks without slowing down.
-[ ] 65   M  Run along ceilings for a moment at very high speed.
-[ ] 66   S  Tricks in the air that build the combo, just for style.
-[ ] 67 *+M  Drift. Hold slide through a bend to charge up, let go for a burst.
-            It fits the name, and it rewards turning well rather than dashing.
-[ ] 68  +M  Trade speed for height: hit a wall very fast and run straight up it.
 [ ] 69  +S  Slipstream: run close behind your ghost for a little extra speed.
 
 NEW: LEVELS AND WORLD
-[ ] 70   M  Things that move: trains, lifts, swinging platforms you can ride.
 [ ] 71   M  Levels that fall apart behind you.
 [ ] 72 * M  Chase: something big is behind you, and slowing down loses.
 [ ] 73   M  A final level for each category that mixes everything it taught.
 [ ] 74   S  Night, rain and storm versions of the best levels.
-[ ] 75   M  Low gravity or mirrored levels as an unlock.
-[ ] 76   M  Things to do in the sandbox: short races, deliveries, high jump spots.
 [ ] 77   M  A map for the sandbox, with places you have found.
 [ ] 78 *+L  A level built to its song: platforms and gates move on the beat.
 [ ] 79  +M  Risky lines: a harder, faster way through every level, marked in one colour.
@@ -145,28 +175,18 @@ NEW: FEEL AND SOUND
 [ ] 81   S  Footsteps that change with the surface.
 [ ] 82   S  A freeze of a split second on perfect moves.
 [ ] 83   S  Slow motion on the last jump of a gold run.
-[ ] 85   M  Pick a song for each level, or each category.
 [ ] 86  +S  The world notices you: birds scatter, flags whip, windows rattle as you pass.
-[ ] 87  +S  Stamina you win flies into the bar, so you see which move paid and how much.
-[ ] 88  +S  Go quiet just before a big drop, then bring everything back when you land.
 
 NEW: MAKING THINGS
 [ ] 90 * S  Share a level as a link. Today it is a code to paste.
-[ ] 91   S  Pick one of your songs for a level you made.
 [ ] 92   M  Build in the level itself, walking or flying around.
 [ ] 93   S  Ready-made starters: a slide level, a climb, a race.
-[ ] 94   S  Remember which songs and levels you like most, sorted to the top.
 [ ] 95   S  Photo mode with free camera, and poses for the runner.
-[ ] 96 *+S  Designer: draw the line you ran in your last test over the map.
 [ ] 97  +M  Designer: save a group of blocks as your own piece to use again.
 [ ] 98  +M  Designer: a make-me-a-start button that lays out a rough level to change.
 
 NEW: LOOKS AND REWARDS
-[ ] 100   S  Pick your own finish pose, won like clothes are.
-[ ] 101   S  Matching sets with a small extra effect when you wear all of it.
 [ ] 102   S  Give the hardest level of each category its own prize.
-[ ] 103   M  A room that shows your medals and rarest things.
-[ ] 104  +S  Shoes, with their own footprints and landing puffs.
 [ ] 105  +S  Let the finish on your clothes wake up with speed: plain when slow, full when fast.
 [ ] 106  +S  Share your look as a short code.
 
@@ -196,7 +216,7 @@ I would not add: enemies, a speed limit, real money.
 DONE SO FAR
 ==================================================
 Moves      Slides, wall runs, dash boosts, ledges, hoops, bunny hops, one stamina bar
-Levels     56 in nine categories, medals, ghosts, replays, a finish scene
+Levels     56 in five categories, medals, ghosts, replays, a finish scene
 Sandbox    Endless world, secret places, colours and layout you can change
 Rewards    101 goals, coins, a Casino with four games, 271 things to wear, 16 special finishes
 Controller Every screen and every level, prompts that follow what you hold, vibration
