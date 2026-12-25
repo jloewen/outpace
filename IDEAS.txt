@@ -1,5 +1,5 @@
 DRIFTLINE IDEAS
-Updated 25 December 2026, version 3.16
+Updated 25 December 2026, version 3.17
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -122,6 +122,14 @@ Write good, bad or a few words after each.
   b3. Drifting, does it pay too little or too much:
   b4. Ceilings, long enough:
   b5. Belts, trains and swaying decks, fun or annoying:
+
+  New in 3.17:
+  [ ] The new menus: can somebody who has never seen the game find everything?
+  [ ] Which menu colours should be the usual ones? (Settings, Menu colours)
+  [ ] The moving pictures of the levels: good, or still too much?
+  [ ] Prize wheel: easy to follow while it spins?
+  [ ] Coin drop: is dropping lots of coins at once fun, or over too fast?
+  [ ] The racer: easy enough to see, without being in the way?
 
   New in 3.16:
   c1. Races, deliveries and high jumps in the sandbox, too easy or too hard for gold:

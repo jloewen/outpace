@@ -2,7 +2,7 @@
 const Previews = (() => {
   const W = 96, H = 54, cache = {}, hex = c => typeof c === 'string' ? c : '#' + c.toString(16).padStart(6, '0');
   const mix = (a, b, t) => { const f = s => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s; return f(16) | f(8) | f(0); };
-  function painter(pal, step = 0) { // step: 0 to 3, one frame of the runner's stride
+  function painter(pal) {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); let seed = 7; const c = pal.c;
     const r = (x, y, w, h, col) => { g.fillStyle = hex(col); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -12,7 +12,7 @@ const Previews = (() => {
     // Block with a lit top and a shaded right side
     const block = (x, y, w, h, body, top = c.top, t = 2) => { r(x, y, w, h, body); r(x + w - Math.max(1, w * 0.2), y, Math.max(1, w * 0.2), h, mix(body, 0x10142a, 0.25)); r(x, y, w, t, top); };
     // The runner, eleven pixels tall, mid stride
-    const man = (x, y, air) => { const k = 0x1c2240, s = 0xff6f57; if (step) { for (const [d, h] of [[6, 1], [11, 5], [8, 8]]) r(x - d - (step * 5 + h * 3) % 12, y + h, 4, 1, 0xffffff); if (step & 1) y--; if (step > 1) air = !air; } r(x + 2, y, 3, 1, k); r(x + 1, y + 1, 5, 3, k); r(x + 2, y + 4, 3, 1, s); r(x - 3, y + (air ? 2 : 4), 5, 1, s); r(x + 5, y + 2, 1, 1, 0xffffff); r(x + 3, y + 5, 2, 3, k); r(x + 5, y + 5, 2, 1, k); r(x + 1, y + 6, 2, 1, k); r(x + (air ? 5 : 4), y + 8, 1, 2, k); r(x + (air ? 1 : 2), y + 8, 1, 2, k); r(x + (air ? 6 : 5), y + (air ? 9 : 10), 2, 1, s); r(x + (air ? 0 : 1), y + 10, 2, 1, s); };
+    const man = (x, y, air) => { const k = 0x1c2240, s = 0xff6f57; r(x + 2, y, 3, 1, k); r(x + 1, y + 1, 5, 3, k); r(x + 2, y + 4, 3, 1, s); r(x - 3, y + (air ? 2 : 4), 5, 1, s); r(x + 5, y + 2, 1, 1, 0xffffff); r(x + 3, y + 5, 2, 3, k); r(x + 5, y + 5, 2, 1, k); r(x + 1, y + 6, 2, 1, k); r(x + (air ? 5 : 4), y + 8, 1, 2, k); r(x + (air ? 1 : 2), y + 8, 1, 2, k); r(x + (air ? 6 : 5), y + (air ? 9 : 10), 2, 1, s); r(x + (air ? 0 : 1), y + 10, 2, 1, s); };
     return { cv, g, r, rnd, sky, disc, ring, block, man, c, pal, mix };
   }
   const SCENE = {
@@ -108,16 +108,43 @@ const Previews = (() => {
     // Step the backdrop back, so the front reads
     t.g.globalAlpha = 0.42; t.r(0, 0, W, H, t.pal.sky[1]); t.g.globalAlpha = 1; front(t, def);
   }
-  const paint = (palName, step) => painter([...PALETTES, PALETTES.play, PALETTES.blank].find(p => p.name === palName) || PALETTES[0], step);
-  const scene = (id, palName, step) => { const t = paint(palName, step), def = !SCENE[id] && Levels.list.find(d => d.id === id); if (def && FRONT[id]) kitScene(t, def, FRONT[id]); else (SCENE[id] || SCENE.sandbox)(t); return t.cv; };
-  const strip = draw => { const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W * 4; cv.height = H; for (let k = 0; k < 4; k++) g.drawImage(draw(k), W * k, 0); return cv.toDataURL(); };
+  const paint = palName => painter([...PALETTES, PALETTES.play, PALETTES.blank].find(p => p.name === palName) || PALETTES[0]);
+  const scene = (id, palName, f) => { const t = paint(palName), def = !SCENE[id] && Levels.list.find(d => d.id === id); if (f !== undefined) acted(t, f, KIND(id)); if (def && FRONT[id]) kitScene(t, def, FRONT[id]); else (SCENE[id] || SCENE.sandbox)(t); return t.cv; };
+  // The big picture of a level is a short film. The runner comes in, does what the level is about, and leaves
+  const FRAMES = 24, KIND = id => { const c = Levels.CATS.find(c => c.levels().some(d => d.id === id)); return c ? c[0] : id === 'casino' ? 'stand' : 'run'; };
+  function body(t, x, y, how, turn, f) { // how: 0 and 1 running, 2 in the air, 3 tucked, 4 sliding, 5 against a wall, 6 standing
+    const g = t.g, k = 0x1c2240, s = 0xff6f57, w = 0xffffff, r = (a, b, c, d, m) => t.r(a, b, c, d, m), edge = () => { r(-1, -6, 4, 1, w); };
+    g.save(); g.translate(Math.round(x), Math.round(y)); if (turn) g.rotate(turn * Math.PI / 2); void edge;
+    const head = (a, b) => { r(a + 1, b, 3, 1, k); r(a, b + 1, 5, 3, k); r(a + 4, b + 1, 1, 1, w); }, scarf = (a, b) => { r(a, b, 3, 1, s); r(a - 5, b + (f & 1), 5, 1, s); };
+    if (how === 4) { head(-5, -3); scarf(-6, 1); r(-2, 0, 6, 2, k); r(3, 2, 5, 1, k); r(8, 1, 1, 2, s); for (let q = 0; q < 3; q++) r(-8 - q * 3 - f % 2, 3 - q % 2, 2, 1, w); }
+    else if (how === 3) { head(-3, -4); scarf(-2, 0); r(-2, 0, 5, 3, k); r(2, 2, 2, 2, s); }
+    else { head(-2, -6); scarf(-1, -2); r(0, -1, 2, 3, k); if (how === 5) { r(2, -2, 3, 1, k); r(-1, 2, 3, 1, k); r(2, 2, 3, 1, k); r(5, 1, 1, 2, s); r(5, 3, 1, 2, s); } else if (how === 6) { r(-2, 0, 1, 3, k); r(3, 0, 1, 3, k); r(-1, 2, 1, 3, k); r(2, 2, 1, 3, k); r(-1, 5, 2, 1, s); r(2, 5, 2, 1, s); } else { const a = how === 2 ? 3 : how ? 2 : 1; r(2, -1, 2, 1, k); r(-2, 0, 2, 1, k); r(1, 2, 1, 2, k); r(1 + a, 3, 1, 2, k); r(1 + a, 5, 2, 1, s); r(-a, 2, a, 1, k); r(-a - 1, 3 + (how & 1), 2, 1, s); } }
+    g.restore();
+  }
+  function act(t, X, Y, f, kind) { // X, Y: where the still picture has the runner. f: 0 to 23
+    const y0 = Y + 5, x0 = X + 3, trail = (x, y, n) => { for (let q = 1; q <= n; q++) t.r(x - 6 - q * 5, y - 3 + (q * 3 + f) % 6, 4, 1, 0xffffff); }, puff = (x, y) => { for (const q of [-4, 0, 4]) t.r(x + q, y + 5, 2, 1, 0xffffff); }, arc = (a, b, k, up) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * up], go = (p, how, turn, n = 0) => { trail(p[0], p[1], n); body(t, p[0], p[1], how, turn, f); };
+    if (kind === 'stand') return body(t, x0, y0 - (f % 8 < 4 ? 0 : 1), 6, 0, f);
+    if (kind === 'up') { // from wall to wall
+      const hop = Math.floor(f / 5), k = (f % 5) / 5, side = q => x0 + (q % 2 ? 11 : -11), at = q => 58 - q * 15; if (f >= 20) return go(arc([side(4), at(4)], [104, -4], (f - 20) / 4, 8), 2, 0, 3); const p = arc([side(hop), at(hop)], [side(hop + 1), at(hop + 1)], Math.max(0, k * 1.3 - 0.3), 5); if (k < 0.2) puff(p[0], p[1]); return go(p, k < 0.3 ? 5 : k < 0.7 ? 2 : 3, 0);
+    }
+    if (kind === 'air') { if (f < 12) return go(arc([-10, y0 + 18], [x0, y0], f / 12, 22), 3, Math.floor(f / 2) % 4, 1); const k = (f - 12) / 12; if (f < 14) for (let q = 0; q < 8; q++) t.r(x0 + Math.cos(q * 0.785) * (5 + (f - 12) * 5), y0 + Math.sin(q * 0.785) * (5 + (f - 12) * 5), 2, 2, 0xffe98a); return go(arc([x0, y0], [108, y0 + 4], k, 20), k < 0.7 ? 2 : 3, 0, 4); }
+    if (kind === 'down') { if (f < 7) return go(arc([-8, y0 - 14], [x0 - 14, y0], f / 7, 5), 2, 0, 1); if (f < 15) { if (f === 7) puff(x0 - 14, y0); return go([x0 - 14 + (f - 7) * 3.5, y0], 4, 0, 2); } return go(arc([x0 + 14, y0], [106, y0 + 14], (f - 15) / 9, 16), f < 21 ? 3 : 2, f < 21 ? (f - 15) % 4 : 0, 4); }
+    if (kind === 'rails') { const k = f / 24, x = -8 + k * 114, y = y0 + 4 + (k - 0.5) * 8, hop = f > 9 && f < 15 ? Math.sin((f - 9) / 6 * Math.PI) * 11 : 0; t.r(0, y0 + 8, 96, 1, 0xe8edf5); t.r(0, y0 + 9, 96, 1, 0x4a5578); if (!hop) for (let q = 0; q < 4; q++) t.r(x - 4 - (q * 5 + f * 3) % 15, y0 + 6 - (q * 3 + f) % 5, 2, 1, q & 1 ? 0xffd23f : 0xffffff); return go([x, y0 + 2 - hop], hop ? 3 : 2, hop ? f % 4 : 0, 1); }
+    // Running: a jump in with a flip, two steps, and a dash off
+    if (f < 10) return go(arc([-8, y0 + 4], [x0 - 6, y0], f / 10, 17), f < 2 || f > 7 ? 2 : 3, f < 2 || f > 7 ? 0 : (f - 2) % 4, 1); if (f < 15) { if (f === 10) puff(x0 - 6, y0); return go([x0 - 6 + (f - 10) * 2, y0], f & 1, 0); } const k = (f - 15) / 9; if (f < 17) for (let q = 0; q < 8; q++) t.r(x0 + 4 + Math.cos(q * 0.785) * (4 + (f - 15) * 5), y0 + Math.sin(q * 0.785) * (4 + (f - 15) * 5), 2, 2, 0xffd23f); return go(arc([x0 + 4, y0], [110, y0 - 2], k * k * 0.5 + k * 0.5, 9), 2, 0, 5);
+  }
+  const acted = (t, f, kind) => { t.man = (x, y) => act(t, x, y, f, kind); return t; }, filmed = {};
+  const strip = draw => { const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W * FRAMES; cv.height = H; for (let k = 0; k < FRAMES; k++) g.drawImage(draw(k), W * k, 0); return cv.toDataURL(); };
   // A level's line, start to finish, seen from above at a slant. Found by walking the level without building it
+  // How high the way is all along it, 0 to 1 from start to finish, and where the checkpoints are on it
+  function climb(c) { const R = c.route, at = [0]; let up = 0, down = 0; for (let i = 1; i < R.length; i++) { at.push(at[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1], R[i][2] - R[i - 1][2])); const h = R[i][1] - R[i - 1][1]; if (h > 0) up += h; else down -= h; } const T = at[at.length - 1] || 1, prof = R.map((p, i) => [at[i] / T, p[1]]); return { prof, up: Math.round(up), down: Math.round(down), marks: c.gates.slice(1).map(g => { const i = R.reduce((b, p, k) => { const d = Math.hypot(p[0] - g.p[0], p[1] - g.p[1], p[2] - g.p[2]); return d < b[1] ? [k, d] : b; }, [0, 1e9])[0]; return prof[i]; }) }; }
   const maps = {}; function map(def) {
     if (maps[def.id]) return maps[def.id]; const none = () => ({}), dry = def.dry; let c; def.dry = true; try { c = def.make({ block: none, slope: none, launch: none }, { boxes: [], deco: [], vols: [] }, null); } catch { return null; } finally { def.dry = dry; }
     const flat = p => [p[0] * 0.94 - p[2] * 0.34, p[2] * 0.42 + p[0] * 0.2 - p[1] * 0.9], R = c.route.map(flat), xs = R.map(p => p[0]), ys = R.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, k = Math.min(134 / (w || 1), 64 / (h || 1)), at = p => [(p[0] - x0) * k + 8 + (134 - w * k) / 2, (p[1] - y0) * k + 8 + (64 - h * k) / 2].map(Math.round);
-    return maps[def.id] = { d: 'M' + R.map(p => at(p).join(' ')).join('L'), gates: c.gates.slice(1).map(g => at(flat(g.p))), start: at(R[0]), length: c.length, at: p => at(flat(p)) };
+    return maps[def.id] = { d: 'M' + R.map(p => at(p).join(' ')).join('L'), gates: c.gates.slice(1).map(g => at(flat(g.p))), start: at(R[0]), length: c.length, ...climb(c), at: p => at(flat(p)) };
   }
-  return { painter: paint, get(id, palName) { id = id || 'sandbox'; if (!cache[id]) cache[id] = scene(id, palName, 0).toDataURL(); return cache[id]; }, map,
-    moving(id, palName) { id = id || 'sandbox'; return cache[id + '*'] = cache[id + '*'] || strip(k => scene(id, palName, k)); }, movingOwn: def => strip(k => { const t = paint((Kit.LOOKS[def.look] || Kit.LOOKS.meadow).pal, k); kitScene(t, def, made); return t.cv; }),
+  return { painter: paint, get(id, palName) { id = id || 'sandbox'; if (!cache[id]) cache[id] = scene(id, palName).toDataURL(); return cache[id]; }, map,
+    // Films are kept for the last few levels looked at only
+    film(id, palName) { id = id || 'sandbox'; if (!filmed[id]) { const l = Object.keys(filmed); if (l.length > 7) delete filmed[l[0]]; filmed[id] = strip(k => scene(id, palName, k)); } return filmed[id]; }, filmOwn: def => strip(k => { const t = acted(paint((Kit.LOOKS[def.look] || Kit.LOOKS.meadow).pal), k, 'run'); kitScene(t, def, made); return t.cv; }),
     own(def) { const t = paint((Kit.LOOKS[def.look] || Kit.LOOKS.meadow).pal); kitScene(t, def, made); return t.cv.toDataURL(); } };
 })();

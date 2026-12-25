@@ -39,9 +39,9 @@ const Pad = (() => {
   }
   function step(s, a, d) {
     const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[d], A = a.getBoundingClientRect(), p = part(a), l = list(s).filter(e => e !== a); let best = null, low = 1e9;
-    for (const e of l) { const B = e.getBoundingClientRect(), same = part(e) === p; if (dy && !same) continue; const ahead = dx ? dx * (B.left + B.right - A.left - A.right) / 2 : dy * (B.top + B.bottom - A.top - A.bottom) / 2, gap = dx > 0 ? B.left - A.right : dx < 0 ? A.left - B.right : dy > 0 ? B.top - A.bottom : A.top - B.bottom; if (ahead < 3 || gap < -Math.min(dx ? A.width : A.height, dx ? B.width : B.height) * 0.45) continue;
+    for (const e of l) { const B = e.getBoundingClientRect(), same = part(e) === p; if (dx && !same) continue; const ahead = dx ? dx * (B.left + B.right - A.left - A.right) / 2 : dy * (B.top + B.bottom - A.top - A.bottom) / 2, gap = dx > 0 ? B.left - A.right : dx < 0 ? A.left - B.right : dy > 0 ? B.top - A.bottom : A.top - B.bottom; if (ahead < 3 || gap < -Math.min(dx ? A.width : A.height, dx ? B.width : B.height) * 0.45) continue;
       const off = dx ? Math.max(0, B.top - A.bottom, A.top - B.bottom) : Math.max(0, B.left - A.right, A.left - B.right); if (dx && same && off > 2) continue; const v = Math.max(0, gap) + off * 3 + (dx ? Math.abs(B.top - A.top) : Math.abs(B.left - A.left)) * 0.12 + (same ? 0 : 1000); if (v < low) { low = v; best = e; } }
-    if (best && part(best) !== p) best = p === 'page' ? s.querySelector('#rail [aria-current]') || best : l.find(e => part(e) === 'page' && mark(e) === inPage) || best; focus(best, true);
+    if (best && dy && part(best) === 'rail') best = best.parentNode.querySelector('[aria-current]') || best; else if (best && p === 'rail' && part(best) === 'page') best = l.find(e => part(e) === 'page' && mark(e) === inPage) || s.querySelector('.lv.on') || best; focus(best, true);
   }
   const tell = (e, t) => e.dispatchEvent(new Event(t, { bubbles: true })), settle = () => { if (!slid) return; const e = slid; slid = null; if (e.isConnected) tell(e, 'change'); };
   function nudge(e, k) { // left and right on a slider or a list of choices
@@ -54,7 +54,7 @@ const Pad = (() => {
     if (e.tagName === 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; tell(e, 'input'); return tell(e, 'change'); } e.click();
   }
   function tabs(s, n, k) {
-    let G = [...s.querySelectorAll('.tabs,#cats,#subs')].filter(g => seen(g) && g.querySelector('button')); if (!G.length && !n && s.querySelector('#nav')) G = [$('#nav')]; const g = G[Math.min(n, G.length - 1)]; if (!g || (n && G.length < 2)) return;
+    const nav = s.querySelector('#nav'), G = [...(nav ? [seen(nav) ? nav : $('#tops')] : []), ...s.querySelectorAll('.tabs')].filter(g => seen(g) && g.querySelector('button')); const g = G[Math.min(n, G.length - 1)]; if (!g || (n && G.length < 2)) return;
     const l = [...g.querySelectorAll('button:not(:disabled)')].filter(b => seen(b) && b.dataset.back === undefined && b.dataset.cat !== ''), i = l.findIndex(b => b.matches('[aria-pressed=true],[aria-current]:not([aria-current=false])')), b = l[(i + k + l.length) % l.length]; if (!b) return; const m = mark(b); b.click(); const e = list(s).find(q => mark(q) === m); if (e) focus(e, true);
   }
   function menu(dt) {
