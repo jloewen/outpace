@@ -414,11 +414,11 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   function animate(pl, dt) {
     const s = pl.speed; stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt;
     flip = pl.ground || pl.trick || pl.hang || pl.man || pl.rag || pl.crash ? 0 : Math.max(0, flip - dt / 0.5);
-    held += dt; if (!pl.rag) { root.position.copy(pos); scarf.mesh.position.copy(pos); }
+    held += dt; if (pl.rag) tumble(pl); else low = 0; if (!pl.rag) root.position.copy(pos); scarf.mesh.position.copy(pos);
     if (held < 1 / (C.fps * (pl.trick || tween ? 1.6 : 1))) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / C.fps); beat++; fidget(step);
     if (pl.state !== lastSt) { lastSt = pl.state; stateB = 0; } else stateB++;
     const wide = pl.crash || pl.rag ? 1.5 : 1, shut = !pl.rag && beat % 41 < 2 ? 0.12 : 1; for (const e of eyes) e.scale.set(wide, (wide > 1 ? 1.4 : 1) * shut, 1);
-    if (pl.rag) flop(pl.rag);
+    if (pl.rag) { flop(pl.rag); tumble(pl); }
     else {
       if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (C.act && C.act.face !== undefined) face = C.act.face; else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
       strike(ease(choose(pl), pl), pl, true); actB++; if (C.giant) root.scale.multiplyScalar(C.giant);
@@ -501,9 +501,14 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const u = holoQ.uniforms; u.t.value = holoT.texture; u.tm.value = HO.clock; u.calm.value = Q.still ? 1 : 0; renderer.render(holoFS, flatCam); renderer.autoClear = true;
   }
   const DOWN = V3(0, -1, 0), bx = V3(), by = V3(), bz = V3(), qi = new THREE.Quaternion();
+  // The body glides with the world on every frame, as it does in a run. Only the pose waits for its turn
+  let low = 0; function tumble(pl) {
+    const a = pl.rag.q[5], b = pl.rag.q[6], x = pos.x - pl.p.x, y = pos.y - pl.p.y, z = pos.z - pl.p.z, k = pl.rag.t < 0.01 ? 0 : 1, R = root.position; // pos runs a moment behind the physics, except right after the crash
+    R.set((a.x + b.x) / 2 + x * k, (a.y + b.y) / 2 + y * k, (a.z + b.z) / 2 + z * k); const g = low && World.below(R.x, R.y + 0.3, R.z, 3); if (g) R.y = Math.max(R.y, Math.min(R.y + 0.9, g.h + 0.1 - low)); // a held pose does not sink into the floor
+  }
   function flop(r) { // pose the same joints from the ragdoll's points
     const q = r.q, mid = (a, b) => V3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), hip = mid(q[5], q[6]);
-    root.position.copy(hip); root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1); spin.position.y = 0; spin.rotation.set(0, 0, 0); pelvis.position.y = 0; chest.rotation.set(0, 0, 0); head.rotation.set(0.3, 0, 0);
+    low = Math.min(...q.map(p => p.y)) - hip.y; root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1); spin.position.y = 0; spin.rotation.set(0, 0, 0); pelvis.position.y = 0; chest.rotation.set(0, 0, 0); head.rotation.set(0.3, 0, 0);
     by.copy(mid(q[1], q[2])).sub(hip).normalize(); bx.set(q[1].x - q[2].x, q[1].y - q[2].y, q[1].z - q[2].z); bz.crossVectors(bx, by).normalize(); bx.crossVectors(by, bz);
     pelvis.quaternion.setFromRotationMatrix(M.makeBasis(bx, by, bz));
     const aim = (a, b, inv) => tmp.set(q[b].x - q[a].x, q[b].y - q[a].y, q[b].z - q[a].z).normalize().applyQuaternion(inv);
