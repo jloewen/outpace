@@ -48,6 +48,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |
+| `gauge.js` | The speed and stamina display: its six looks, and lighting them up |
 | `pad.js` | Controller: playing, moving through the menus, on-screen keyboard, and switching to whatever you touched last |
 | `art.js` | The corner screen: its shows, frames, colours and effects, and the page where you change them |
 | `songs.js` | The eight songs, every pattern and instrument, and the player's own song list |
