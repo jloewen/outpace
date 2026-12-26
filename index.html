@@ -136,7 +136,7 @@ input[type=text],select,textarea{font:21px/1.2 var(--fb);background:var(--ink);c
 .songs{display:grid;gap:10px}.song{display:grid;grid-template-columns:74px minmax(120px,1fr) auto auto auto auto auto;gap:10px;align-items:center;background:var(--panel);padding:10px 12px;box-shadow:0 0 0 4px var(--ink)}.song.on{box-shadow:0 0 0 4px var(--gold)}.song button{min-height:38px;padding:3px 12px;font-size:20px}.swho b{display:block;font-weight:400;font-size:27px;line-height:1.05;overflow-wrap:anywhere}.swho span{color:var(--soft);font-size:19px}.sparts{display:flex;gap:4px;align-items:end;margin-right:8px}.sparts i{width:8px;height:22px;background:var(--ink)}.sparts .on{background:var(--cyan)}@media(max-width:1100px){.sparts{display:none}.song{grid-template-columns:74px minmax(120px,1fr) auto auto}}@media(max-width:760px){.scols{grid-template-columns:minmax(0,1fr)}.song{grid-template-columns:74px minmax(0,1fr)}.mixing #pages{padding:10px}}
 #toTitle{all:unset;cursor:inherit}#toTitle:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
 .bare :is(#mine,#hMore,#hTiles,#hGoals,.ldet .dline .stars){display:none}.bare .hgrid{grid-template-columns:minmax(0,1fr);max-width:940px;margin:0 auto}.bare .hero{grid-template:auto/minmax(0,1.35fr) minmax(0,1fr)}.bare #hKeys{order:5;display:grid;grid-template-columns:repeat(5,auto);gap:10px 26px;justify-content:space-between;align-items:center}.bare #hKeys h3{display:none}.bare #hKeys>div:not(.row){border:0;flex-direction:column;align-items:flex-start;gap:6px}.bare #hKeys>div>span:last-child{text-align:left}.bare #hKeys .row{grid-column:1/-1;margin:0}
-#more{max-width:940px;margin:0 auto}#more h3{margin:18px 0 8px}#more h3:first-child{margin-top:0}.deep{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}.deep button{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 18px;text-align:left}.deep .ic{width:22px;height:22px;flex:none}.deep .no{color:var(--soft)}#more .note{margin:26px 0 10px}[data-all]{margin-top:18px}.bare:not(.wide) .deeper{display:none}.roam{max-width:940px;margin-bottom:18px}.hero.roam{grid-template:auto/minmax(0,1.35fr) minmax(0,1fr)}.roam h2{margin:0}.roam .hinfo p{color:var(--soft)}
+#more,#sub{max-width:940px;margin:0 auto}#sub h3{margin:18px 0 8px}#sub h3:first-child{margin-top:0}#fold{display:block;margin:16px auto 0}#fold[hidden]{display:none}#more h3{margin:18px 0 8px}#more h3:first-child{margin-top:0}.deep{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}.deep button{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 18px;text-align:left}.deep .ic{width:22px;height:22px;flex:none}.deep .no{color:var(--soft)}#more .note{margin:26px 0 10px}[data-all]{margin-top:18px}.bare:not(.wide) .deeper{display:none}.roam{max-width:940px;margin-bottom:18px}.hero.roam{grid-template:auto/minmax(0,1.35fr) minmax(0,1fr)}.roam h2{margin:0}.roam .hinfo p{color:var(--soft)}
 #mBack{min-height:40px;font-size:21px;align-self:center}#mWhere{font:700 28px/1 var(--n),"Pixelify Sans",monospace;color:var(--gold);align-self:center;flex:1}
 body:is([data-lay=side],[data-lay=list]):not(.making,.mixing) #menu{grid-template:auto minmax(0,1fr) auto/250px minmax(0,1fr)}body:is([data-lay=side],[data-lay=list]).wearing #menu{grid-template-columns:250px min(620px,calc(48vw/var(--ui,1))) minmax(0,1fr)}
 body:is([data-lay=side],[data-lay=list]):not(.making,.mixing) #rail{display:contents}body:is([data-lay=side],[data-lay=list]) #pages{grid-area:2/2}body:is([data-lay=side],[data-lay=list]) #menu::after{grid-area:2/2!important}body:is([data-lay=side],[data-lay=list]) #news{grid-row:3}body:is([data-lay=side],[data-lay=list]) #err{grid-area:3/1/4/-1}
@@ -208,6 +208,7 @@ body:is([data-lay=tiles],[data-lay=pause]:not(.athome)):not(.making,.mixing) #pa
       <div class="hbox" id="hNext"></div><div class="hbox" id="hGoals"></div>
     </div></section>
     <section class="page" data-for="hub" hidden><div id="hub"></div></section>
+    <section class="page" data-for="sub" hidden><div id="sub"></div></section>
     <section class="page" data-for="more" hidden><div id="more"></div></section>
     <section class="page" data-for="levels" hidden><div id="levels"></div></section>
     <section class="page" data-for="runs" hidden><div id="runs"></div></section>
@@ -243,6 +244,7 @@ body:is([data-lay=tiles],[data-lay=pause]:not(.athome)):not(.making,.mixing) #pa
 <dt>Striped ramps</dt><dd>Arrive at 28 or faster and you keep your speed to the top. Slower? Take the way beside it</dd>
 <dt>Casino</dt><dd>Levels pay coins. <span data-k="use">E</span> pulls the lever, <span data-k="triple">Q</span> pulls three rows for three times the price. <span data-k="use">E</span> also plays the wheel, the coin drop and the boxes</dd></dl></div></div></section>
 
+    <button id="fold" hidden></button>
   </div>
   <div id="stage"></div>
   <div id="news" aria-hidden="true"></div>
