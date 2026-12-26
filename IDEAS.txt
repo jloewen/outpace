@@ -1,62 +1,52 @@
 OUTPACE IDEAS
 
-Put  y  for yes or  n  for no in the brackets.
+All new. Put  y  for yes or  n  for no in the brackets.
 
 
 PLAY AND TELL ME
-1. Best and worst level?
-2. Are the auto levels and sliders fun?
-3. What bugs you most?
+1. Best new rail: green, pink or yellow?
+2. Is the short race smooth now?
+3. Are dashes at high speed too hard, or right?
 
-FIX
-[ ] 1. Make the end of Meltdown easier
-[ ] 2. Stop people skipping most of Twelve Falls
-[ ] 3. Make finish poses look better
-
-REMOVE
-[ ] 4. The 10 weakest levels
-[ ] 5. The plainest clothes
-[ ] 6. Half of the goals
-
-LEARNING THE GAME
-[ ] 7. Three tiny levels that teach the moves
-[ ] 8. A rewind button
-[ ] 9. An easy mode
-
-COMING BACK
-[ ] 10. A new level every day
-[ ] 11. A weekly challenge
-[ ] 12. Secret exits in levels
+RAILS
+[ ] 1. Rails that split, lean to pick a side
+[ ] 2. Rails that break behind you
+[ ] 3. Ride hanging under a rail
+[ ] 4. Tricks on rails for extra speed
 
 MOVES
-[ ] 13. Swing on ropes
-[ ] 14. Grappling hook
-[ ] 15. Roll when you land
+[ ] 5. Slide under things to gain speed
+[ ] 6. Run up a wall and flip off it
+[ ] 7. Bounce off enemies or drones
+[ ] 8. Wingsuit for long falls
 
 LEVELS
-[ ] 16. Something big chases you
-[ ] 17. A level that moves to the music
-[ ] 18. A big final level for each group
-
-SOUND AND FEEL
-[ ] 19. Music that reacts to your moves
-[ ] 20. Footsteps that fit the ground
-[ ] 21. Birds that fly off as you run by
+[ ] 9. Levels that change every lap
+[ ] 10. Race three rivals at once
+[ ] 11. Low light level, only the path glows
+[ ] 12. One very long level with save points
+[ ] 13. Collect-everything mode
 
 SANDBOX
-[ ] 22. Put down your own ramps and hoops
-[ ] 23. A map
-[ ] 24. A new world every day
+[ ] 14. Weather that changes how you move
+[ ] 15. Races you place yourself
+[ ] 16. A home base you decorate
+[ ] 17. Rare events, like a falling star to chase
+
+REWARDS
+[ ] 18. Spend stars on something special
+[ ] 19. Titles to show under your name
+[ ] 20. A room you can walk in with your trophies
 
 MAKING THINGS
-[ ] 25. Share your level with a link
-[ ] 26. Save a replay as a video
-[ ] 27. Auto levels that learn what you like
+[ ] 21. Draw a rail with the mouse
+[ ] 22. Moving blocks in the level designer
+[ ] 23. Record your own sounds for songs
 
-SHARING THE GAME
-[ ] 28. See how you compare to real people
-[ ] 29. Play with a friend
-[ ] 30. Put it on Steam
+COMFORT
+[ ] 24. Colour blind mode
+[ ] 25. One-hand controls
+[ ] 26. Tips that match how you play
 
 
 YOUR IDEAS

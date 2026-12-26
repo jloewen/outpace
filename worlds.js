@@ -1,7 +1,7 @@
 // The sandbox you make yourself: ready-made worlds, your own saved ones, codes to share them, and every choice that goes into one
 const Worlds = (() => {
   // Everything a world is made of that has a number, and its usual value. The sliders for them are in main.js
-  const USUAL = { variety: 32, area: 10, pats: 100, deco: 100, islands: 100, stages: 100, hoopN: 100, toyN: 100, sizeN: 100, towerN: 100, markN: 100, floatN: 100, holeN: 100, hardN: 0, airN: 100, cloudN: 100, fallN: 100, gravN: 100, paceN: 100, runN: 100, jumpN: 100, dashN: 100, powN: 100, topN: 100 };
+  const USUAL = { variety: 32, area: 10, pats: 100, deco: 100, islands: 100, stages: 100, hoopN: 100, toyN: 100, sizeN: 100, towerN: 100, markN: 100, floatN: 100, holeN: 100, railN: 100, hardN: 0, airN: 100, cloudN: 100, fallN: 100, gravN: 100, paceN: 100, runN: 100, jumpN: 100, dashN: 100, powN: 100, topN: 100 };
   const TIMES = { '': 'As it comes', day: 'Day', dawn: 'Dawn', gold: 'Golden hour', dusk: 'Dusk', night: 'Night', neon: 'Neon', mist: 'Mist', storm: 'Storm', plain: 'Plain' };
   const FALLS = { '': 'Nothing', rain: 'Rain', snow: 'Snow', petals: 'Petals', leaves: 'Leaves', embers: 'Embers', confetti: 'Confetti', sparks: 'Fireflies' };
   // Skies for the times of day, so night is dark whatever the colours below: above, at the horizon, underneath
@@ -17,6 +17,7 @@ const Worlds = (() => {
     ['Tower city', 'Towers nearly everywhere, in neon and rain', { towerN: 300, kind: 'Metropolis', time: 'neon', fall: 'rain', holeN: 50 }],
     ['Sky gardens', 'Small islands, lots of green, petals in the air', { kind: 'Hanging Garden', sizeN: 85, floatN: 200, time: 'day', fall: 'petals', cloudN: 150 }],
     ['Hoop heaven', 'Open air and twice the hoops', { hoopN: 200, holeN: 250, stages: 50, islands: 70, time: 'gold' }],
+    ['Rail lines', 'Rails between the islands and all over the sky', { railN: 300, islands: 90, towerN: 50, time: 'dusk' }],
     ['Slide country', 'Hills made for sliding', { kind: 'Toboggan', fall: 'snow', time: 'mist', airN: 85, toyN: 50 }],
     ['Giants', 'Landmarks wherever you look', { markN: 200, islands: 80, time: 'dusk' }],
     ['Storm', 'Dark, wet and hard', { hardN: 80, time: 'storm', fall: 'rain', fallN: 200, airN: 60, cloudN: 200 }],
@@ -39,7 +40,7 @@ const Worlds = (() => {
   // A world nobody chose: a few things far from usual, the rest left alone, and nothing that changes how you move
   function chance() {
     const w = { ...BASE, kind: Math.random() < 0.6 ? pick(names()) : '', time: pick(Object.keys(TIMES)), fall: Math.random() < 0.5 ? pick(Object.keys(FALLS)) : '', main: pick(PALETTES).name, variety: pick([1, 2, 4, 32]) };
-    const l = [['islands', 50, 130], ['stages', 50, 150], ['hoopN', 0, 200], ['toyN', 50, 300], ['sizeN', 80, 130], ['towerN', 0, 300], ['markN', 0, 200], ['floatN', 50, 300], ['holeN', 0, 250], ['cloudN', 0, 200], ['hardN', -100, 100]]; for (let n = 0; n < 4; n++) { const [k, a, b] = l.splice(Math.floor(Math.random() * l.length), 1)[0]; w[k] = Math.round((a + Math.random() * (b - a)) / 10) * 10; } return fix(w);
+    const l = [['islands', 50, 130], ['stages', 50, 150], ['hoopN', 0, 200], ['toyN', 50, 300], ['sizeN', 80, 130], ['towerN', 0, 300], ['markN', 0, 200], ['floatN', 50, 300], ['holeN', 0, 250], ['railN', 0, 300], ['cloudN', 0, 200], ['hardN', -100, 100]]; for (let n = 0; n < 4; n++) { const [k, a, b] = l.splice(Math.floor(Math.random() * l.length), 1)[0]; w[k] = Math.round((a + Math.random() * (b - a)) / 10) * 10; } return fix(w);
   }
   const ruled = S => RULES.some(k => S[k] !== USUAL[k]) || Object.keys(FLAGS).some(k => S[k] === true);
   // The movement numbers with the sandbox's own rules on top. T is put back to normal whenever you are not running about in there

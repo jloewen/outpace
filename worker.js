@@ -7,7 +7,7 @@ onmessage = e => { const m = e.data; World.setup(m.opt); if (m.seed !== seed) Wo
 turn.port1.onmessage = () => {
   let q; do q = want.pop(); while (q && sent.get(World.key(q[0], q[1], q[2])) > seen); if (!q) { busy = false; return; }
   const [i, j, k, mesh, solid] = q, id = World.key(i, j, k), c = World.cell(i, j, k, true), d = mesh && (c.boxes.length || c.deco.length) ? Mesher.data(c, i * World.C, k * World.L, j * World.C, null) : null;
-  const s = solid ? { i, j, k, q: id, boxes: c.boxes, deco: [], bare: true, vols: c.vols, lo: c.lo, hi: c.hi, size: c.size, grid: c.grid } : null; sent.set(id, ++seq); if (sent.size > 3000) sent = new Map([...sent].slice(-500));
+  const s = solid ? { i, j, k, q: id, boxes: c.boxes, deco: [], bare: true, vols: c.vols, rails: c.rails, lo: c.lo, hi: c.hi, size: c.size, grid: c.grid } : null; sent.set(id, ++seq); if (sent.size > 3000) sent = new Map([...sent].slice(-500));
   postMessage({ gen, i, j, k, mesh, d, s }, d ? [d.P.buffer, d.N.buffer, d.K.buffer] : []); World.drop(i, j, k); turn.port2.postMessage(0);
 };
 }

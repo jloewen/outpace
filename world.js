@@ -12,7 +12,7 @@ const World = (() => {
   let SEED = 7;
   // How the sandbox is put together. main = the palette at home, variety = how many palettes share the world, area = how far one reaches (cells),
   // the rest are shares of the usual amount
-  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, toys: 1, deco: 1, safe: false, size: 1, towers: 1, marks: 1, floats: 1, holes: 1, hard: 0, kind: '', offToys: '' }, USUAL = { ...OPT };
+  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, toys: 1, deco: 1, safe: false, size: 1, towers: 1, marks: 1, floats: 1, holes: 1, rails: 1, hard: 0, kind: '', offToys: '' }, USUAL = { ...OPT };
   // Signals in colours that stay apart whichever kind of colour vision you have: dark blue, orange-red, pale yellow, sky blue
   const SAFE = { slide: 0x0050b0, wall: 0xd55e00, up: 0xf8ec60, boost: 0x8ad4ff }, HOOPS = [PAL.hoops.slice(), [0x8ad4ff, 0xf8ec60, 0xd55e00]];
   function setup(o) { const was = JSON.stringify(OPT); Object.assign(OPT, o); PAL.hoops = HOOPS[OPT.safe ? 1 : 0]; if (JSON.stringify(OPT) === was) return false; memoPerm.seed = null; reseed(SEED); return true; }
@@ -24,6 +24,17 @@ const World = (() => {
     h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   }
   function stream(i, j, k, s) { let a = Math.floor(hash(i, j, k, s) * 4294967296) | 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // A rail through these points, smoothed. How far apart they are doesn't matter: the curve never doubles back on itself.
+  // o.pow = it brings you up to that speed. o.kind: 1 = takes nothing off you, uphill too, 2 = faster the longer you stay on, 3 = throws you at o.to when it ends
+  function railOf(Q, o = {}) {
+    const P = [], L = [0], far = (a, b) => Math.hypot(...a.map((v, k) => v - b[k])); for (let n = 0; n < Q.length - 1; n++) {
+      const b = Q[n], c = Q[n + 1], a = Q[n - 1], d = Q[n + 2], l1 = far(b, c) || 1, m = Math.max(1, Math.round(l1 / 2)), lean = (p, q, r, l0, l2) => q.map((v, k) => ((v - p[k]) / l0 * l2 + (r[k] - v) / l2 * l0) / (l0 + l2) * l1), B = a ? lean(a, b, c, far(a, b) || 1, l1) : c.map((v, k) => (v - b[k]) / 2), D = d ? lean(b, c, d, l1, far(c, d) || 1) : c.map((v, k) => (v - b[k]) / 2);
+      for (let k = n ? 1 : 0; k <= m; k++) { const t = k / m, t2 = t * t, t3 = t2 * t; P.push(b.map((v, q) => v * (2 * t3 - 3 * t2 + 1) + B[q] * (t3 - 2 * t2 + t) + c[q] * (3 * t2 - 2 * t3) + D[q] * (t3 - t2))); }
+    }
+    for (let n = 1; n < P.length; n++) L.push(L[n - 1] + far(P[n], P[n - 1])); const R = { P, S: L, len: L[L.length - 1], pow: o.pow, kind: o.kind || 0, to: o.to }, vols = [];
+    for (let i = 0; i < P.length - 1; i += 14) { const j = Math.min(P.length - 1, i + 14), s = P.slice(i, j + 1), at = (k, fn) => Math[fn](...s.map(p => p[k])); vols.push({ type: 'rail', rail: R, i0: i, i1: j, lo: [0, 1, 2].map(k => at(k, 'min')), hi: [0, 1, 2].map(k => at(k, 'max')) }); }
+    return { R, vols };
+  }
   const tools = r => { const o = { r, chance: p => r() < p, int: (a, b) => a + Math.floor(r() * (b - a + 1)), num: (a, b) => a + r() * (b - a), pick: a => a[Math.floor(r() * a.length)] }; return o; };
   let nextId = 1;
 
@@ -209,7 +220,10 @@ const World = (() => {
         boost(a0, b0, a1, b1, h, dir, pow = 26) { s.box(a0, b0, h - 0.4, a1, b1, h + 0.12, 'boost', { kind: 'boost', dir, pow }); },
         // Ring to fly through: gives speed, a dash and an air jump. axis = the way you travel through it: 'a', 'b' or 'h'. size = inner radius
         // tier 1 to 3 = strength; left out, it's as strong as the open space around it allows
-        hoop(a, b, h, axis = 'a', size = 3, tier = 0) { const d = axis === 'h' ? [0, 1, 0] : (axis === 'a') === !f.swap ? [1, 0, 0] : [0, 0, 1]; c.vols.push({ id: nextId++, type: 'hoop', x: wx(a, b), y: f.oy + h, z: wz(a, b), d, rad: size, tier }); },        // Column or corridor of wind. v = [a, b, h] speed it carries you toward
+        hoop(a, b, h, axis = 'a', size = 3, tier = 0) { const d = axis === 'h' ? [0, 1, 0] : (axis === 'a') === !f.swap ? [1, 0, 0] : [0, 0, 1]; c.vols.push({ id: nextId++, type: 'hoop', x: wx(a, b), y: f.oy + h, z: wz(a, b), d, rad: size, tier }); },
+        // A rail through [a, b, h] points. o as in railOf
+        rail(pts, o = {}) { const { R, vols } = railOf(pts.map(p => [wx(p[0], p[1]), f.oy + p[2], wz(p[0], p[1])]), o); (c.rails || (c.rails = [])).push(R); for (const v of vols) { v.id = nextId++; c.vols.push(v); } return R; },
+        // Column or corridor of wind. v = [a, b, h] speed it carries you toward
         wind(a0, b0, h0, a1, b1, h1, v) {
           a0 = Math.max(a0, vol.a[0]); a1 = Math.min(a1, vol.a[1]); b0 = Math.max(b0, vol.b[0]); b1 = Math.min(b1, vol.b[1]); h1 = Math.min(h1, vol.h[1]); h0 = Math.max(h0, vol.h[0]); if (a1 <= a0 || b1 <= b0 || h1 <= h0) return;
           const x0 = wx(a0, b0), x1 = wx(a1, b1), z0 = wz(a0, b0), z1 = wz(a1, b1), d = dirOut([v[0], v[1]]);
@@ -267,7 +281,7 @@ const World = (() => {
   // A level's blocks for a picture of it, without going there. No level: a piece of the sandbox as it is set up now
   function sketch(def, look) {
     const was = course; course = null; try {
-      if (!def) { const boxes = []; let z = null; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 0; k++) { const c = cell(i, j, k, true); z = z || c.z; for (const b of c.boxes) boxes.push({ ...b }); for (const b of c.deco) boxes.push({ ...b, dec: true }); } if (was) { cells.clear(); memoLook.clear(); } return { boxes, vols: [], sky: z.sky, mat: z.mat }; }
+      if (!def) { const boxes = [], lines = []; let z = null; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 0; k++) { const c = cell(i, j, k, true); z = z || c.z; for (const b of c.boxes) boxes.push({ ...b }); for (const b of c.deco) boxes.push({ ...b, dec: true }); if (c.rails) lines.push(...c.rails); } if (was) { cells.clear(); memoLook.clear(); } return { boxes, vols: [], rails: lines, sky: z.sky, mat: z.mat }; }
       const pal = PALETTES.get(look || def.pal) || PALETTES[0], z = { mat: palette(pal, def.pats, 0.99), sea: look && seaOf(pal) }, all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, K = maker(all, z); if (def.prepare && !def.ready) def.prepare(); const info = def.make(K, all, z); for (const v of all.vols) if (v.type === 'hoop') rings(K, v); for (const b of all.deco) b.dec = true;
       return { boxes: [...all.boxes, ...(all.movers || []), ...all.deco].filter(b => !b.hid), vols: all.vols, rails: all.rails, sky: !look && Array.isArray(def.sky) ? def.sky : pal.sky, mat: z.mat, route: info.route, lights: info.lights };
     } finally { course = was; }
@@ -289,7 +303,7 @@ const World = (() => {
     const run = (e, s) => { if (!e) return; c.used.push(e.role + ':' + e.name); const n0 = c.boxes.length; c.marks.push(n0); attempt(e, s); if (e.role === 'quad' || e.role === 'tower' || e.role === 'hub' || e.role === 'float') K.tidy(n0); };
     const hid = D || course ? -1 : secret(i, j, k); if (hid >= 0) place(hid); else if (!D) { if (!landmark()) floats(); } else if (D.spire) spire(); else island();
     if (D) routes();
-    if (hid < 0) { hoops(); if (D && !D.spire && OPT.toys) toys(); }
+    if (hid < 0) { hoops(); if (D && !D.spire && OPT.toys) toys(); if (OPT.rails) rails(); }
     const mr = stream(i, j, k, 400); if (c.boxes.length && hid < 0) for (const e of g.casts.mutator) { const solid = c.boxes.slice(); let n = 0; run(e, { ...tools(mr), g, c, boxes: solid, mat: g.mat, deco: (x0, y0, z0, x1, y1, z1, m = 'leaf') => { if (n++ < 220 && n * 0.618 % 1 < OPT.deco && x1 > x0 && y1 > y0 && z1 > z0) K.block(x0, y0, z0, x1, y1, z1, m, { deco: true }); } }); }
     index(c); return c;
 
@@ -303,6 +317,17 @@ const World = (() => {
       else if (n === 4) { for (let q = 0; q < 12; q++) { const a = q / 12 * 6.2832, x = Math.cos(a) * 17, z = Math.sin(a) * 17; O(x, 0, z, 3.4, 1 + (q % 3), 3.4, 'stone'); for (let e = 0; e < 7; e++) D(x + e * 1.3 - 0.7, 8 + q % 4 * 6 + e * 2, z - 0.7, x + e * 1.3 + 0.7, 9.8 + q % 4 * 6 + e * 2, z + 0.7, e ? e < 3 ? 'up' : 'white' : 'glow'); } O(0, 0, 0, 10, 0.8, 10, 'glow'); }
       else { for (let q = 0; q < 14; q++) { const a = q / 14 * 6.2832; O(Math.cos(a) * 15, 0, Math.sin(a) * 15, 9, 3 + q % 3, 9, 'wood'); } O(-4, 0, 3, 4, 5, 4, 'up'); O(4, 0, 2, 4, 5, 4, 'glow'); O(0, 0, -5, 4, 5, 4, 'accent'); O(0, 26, 0, 6, 12, 5, 'accent'); O(0, 38, 0, 4, 5, 6, 'up'); O(0, 39, 4, 1.6, 1.6, 3, 'glow'); for (const s of [-1, 1]) for (let q = 0; q < 6; q++) O(s * (6 + q * 5), 31 + q * 3.4, 0, 5.4, 11 - q * 0.8, 2.4, q % 2 ? 'up' : 'accent'); for (let q = 0; q < 5; q++) O(0, 22 - q * 4, -3 - q * 2, 5 - q * 0.6, 5, 2, q % 2 ? 'up' : 'accent'); }
       c.used.push('secret:' + n);
+    }
+    // Rails: beside the slides and the crossings between islands, and swooping about in the open air
+    function rails() {
+      const r = stream(i, j, k, 910), t = tools(r), B = c.boxes.map(b => { const e = [0, 1, 2].map(a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2]); return [b.x - e[0], b.y - e[1], b.z - e[2], b.x + e[0], b.y + e[1], b.z + e[2]]; });
+      const free = (p, lo = 1.2, hi = 3) => !B.some(b => p[0] > b[0] - 1 && p[0] < b[3] + 1 && p[1] > b[1] - hi && p[1] < b[4] + lo && p[2] > b[2] - 1 && p[2] < b[5] + 1), put = (Q, o) => { const { R, vols } = railOf(Q, o); if (!R.P.every((p, n) => n < 5 || n > R.P.length - 6 || free(p, 0))) return false; (c.rails || (c.rails = [])).push(R); for (const v of vols) { v.id = nextId++; c.vols.push(v); } c.used.push('rail'); return true; };
+      for (const ax of [0, 1]) { const l = link(i, j, k, ax); if (!l || !t.chance((l.slide ? 0.3 : 0.4) * OPT.rails)) continue; const { A, B: E } = l, w = (A.w + E.w) / 2, s = l.slide ? 6 : -6, dy = E.y - A.y, down = dy <= 0, kind = l.slide ? t.pick([0, 0, 2]) : t.pick([0, 1, 2]);
+        for (const e of [t.pick([-1, 1]) * (l.slide ? 6.6 : 5.6), 0]) { const at = (u, y) => ax ? [w + s + e, y, u] : [u, y, w + s + e]; if (!e && !l.slide) break; const x = e || (t.chance(0.5) ? 9 : -9), Q = [], top = l.slide ? 2.6 : 0.2, g = E.u - A.u; Q.push(at(A.u - 5, A.y + 0.2)); for (let m = 0; m <= 6; m++) { const f = m / 6, S = f * f * (3 - 2 * f), y = A.y + dy * S + top * Math.sin(f * Math.PI) + 0.2, q = at(A.u + g * f, y); q[ax ? 0 : 2] += (x - e) * Math.sin(f * Math.PI); Q.push(q); } Q.push(at(E.u + 5, E.y + 0.7)); if (!down) Q.reverse(); if (put(Q, { pow: 26, kind })) break; } }
+      // In the open air: a long swoop down, or a wave, often with a throw at its end
+      if (!D && !shaft(i, j, k)) for (let n = 0; n < 3; n++) { if (!t.chance(0.16 * OPT.rails)) continue; let yaw = t.num(0, 6.28), p = [i * C - Math.sin(yaw) * 52, k * L + t.num(-8, 16), j * C - Math.cos(yaw) * 52]; const Q = [p], turn = t.num(-0.32, 0.32), wave = t.chance(0.4) ? t.num(3, 6) : 0, fall = t.num(1, 4.5), kind = t.pick([0, 1, 2, 2]); let good = free(p, 3, 4);
+        for (let m = 1; m < 8 && good; m++) { yaw += turn; p = [p[0] + Math.sin(yaw) * 14, p[1] - fall * (m < 6 ? 1.3 : 0.2), p[2] + Math.cos(yaw) * 14]; const q = [p[0], p[1] + wave * Math.sin(m * 1.57), p[2]]; if (Math.abs(q[0] - i * C) > 62 || Math.abs(q[2] - j * C) > 62 || !free(q, 3, 4)) { good = Q.length > 5; break; } Q.push(q); }
+        if (good && put(Q, { pow: 30, kind })) break; }
     }
     // Special blocks: found lying about on the islands, never in a level
     function toys() {
@@ -508,5 +533,7 @@ const World = (() => {
   // First surface under a point: {h, x, y, z (normal), box} or null
   function below(x, y, z, max) { const r = ray(x, y, z, 0, -1, 0, max); return r && { h: y - r.t, x: r.x, y: r.y, z: r.z, box: r.box }; }
   const vols = (x, y, z) => { const l = around(x, y, z); if (nearVols && !solo) return nearVols; const o = []; for (const c of l) for (const v of c.vols) o.push(v); nearVols = solo ? null : o; return o; };
-  const API = { TOYS, USUAL, kinds: () => LIB.region.map(e => e.name), load, sketch, stamp, clock, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, secret, secretNear, beacon, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } }; return API;
+  // Rails of the sandbox near you, cell by cell
+  const railed = (x, y, z) => { const i = idx(x), j = idx(z), k = lev(y), o = []; if (!course) for (const [q, c] of cells) if (c.rails && Math.abs(c.i - i) < 4 && Math.abs(c.j - j) < 4 && Math.abs(c.k - k) < 6) o.push(c); return o; };
+  const API = { railOf, railed, TOYS, USUAL, kinds: () => LIB.region.map(e => e.name), load, sketch, stamp, clock, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, secret, secretNear, beacon, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } }; return API;
 })();

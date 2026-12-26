@@ -18,7 +18,8 @@ const Shop = (() => {
     let r = rnd(); const T = Feats.TIERS; for (let k = T.length - 1; k >= 0; k--) { const o = odds[k] / 100; if (r < o) { const L = Feats.SLOT[k]; let it = L[Math.floor(rnd() * L.length)]; if (Feats.mine(it.kind, it.what)) it = L[Math.floor(rnd() * L.length)]; return { tier: k, it, dup: Feats.mine(it.kind, it.what) }; } r -= o; }
     const c = odds[5] / 100; return r < c ? { coins: r < c / 8 ? 200 : 50 } : {};
   }
-  const portrait = (f, w) => Wear.icon(f.kind, Wear.KINDS[f.kind].findIndex((_, k) => String(Wear.keyOf(f.kind, k)) === String(f.what)), w);
+  let shots = new Map(), shotsOf = ''; // kept until you change what you wear
+  const portrait = (f, w) => { const s = JSON.stringify(w), k = f.kind + ' ' + f.what; if (s !== shotsOf) { shots = new Map(); shotsOf = s; } if (!shots.has(k)) shots.set(k, shoot(f, w)); return shots.get(k); }, shoot = (f, w) => Wear.icon(f.kind, Wear.KINDS[f.kind].findIndex((_, k) => String(Wear.keyOf(f.kind, k)) === String(f.what)), w);
 
   // Any prize of one tier, with a second go at finding one you haven't got
   function draw(tier) { const L = Feats.SLOT[tier], one = () => L[Math.floor(Math.random() * L.length)]; let it = one(); if (Feats.mine(it.kind, it.what)) it = one(); return { tier, it, dup: Feats.mine(it.kind, it.what) }; }
@@ -47,14 +48,5 @@ const Shop = (() => {
     el.onclick = e => { if (e.target.closest('[data-odds-reset]')) { delete S.odds; delete S.oddsWant; api.save(); draw(); return; } if (e.target.closest('[data-level]')) api.go(); }; return draw;
   }
 
-  // ---------- goals ----------
-  function goals(el, api) {
-    let show = 'todo'; const TABS = [['todo', 'To do'], ['done', 'Done'], ['all', 'All']];
-    function draw() {
-      const { S } = api, L = Feats.LIST, done = L.filter(f => Feats.has(f.id)).length, list = L.filter(f => show === 'all' || Feats.has(f.id) === (show === 'done')).sort((a, b) => a.secret - b.secret);
-      el.innerHTML = `<div class="tabs">${TABS.map(([k, n]) => `<button data-show="${k}" aria-pressed="${show === k}">${n} ${k === 'todo' ? L.length - done : k === 'done' ? done : L.length}</button>`).join('')}</div><div class="goals">${list.map(f => { const ok = Feats.has(f.id), hide = f.secret && !ok, n = Feats.count(f), T = Feats.total(f); return `<div class="${ok ? 'got' : ''}">${hide ? '<i>?</i>' : `<img alt="" src="${portrait(f, S.wear)}">`}<b>${hide ? '??????' : f.name}${f.rare ? '<small>Rare</small>' : ''}</b><span>${hide ? 'A secret goal' : f.how}</span><em>${ok ? 'Unlocked: ' : 'Unlocks: '}${hide ? '??????' : Feats.prize(f)}</em>${!ok && !hide && T > 1 ? `<u><s style="width:${n / T * 100}%"></s></u><q>${coins(n)} / ${coins(T)}</q>` : ''}</div>`; }).join('') || '<p class="note">Nothing here yet.</p>'}</div>`; S.news = 0;
-    }
-    el.onclick = e => { const b = e.target.closest('[data-show]'); if (b) { show = b.dataset.show; draw(); el.querySelector(`[data-show=${show}]`).focus(); } }; return draw;
-  }
-  return { reward, custom, chance, oddsAt, settleBet, pull, settle, award, draw, slot, goals, portrait, pic, ART, INK, SYM, COST, PAY, coins };
+  return { reward, custom, chance, oddsAt, settleBet, pull, settle, award, draw, slot, portrait, pic, ART, INK, SYM, COST, PAY, coins };
 })();

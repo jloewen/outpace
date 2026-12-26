@@ -78,7 +78,9 @@ class Player {
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get dashFrac() { return this.dashT < 0 ? -1 : this.dashT / (this.dashAir ? TUNE.airDashTime : TUNE.dashTime); }
-  get inWindow() { const f = this.dashFrac; return !this.dashAir && f >= TUNE.winStart && f <= TUNE.winEnd; }
+  get inWindow() { const f = this.dashFrac, w = this.win; return !this.dashAir && f >= w[0] && f <= w[1]; }
+  // In a level the window closes in from both sides the faster you were going: whole up to 45, half of it from 110 on. The sandbox and the first level leave it alone
+  get win() { const a = TUNE.winStart, b = TUNE.winEnd, d = World.course && World.course.def; if (!d || d.hall || d.id === 'first') return [a, b]; const cut = (b - a) * 0.25 * Math.max(0, Math.min(1, (this.dashOut - 47) / 65)); return [a + cut, b - cut]; }
   setH(x, z, s) { const l = Math.hypot(x, z) || 1; this.v.x = x / l * s; this.v.z = z / l * s; }
   // ---------- combo ----------
   // Every skilful move builds it, different moves build it fastest, and letting the timer run out drains it.
@@ -197,7 +199,7 @@ class Player {
     const from = { ...this.p }; this.air(dt);
     const n = Math.max(1, Math.ceil(Math.hypot(v.x, v.y, v.z) * dt / 0.35));
     for (let k = 0; k < n && !this.man && !this.crash && !this.hang && !this.rag; k++) this.move(wx, wz, wl, dt / n);
-    if (World.course && World.course.rails && this.railTry(dt)) return;
+    if ((!World.course || World.course.rails) && this.railTry(dt)) return;
 
     this.hoops(from, dt);
     this.solid = this.ground ? this.solid + dt : 0; if (this.solid > 1) this.padN = 0;
@@ -269,7 +271,8 @@ class Player {
   }
   grind(i, dt, wx, wz, wl) {
     const T = TUNE, r = this.rail, p = this.p, v = this.v, from = { ...p }; let q = this.railAt(r.r, r.s); const ty = q.t[1] * r.way, tuck = !!i.slide;
-    r.v += (-T.slideGrav * (tuck ? 1.25 : 1) * ty * (ty > 0 ? T.slideUp : 1) - T.railFric - T.slideDrag * (tuck ? 0.5 : 0.8) * r.v * r.v) * dt; if (r.r.pow && r.v < r.r.pow) r.v = Math.min(r.r.pow, r.v + 26 * dt);
+    const kind = r.r.kind, free = kind > 0; // the special ones take nothing off you, and the pink ones give
+    r.v += (-T.slideGrav * (tuck ? 1.25 : 1) * ty * (ty > 0 ? free ? 0 : T.slideUp : 1) - (free ? 0 : T.railFric + T.slideDrag * (tuck ? 0.5 : 0.8) * r.v * r.v)) * dt; if (kind === 2) r.v += 11 * Math.max(0.15, 1 - r.v / 130) * dt; if (r.r.pow && r.v < r.r.pow) r.v = Math.min(r.r.pow, r.v + 26 * dt);
     if (wl && dt && (wx * q.t[0] + wz * q.t[2]) * r.way < -0.7) r.v -= 25 * dt; // pull back to slow down
     r.v = Math.max(9, Math.min(T.maxSpeed * this.roof, r.v)); this.comboT += dt * 0.5;
     if (i.dashP) { if (this.stam < T.dashCost - 1e-6) this.emit('empty', 'stam'); else { this.stam -= T.dashCost; r.v += this.gain(9); this.emit('dash', false); } }
@@ -277,11 +280,11 @@ class Player {
     r.x = ((r.x ?? p.x - q.x)) * k; r.z = ((r.z ?? p.z - q.z)) * k; r.y = ((r.y ?? p.y - q.y)) * k; p.x = q.x + r.x; p.z = q.z + r.z; p.y = q.y + r.y + 0.02; v.x = t[0] * r.v; v.y = t[1] * r.v; v.z = t[2] * r.v;
     const f = Math.hypot(t[0], t[2]) || 1; this.dir = { x: t[0] / f, z: t[2] / f }; this.n = { x: 0, y: 1, z: 0 }; this.ground = true; this.coy = 0; this.airT = 0; this.state = 'grind'; this.wall = null;
     // Something on the rail stops you like a wall does, unless you jumped it, ducked it or changed rails
-    let hit = null; for (const h of tuck ? [0.75] : [0.75, 1.35]) World.sphere(() => p.x, () => p.y + h, () => p.z, 0.34, (x, y, z, d, b) => { if (Math.abs(y) < 0.5 && x * t[0] + z * t[2] < -0.45 && b.kind !== 'tree') { const l = Math.hypot(x, z) || 1; hit = { x: x / l, z: z / l, key: b.id + ':rail' }; } });
+    let hit = null; if (World.course) /* in the sandbox a corner of the next island may poke through a rail: that never throws you off */ for (const h of tuck ? [0.75] : [0.75, 1.35]) World.sphere(() => p.x, () => p.y + h, () => p.z, 0.34, (x, y, z, d, b) => { if (Math.abs(y) < 0.5 && x * t[0] + z * t[2] < -0.45 && b.kind !== 'tree') { const l = Math.hypot(x, z) || 1; hit = { x: x / l, z: z / l, key: b.id + ':rail' }; } });
     const off = () => { this.rail = null; this.ground = false; this.railLock = 0.3; this.state = 'air'; this.rising = false; this.jumped = true; this.dropLock = true; this.dove = false; this.setH(t[0], t[2], r.v * Math.max(0.6, f)); if (f < 0.97) this.carry = Math.max(this.carry, r.v); };
     if (hit && this.shield <= 0) { off(); this.wall = hit; this.wallT = 0.12; this.wallAge = 0; this.pre = { x: v.x, z: v.z }; const w = -(v.x * hit.x + v.z * hit.z); if (w > 14) { this.crash = { t: T.crashGrace, hit: Math.max(w, 27) }; this.setH(1, 0, 0); v.y = 0; this.state = 'crash'; this.emit('impact', w); } return; }
     if (this.buf > 0 && dt) { off(); const side = wl ? wx * -t[2] / f + wz * t[0] / f : 0, y0 = v.y; v.y = Math.max(y0 * 0.6, 0) + T.jump; if (Math.abs(side) > 0.35) { const s0 = this.speed; v.x += -t[2] / f * Math.sign(side) * T.railHop; v.z += t[0] / f * Math.sign(side) * T.railHop; this.setH(v.x, v.z, Math.max(s0, 14)); } this.rising = true; this.buf = 0; this.emit('jump'); }
-    else if (end) { off(); v.y = t[1] * r.v; this.coy = T.coyote; }
+    else if (end) { off(); if (kind === 3 && r.r.to && r.way > 0) { this.aimed({ to: r.r.to, land: true }, r.v); this.rising = false; this.chain++; this.emit('launch', r.v); } else { v.y = t[1] * r.v; this.coy = T.coyote; } }
     this.hoops(from, dt);
   }
 
@@ -465,7 +468,7 @@ class Player {
       if (good) {
         this.chain++; this.setH(d.x, d.z, s); this.setH(d.x, d.z, s + this.gain(T.boost)); v.y = Math.max(0, v.y) * 0.5 + T.boostUp;
         this.leave(); this.emit('perfect', 'dash');
-      } else { this.setH(d.x, d.z, Math.max(this.top, s - 4)); v.y = Math.max(0, v.y) * 0.5 + T.jump; this.leave(); this.emit('miss', f < T.winStart ? 'Early' : 'Late'); }
+      } else { this.setH(d.x, d.z, Math.max(this.top, s - 4)); v.y = Math.max(0, v.y) * 0.5 + T.jump; this.leave(); this.emit('miss', f < (T.winStart + T.winEnd) / 2 ? 'Early' : 'Late'); }
       return;
     }
     if (this.ground || this.coy > 0) {

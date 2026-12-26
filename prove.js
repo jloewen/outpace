@@ -11,7 +11,7 @@ function quick(m) {
 // Where it fell and was put back, the part that went wrong is cut out, so the line never jumps
 function tidyRows(R) { const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); for (let i = 1; i < R.length; i++) { const d = far(R[i], R[i - 1]), v = i > 1 ? far(R[i - 1], R[i - 2]) : 0; if (d < v * 1.8 + 14) continue; let b = 1e9, at = i - 1; for (let j = i - 1; j >= 0; j--) { const e = far(R[i], R[j]); if (e < b - 0.5) { b = e; at = j; } } R.splice(at + 1, i - at - 1); i = at + 1; } return R; }
 onmessage = e => {
-  const m = e.data; if (m.quick) return quick(m); const ways = Math.max(1, ...m.list.map(b => b.lanes ? b.lanes.length : 1)); let best = 1e9;
+  const m = e.data; if (m.tape) { let t = 0; try { t = Tape.play(World.load(Maker.build(m)), m.tape); } catch {} return postMessage({ done: true, time: t }); } if (m.quick) return quick(m); const ways = Math.max(1, ...m.list.map(b => b.lanes ? b.lanes.length : 1)); let best = 1e9;
   for (let way = 0; way < ways; way++) {
     Levels.way = way; let r, def;
     for (const seed of [1, -1, 2, -2]) { def = Maker.build(m); const c = World.load(def); r = Bot.play(c, { seed: Math.abs(seed), easy: seed < 0, quit: 7, limit: 60 + c.length / 6, tell: (n, all) => postMessage({ n, all, way, ways }) }); if (r.done) break; }

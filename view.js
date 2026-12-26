@@ -133,7 +133,7 @@ const View = (() => {
     const g = new THREE.BufferGeometry(), attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm).onUpload(free), { lo, hi } = d; g.setIndex(index); g.setDrawRange(0, d.all);
     g.setAttribute('position', attr(d.P, 3)); g.setAttribute('normal', attr(d.N, 4, true)); g.setAttribute('color', attr(d.K, 4, true));
     g.boundingSphere = new THREE.Sphere(V3((lo[0] + hi[0]) / 2 - cx, (lo[1] + hi[1]) / 2 - cy, (lo[2] + hi[2]) / 2 - cz), Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 1);
-    const m = new THREE.Mesh(g, mats[(Math.round(cx / SIZE) & 1) + (Math.round(cy / TALL) & 1) * 2 + (Math.round(cz / SIZE) & 1) * 4]); m.position.set(cx, cy, cz); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true);
+    const m = new THREE.Mesh(g, mats[(Math.round(cx / SIZE) & 1) + (Math.round(cy / TALL) & 1) * 2 + (Math.round(cz / SIZE) & 1) * 4]); m.position.set(cx, cy, cz); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false;
     m.userData = { all: d.all, big: d.big, huge: d.huge }; return m;
   }
   const meshOf = (c, cx, cy, cz, near) => meshFrom(Mesher.data(c, cx, cy, cz, near), cx, cy, cz);
@@ -152,19 +152,25 @@ const View = (() => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('way', new THREE.Float32BufferAttribute(W, 3)); g.setIndex(I); belts = new THREE.Mesh(g, beltM); belts.frustumCulled = false; scene.add(belts);
   }
   let bars = null; const barM = block({ vertexColors: true }, false);
-  function railsOf(c) {
-    if (bars) { scene.remove(bars); bars.geometry.dispose(); bars = null; } if (!c || !c.rails) return; const V = [], N = [], K = [], I = [], col = new THREE.Color(), mat = c.zone.mat;
+  // The special ones have colours of their own, the same everywhere, and stripes of their own: green = loses nothing, pink = faster and faster, yellow = throws you
+  const KIND = [null, [0x2fe07f, 1], [0xff4fc8, 2], [0xffcf1f, 4]];
+  function railMesh(rails, mat) {
+    const V = [], N = [], K = [], I = [], col = new THREE.Color();
     const quad = (a, b, d, e, n) => { const o = V.length / 3; for (const q of [a, b, d, e]) { V.push(...q); N.push(...n); K.push(col.r, col.g, col.b); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-    for (const r of c.rails) for (let n = 0; n < r.P.length - 1; n++) {
+    for (const r of rails) for (let n = 0; n < r.P.length - 1; n++) {
       const a = r.P[n], b = r.P[n + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, before = r.P[n - 1] || a, after = r.P[n + 2] || b, across = (p, q) => { const x = q[0] - p[0], z = q[2] - p[2], m = Math.hypot(x, z) || 1; return [-z / m, x / m]; }, A = across(before, b), B = across(a, after);
       for (const [w, y0, y1, k] of [[0.17, -0.3, 0, (n >> 1) & 1 ? 'white' : r.pow ? 'boost' : 'accent'], [0.09, -0.62, -0.3, 'dark']]) {
-        const at = (p, S, s, y) => [p[0] + S[0] * w * s, p[1] + y, p[2] + S[1] * w * s], m = mat[k] || mat.accent; col.setHex(Array.isArray(m) ? m[0] : m); const sn = [A[0], 0, A[1]];
+        const at = (p, S, s, y) => [p[0] + S[0] * w * s, p[1] + y, p[2] + S[1] * w * s], m = mat[k] || mat.accent, own = KIND[r.kind]; col.setHex(own && k !== 'dark' ? own[1] > 1 && n % (own[1] * 2) >= own[1] ? 0xffffff : own[0] : Array.isArray(m) ? m[0] : m); const sn = [A[0], 0, A[1]];
         quad(at(a, A, -1, y1), at(a, A, 1, y1), at(b, B, 1, y1), at(b, B, -1, y1), [0, 1, 0]); quad(at(a, A, 1, y0), at(a, A, -1, y0), at(b, B, -1, y0), at(b, B, 1, y0), [0, -1, 0]);
         quad(at(a, A, 1, y1), at(a, A, 1, y0), at(b, B, 1, y0), at(b, B, 1, y1), sn); quad(at(a, A, -1, y0), at(a, A, -1, y1), at(b, B, -1, y1), at(b, B, -1, y0), sn.map(v => -v));
       }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); barM.side = THREE.DoubleSide; bars = new THREE.Mesh(g, barM); bars.castShadow = true; bars.frustumCulled = false; scene.add(bars);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); barM.side = THREE.DoubleSide; const m = new THREE.Mesh(g, barM); m.castShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m;
   }
+  const scrap = m => { scene.remove(m); m.geometry.dispose(); };
+  function railsOf(c) { if (bars) scrap(bars); bars = c && c.rails ? railMesh(c.rails, c.zone.mat) : null; if (bars) bars.frustumCulled = false; for (const m of lines.values()) scrap(m); lines.clear(); }
+  // The sandbox's own, put up and taken down as you go
+  const lines = new Map(); function railsNear() { const l = World.railed(pos.x, pos.y, pos.z), has = new Set(l.map(c => c.q)); for (const [q, m] of lines) if (!has.has(q)) { scrap(m); lines.delete(q); } let n = 0; for (const c of l) if (!lines.has(c.q) && n++ < 1) lines.set(c.q, railMesh(c.rails, World.zone(c.i, c.j, c.k).mat)); }
   function moveAll() { for (const m of movers) { const b = m.userData.b, k = b.m ? C.late || 0 : 0; m.position.set(b.x - (k && b.m[0] * k), b.y - (k && b.m[1] * k), b.z - (k && b.m[2] * k)); m.updateMatrix(); m.updateMatrixWorld(true); } }
   function burn(b) { if (b.m) { scene.remove(b.m); b.m.geometry.index = null; b.m.geometry.dispose(); b.m = null; } b.has.clear(); }
   function bundle(b) {
@@ -203,34 +209,43 @@ const View = (() => {
     const D = C.wide ? 1e9 : C.far * Math.min(1, clear + 0.08), E = C.from || pos, X = E.x + (C.from ? 0 : pl.v.x), Y = E.y + (C.from ? 0 : pl.v.y), Z = E.z + (C.from ? 0 : pl.v.z), lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw), level = !!World.course; // centred a second ahead of where you're going
     const far = (i, j, k) => Math.hypot(i * SIZE - X, j * SIZE - Z, (k * TALL - Y) / VERT);
     if (level && !whole) { const t0 = performance.now(); whole = true; for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) { if (C.slow && !now && performance.now() - t0 > 5) { whole = false; break; } build(c.i, c.j, c.k); } if (whole) { moversOf(World.course); railsOf(World.course); beltsOf(World.course); } scan = 0; } // a level is small enough to build in one go, before you start
-    if (--scan <= 0) {
+    // Looking over all there is takes a while, so that is spread over eight frames: what is missing, then what is there (a third at a time), then the bunches
+    const again = --scan <= 0, all = level || now;
+    if (again) {
       scan = 8; queue = []; const ci = World.idx(X), cj = World.idx(Z), ck = World.lev(Y), r = Math.ceil(D / SIZE), h = Math.ceil(D * VERT / TALL);
       if (!level) { for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) for (let k = ck - h; k <= ck + h; k++) { const d = far(i, j, k); if (d < D && !live.has(World.key(i, j, k))) queue.push([d * ((i * SIZE - pos.x) * lx + (j * SIZE - pos.z) * lz < -100 ? 1.8 : 1), i, j, k]); }
         queue.sort((a, b) => b[0] - a[0]); }
-      const lod = 170, mid = C.wide ? 900 : Math.max(300, D * 0.55);
-      for (const [id, c] of live) { const d = far(c.i, c.j, c.k); if (d > D + 130) { if (!level) unload(id, c); else if (c.m) c.m.visible = false; } else if (c.m) { const e = Math.hypot(c.i * SIZE - E.x, c.k * TALL - E.y, c.j * SIZE - E.z), near = e < lod, g = c.m.geometry, u = c.m.userData, n = near ? u.all : e < mid ? u.big : u.huge; if (g.drawRange.count !== n) g.setDrawRange(0, n); c.m.castShadow = near; c.far = e >= mid; c.near = near; if (level) c.m.visible = clearOf(c.m); if (level || near) release(c); } }
-      if (!level) sort();
+    }
+    if (again || (!level && scan > 4)) {
+      const lod = 170, mid = C.wide ? 900 : Math.max(300, D * 0.55); let turn = scan % 3;
+      for (const [id, c] of live) { if (!all && scan > 4 && (++turn % 3)) continue; const d = far(c.i, c.j, c.k); if (d > D + 130) { if (!level) unload(id, c); else if (c.m) c.m.visible = false; } else if (c.m) { const e = Math.hypot(c.i * SIZE - E.x, c.k * TALL - E.y, c.j * SIZE - E.z), near = e < lod, g = c.m.geometry, u = c.m.userData, n = near ? u.all : e < mid ? u.big : u.huge; if (g.drawRange.count !== n) g.setDrawRange(0, n); c.m.castShadow = near; c.far = e >= mid; c.near = near; if (level) c.m.visible = clearOf(c.m); if (level || near) release(c); } }
+    }
+    if (!level && (scan === 4 || now)) sort();
+    if (again) {
       if (helper && (!level || asked)) { // most urgent last: the ground you're about to reach, then everything you can see
         const list = level ? [] : queue.slice(-48).map(q => [q[1], q[2], q[3], true, World.close(q[1], q[2], q[3], X, Y, Z)]); if (!level) { const has = new Set(list.map(q => World.key(q[0], q[1], q[2]))); for (const [i, j, k] of World.missing(pos.x + pl.v.x * 0.8, pos.y + pl.v.y * 0.8, pos.z + pl.v.z * 0.8)) { const id = World.key(i, j, k); if (has.has(id)) { const n = list.findIndex(q => q[0] === i && q[1] === j && q[2] === k), [q] = list.splice(n, 1); q[4] = true; list.push(q); } else list.push([i, j, k, !live.has(id), true]); } }
         asked = list.length; helper.postMessage({ seed: World.seed, opt: World.opt, gen, seen, want: list, at: [pos.x, pos.y, pos.z] }); }
     }
-    if (level) return; if (scan === 4) World.trim(pos.x, pos.y, pos.z); take(0.8); knit(0.5); if (helps && !now) return;
+    if (level) return; if (scan === 1) World.trim(pos.x, pos.y, pos.z); if (scan === 2 || now) railsNear(); take(0.8); knit(0.5); if (helps && !now) return;
     const t0 = performance.now(); World.warm(pos.x + pl.v.x * 0.8, pos.y + pl.v.y * 0.8, pos.z + pl.v.z * 0.8, t0 + budget);
     while (queue.length) { const q = queue[queue.length - 1]; if (performance.now() - t0 > (q[0] < 220 ? budget * 2 : budget)) break; if (!World.mega.ready(q[1], q[2], q[3], t0 + (q[0] < 220 ? budget * 2 : budget))) break; queue.pop(); if (!live.has(World.key(q[1], q[2], q[3]))) build(q[1], q[2], q[3]); }
   }  // Everything near a spot at once, for stepping into another place
   function fill(pl, ms = 400) { pos.set(pl.p.x, pl.p.y, pl.p.z); C.f.copy(pos); C.f.y += 1.5; C.was = null; scan = 0; stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, ms, true); H.s = 0; wave = 9; }
   // Grow the view while frames are cheap, pull it in when they aren't
+  let seenN = 0, lateN = 0, work = 0; // work = seconds this file needs for a frame, on average
   let slow = 0.016, ceiling = 1e9, judge = 0, best = 0.05, tryFar = 0, trySlow = 0;
   function adapt(dt) {
     if (C.wide) { U.uFar.value = C.haze || C.wide; post.uniforms.reach.value = C.haze * 1.5 || C.wide; wasWide = true; } // however slow this computer is
-    if (dt > 0.05) return; slow += (dt - slow) * 0.04; best = Math.min(best + 0.000002, Math.max(0.004, slow)); judge += dt;
+    if (dt > 0.05) return; seenN++; if (dt > best * 1.4 && dt > 0.0055) lateN++; slow += (dt - slow) * 0.04; best = Math.min(best + 0.000002, Math.max(0.004, slow)); judge += dt;
     if (judge > 0.8) {
       judge = 0; const budget = Math.max(best * 1.1, best > 1 / 58 ? 1 / 58 : 0); /* hold whatever rate this screen really runs at, not just 60 */
-      if (slow > budget * 1.12 && C.far > 350) {
+      // Frames that come late now and then don't show in the average, but you see them. If this very work takes up most of a frame, look less far
+      const late = lateN / Math.max(1, seenN) > 0.05 && work > best * 0.6; lateN = seenN = 0; if (late && !World.course && C.far > 420) { C.far *= 0.93; ceiling = C.far; tryFar = 0; }
+      else if (slow > budget * 1.12 && C.far > 350) {
         if (!tryFar) { tryFar = C.far; trySlow = slow; }
         if (C.far < tryFar * 0.75 && slow > trySlow * 0.93) { C.far = tryFar; best = slow; ceiling = 1e9; tryFar = 0; } // seeing less did not help, so the view is not what is slow: give it back
         else { C.far *= 0.9; ceiling = C.far; if (slow < trySlow * 0.93) { tryFar = C.far; trySlow = slow; } }
-      } else if (slow <= budget) { tryFar = 0; if (queue.length < 90) C.far += 60; }
+      } else if (slow <= budget && work < best * 0.5) { tryFar = 0; if (queue.length < 90) C.far += 60; }
       ceiling += 3; C.far = Math.max(320, Math.min(C.limit, ceiling, C.far));
       // Already seeing as little as it should and still slow: coarser shadows, then none
       if (C.far > 330 || slow <= budget * 1.1) poor = 0; else if (++poor > 5 && thrift < 2) { poor = 0; best = slow; if (++thrift === 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } else sun.castShadow = false; }
@@ -696,7 +711,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     if (on) {
       const hot = pl.inWindow, mid = (TUNE.winStart + TUNE.winEnd) / 2, k = Math.max(0.3, 0.95 + (mid - f) * 3.4);
       goal.position.set(pos.x, pos.y + 0.14, pos.z); shrink.position.copy(goal.position); shrink.scale.setScalar(k);
-      for (const m of [goal, shrink]) { m.material.color.setHex(hot ? PAL.yellow : 0xffffff); m.material.opacity = f > TUNE.winEnd ? 0.25 : 0.95; } goal.scale.setScalar(hot ? 1.15 : 1);
+      for (const m of [goal, shrink]) { m.material.color.setHex(hot ? PAL.yellow : 0xffffff); m.material.opacity = f > pl.win[1] ? 0.25 : 0.95; } goal.scale.setScalar(hot ? 1.15 : 1);
     }
     for (const m of bursts) if (m.visible || m.userData.t < 0) { m.visible = m.userData.t >= 0; const u = m.userData; u.t += dt / 0.45; if (u.t < 0) continue; if (u.t >= 1) { m.visible = false; continue; } m.scale.setScalar(0.5 + u.size * (1 - (1 - u.t) ** 3)); m.material.opacity = 1 - u.t; }
     if (pl.state === 'slide' && pl.speed > 6 && Math.random() < dt * 40) puff(1, 1.2);
@@ -773,8 +788,8 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   }
   let sparkT = 0; function sparks(pl, dt) { if ((sparkT -= dt) > 0) return; const g = pl.state === 'grind', d = pl.state === 'slide' && pl.drift > 15; if (!g && !d) return; sparkT = 0.035; puff(g ? 1 : pl.drift > TUNE.driftFull ? 4 : pl.drift > TUNE.driftFrom ? 2 : 1, g ? 2.5 : 4); }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
-    clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
-    camera(pl, dt); edgeOf(); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true;
+    const began = performance.now(); clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
+    camera(pl, dt); edgeOf(); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true; work += ((performance.now() - began) / 1000 - work) * 0.05;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
   function prime() {

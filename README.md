@@ -1,6 +1,6 @@
 # OutPace
 
-A third-person parkour game that runs in the browser: 65 levels in six categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 297 things to wear, 21 finish poses and 16 special finishes for their colours. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 74 levels in six categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 297 things to wear, 21 finish poses and 16 special finishes for their colours. Built with Three.js, no build step.
 
 ## Play it locally
 
@@ -23,11 +23,11 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `index.html` | Page, menu and styles |
 | `main.js` | Input, settings, menu, sound, game loop |
 | `player.js` | Movement |
-| `run.js` | Level timer, gates, the line of lights |
+| `run.js` | Level timer, gates, the line of lights, and the record of a run that proves a medal time was really run |
 | `levels.js`, `lv_a.js`, `lv_b.js`, `lv_c.js` | Level building tools, the menu categories and the nine hand-built levels |
 | `kit.js` | Blocks, styles and scenery that levels are made from |
-| `lv_d.js` | First Steps and the other 46 levels made from those blocks, one line of text each |
-| `lv_e.js` | Rails and moving things: their blocks and nine levels |
+| `lv_d.js` | First Steps and the other levels made from those blocks, one line of text each |
+| `lv_e.js` | Rails and moving things: their blocks and levels |
 | `rivals.js`, `rivals_d.js` | The four rivals and the lines they run |
 | `endless.js` | The endless run |
 | `tricks.js` | The 22 tricks and the page where you pick three |
@@ -42,9 +42,10 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `peek.js` | The moving preview beside World colours and World layout, worked out on its own thread |
 | `about.js` | Counts what you do while you play, and draws the About me page |
 | `feats.js` | Goals, what each one unlocks, and the slot machine's odds |
-| `shop.js` | Coins, prizes, the odds page and the goals page |
+| `shop.js` | Coins, prizes, and the odds page |
+| `prizes.js` | The Goals page and the trophy room |
 | `casino.js`, `arcade.js` | The Casino: the slot machine you walk up to, and the prize wheel, coin drop and three boxes beside it |
-| `prove.js`, `bot.js` | The designer's "Can it be finished?" check |
+| `prove.js`, `bot.js` | The designer's "Can it be finished?" check, and playing a run back to see if its time is real |
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
 | `replay.js` | Recording, packing and playing back runs |
 | `wear.js` | Everything to wear, and the wardrobe page |
