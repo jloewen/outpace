@@ -1,6 +1,6 @@
 # OutPace
 
-A third-person parkour game that runs in the browser: 65 levels in six categories (start with First Steps), an endless sandbox with secret places, a level designer, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 297 things to wear, 21 finish poses and 16 special finishes for their colours. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 65 levels in six categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 297 things to wear, 21 finish poses and 16 special finishes for their colours. Built with Three.js, no build step.
 
 ## Play it locally
 
@@ -38,6 +38,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |
 | `gear.js`, `poses.js` | Shoes and matching sets, and the finish poses |
 | `maker.js` | Level designer |
+| `auto.js` | Auto generate level: puts a level together, has the test runner try it, and flies the camera through it |
+| `about.js` | Counts what you do while you play, and draws the About me page |
 | `feats.js` | Goals, what each one unlocks, and the slot machine's odds |
 | `shop.js` | Coins, prizes, the odds page and the goals page |
 | `casino.js`, `arcade.js` | The Casino: the slot machine you walk up to, and the prize wheel, coin drop and three boxes beside it |

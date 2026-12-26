@@ -10,7 +10,7 @@ const Rivals = (() => {
   ];
   const RATE = 5, OUT = 10, N = 22, FINE = 10, kept = new Map();
   // The line that needs the least speeding up or slowing down
-  function lines(id) { const D = Rivals.DATA[id]; if (!D) return []; const L = []; for (let i = 1; i < D.length; i += 2) L.push({ n: D[i], rows: Replay.unpack(D[i + 1], D[i], FINE) }); return L; }
+  function lines(id) { const D = id && id.line ? [0, ...id.line] : Rivals.DATA[id.id || id]; if (!D) return []; const L = []; for (let i = 1; i < D.length; i += 2) L.push({ n: D[i], rows: Replay.unpack(D[i + 1], D[i], FINE) }); return L; }
   // Stretched to last T seconds. Slower means slower on the ground first, so that jumps still look like jumps
   function fit(L, T) {
     const { rows: R, n } = L, h = 1 / RATE, on = i => R[i * N + 8] === 2 || R[i * N + 9] & 1 ? 1 : 0, k = T / ((n - 1) * h); let g = k, a = k; if (k > 1.15) { let G = 0; for (let i = 0; i < n - 1; i++) G += on(i) * h; const A = (n - 1) * h - G; a = 1.15; g = G > 0.5 ? (T - A * a) / G : 9; if (g > 2.4) { g = 2.4; a = (T - G * g) / Math.max(0.1, A); } if (G <= 0.5) g = a = k; }
@@ -22,9 +22,9 @@ const Rivals = (() => {
   }
   // Rival k (0 Prism to 3 Bronze) on level d, as a recording like any other. T is the time to beat
   function get(d, k, T) {
-    const key = d.id + k; if (kept.has(key)) return kept.get(key); if (!has(d)) return null; const L = lines(d.id).sort((a, b) => Math.abs(Math.log(T * RATE / (a.n - 1))) - Math.abs(Math.log(T * RATE / (b.n - 1))))[0], o = { ...fit(L, T), t: T, rev: Levels.rev(d), ev: [], rags: {}, who: WHO[k] }; if (kept.size > 8) kept.clear(); kept.set(key, o); return o;
+    const key = d.id + (d.line ? d.line[1].slice(0, 40) : '') + k; if (kept.has(key)) return kept.get(key); if (!has(d)) return null; const L = lines(d).sort((a, b) => Math.abs(Math.log(T * RATE / (a.n - 1))) - Math.abs(Math.log(T * RATE / (b.n - 1))))[0], o = { ...fit(L, T), t: T, rev: Levels.rev(d), ev: [], rags: {}, who: WHO[k] }; if (kept.size > 8) kept.clear(); kept.set(key, o); return o;
   }
-  const has = d => !!(!d.mine && Rivals.DATA[d.id] && Rivals.DATA[d.id][0] === Levels.rev(d));
+  const has = d => !!(d.line || !d.mine && Rivals.DATA[d.id] && Rivals.DATA[d.id][0] === Levels.rev(d));
   // When this recording goes through each gate, for the counter while you watch it
   function splits(t, gates) { const S = [0]; let j = 1; for (let n = 1; n < gates.length; n++) { const g = gates[n], side = i => [0, 1, 2].reduce((s, c) => s + (t.rows[i * N + c] - g.p[c]) * g.n[c], 0), near = i => Math.hypot(t.rows[i * N] - g.p[0], t.rows[i * N + 1] - g.p[1], t.rows[i * N + 2] - g.p[2]) < 70; let i = j; while (i < t.n && !(side(i - 1) <= 0 && side(i) > 0 && near(i))) i++; if (i >= t.n) S.push(n === gates.length - 1 ? t.t : 0); else { S.push(t.rows[i * N + 21]); j = i; } } return S; }
   return { WHO, DATA: {}, get, has, splits };

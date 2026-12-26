@@ -63,16 +63,16 @@
   });
 
   // ---------- the levels ----------
-  const PAR = { railhead: 21, drillbit: 32, switchyard: 28, skyline: 29.5, livewire: 45, baggage: 18, rushhour: 26, upsidedown: 16.5, swingshift: 42 };
+  const PAR = { railhead: 20, drillbit: 32, switchyard: 28, skyline: 35, livewire: 45, baggage: 18, rushhour: 26, upsidedown: 16.5, swingshift: 42 };
   const L = (id, name, look, seq, over, seed = 1) => Levels.add(Kit.make({ id, name, cat: 'rails', look, seq, over, seed: seed * 7 + id.length, par: PAR[id] || 40 }));
-  L('railhead', 'Railhead', 'meadow', 'rail L140 D30 x0 | gaps n3 g11 | rail L180 D44 x16 n2 > | hopper n3 L70 | rail L160 D30 x10 n3 y3 < | skips n2 g14 | hopper n4', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'gold' });
+  L('railhead', 'Railhead', 'meadow', 'rail L140 D30 x0 | gaps n3 g11 | trestle L110 > | hopper n3 L70 | trestle L150 y7 D24 < | skips n2 g14 | hopper n4', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'gold' });
   L('drillbit', 'Drill Bit', 'forge', 'helix n1 R30 | rail L120 D20 | helix n2 R26 D20 > | leapwall n2 | helix n3 R32 D16 < | skips n3 g20 | rail L220 D70 x22 n3', { pal: 'Saffron', scenes: ['works', 'gears'], lamp: 'dusk' });
   L('switchyard', 'Switchyard', 'docks', 'yard n3 c3 g70 | crossing n3 | yard n4 c4 > | hopper n5 L60 | yard n5 c5 g58 D34 < | express L120 | yard n5 c7 g54 D50', { pal: 'Slate', scenes: ['cargo', 'works'], sea: [0x59606a, 'blotch'], lamp: 'dawn' });
-  L('skyline', 'Skyline Express', 'neon', 'rail L200 D50 x24 n3 | leapwall n3 | hopper n6 L56 z7 > | rail L240 D60 x20 n4 y6 | skips n4 g24 < | limbo n5 | rail L260 D90 x30 n4', { pal: 'Synthwave', scenes: ['city', 'signs'], lamp: 'neon' });
-  L('livewire', 'Live Wire', 'circuit', 'limbo n4 g60 D30 | skips n4 g28 r12 | yard n5 c6 g52 D40 > | helix n2 R22 D24 t-1 | limbo n8 g50 D50 | leapwall n4 g46 r9 < | hopper n8 L50 z7.5 | yard n6 c8 g50 D60 | rail L300 D110 x34 n5', { pal: 'Grape Soda', scenes: ['gears', 'neon'], lamp: 'odd' });
+  L('skyline', 'Skyline Express', 'neon', 'roofline n3 | leapwall n3 | hopper n6 L56 z7 > | roofline n4 L80 r18 | skips n4 g24 < | limbo n5 | rail L260 D90 x30 n4', { pal: 'Harvest', scenes: ['city', 'signs'], lamp: 'neon' });
+  L('livewire', 'Live Wire', 'circuit', 'limbo n4 g60 D30 | skips n4 g28 r12 | yard n5 c6 g52 D40 > | helix n2 R22 D24 t-1 | limbo n8 g50 D50 | leapwall n4 g46 r9 < | hopper n8 L50 z7.5 | yard n6 c8 g50 D60 | rail L300 D110 x34 n5', { pal: 'Noir', scenes: ['gears', 'neon'], lamp: 'odd' });
   // Things that move
   L('baggage', 'Baggage Claim', 'blocks', 'belts n4 | gaps n4 g12 | belts n5 g12 > | hop n8 | belts n6 L40 v20 | slide L90 D26 < | sway n4 | belts n7 L30 g14 v22', { pal: 'Cassette', scenes: ['cargo', 'signs'], lamp: 'dawn' });
-  L('rushhour', 'Rush Hour', 'retro', 'crossing n4 | express L130 | crossing n6 v32 g32 > | belts n3 | express L170 v30 | crawl n4 < | crossing n8 v40 g30 | rail L140 D30 | express L150 v34', { pal: 'Terracotta', scenes: ['city', 'town'], lamp: 'dusk' });
+  L('rushhour', 'Rush Hour', 'retro', 'crossing n4 | express L130 | crossing n6 v32 g32 > | belts n3 | express L170 v30 | crawl n4 < | crossing n8 v40 g30 | rail L140 D30 | express L150 v34', { pal: 'Miami', scenes: ['city', 'town'], lamp: 'dusk' });
   L('swingshift', 'Swing Shift', 'amber', 'sway n5 | lifts n1 | sway n7 r1 > | ferry n2 | lifts n2 H12 | sway n9 g16 r1.5 < | ferry n2 g46 | belts n3 | lifts n2 H14', { scenes: ['gears', 'mills'], lamp: 'gold' });
   L('upsidedown', 'Upside Down', 'candy', 'ceiling n1 | leap n2 g26 | ceiling n2 g75 > | walls n4 | ceiling n3 g80 < | slide L120 D36 x8 | ceiling n3 g90 v70', { pal: 'Bubblegum', scenes: ['sweets', 'balloons'], lamp: 'dawn' });
 })();
