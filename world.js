@@ -156,7 +156,7 @@ const World = (() => {
   const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], CAP = 170;
   let lint = null; // the lab sets this to collect complaints
   function maker(c, g) {
-    const grow = (x, y, z, a, b, d) => { c.lo[0] = Math.min(c.lo[0], x - a); c.lo[1] = Math.min(c.lo[1], y - b); c.lo[2] = Math.min(c.lo[2], z - d); c.hi[0] = Math.max(c.hi[0], x + a); c.hi[1] = Math.max(c.hi[1], y + b); c.hi[2] = Math.max(c.hi[2], z + d); };
+    const grow = (x, y, z, a, b, d) => { if (c.cap && c.boxes.length + c.deco.length > c.cap) throw new RangeError('too big'); c.lo[0] = Math.min(c.lo[0], x - a); c.lo[1] = Math.min(c.lo[1], y - b); c.lo[2] = Math.min(c.lo[2], z - d); c.hi[0] = Math.max(c.hi[0], x + a); c.hi[1] = Math.max(c.hi[1], y + b); c.hi[2] = Math.max(c.hi[2], z + d); };
     const mat = m => Array.isArray(m) ? m : typeof m === 'number' ? [OPT.main === 'Blank' && OPT.variety < 2 && !course ? 0xe3e9f1 : m, 0] : g.mat[m] || (lint && lint.push('unknown material ' + m), g.mat.body);
     // World-space block between two corners
     function block(x0, y0, z0, x1, y1, z1, m, o = {}) {
@@ -255,7 +255,7 @@ const World = (() => {
   function load(def) {
     course = null; cells.clear(); nearKey = null; if (!def) return null;
     const look = API.dress && API.dress(def), pal = PALETTES.get(look || def.pal), z = { id: "level:" + def.id, name: def.name, title: def.name, pal: pal.name, mat: palette(pal, def.pats, 0.99), sea: look && seaOf(pal), sky: !look && Array.isArray(def.sky) ? def.sky : pal.sky, weather: !look && def.lamp || pal.lamp, haze: 1, clear: def.clear || pal.clear, hard: 0.5, lift: 1 };
-    const all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, K = maker(all, z); if (def.prepare && !def.ready) def.prepare(); const info = def.make(K, all, z), map = new Map();
+    const all = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], cap: def.wild ? 36000 : 0 }, K = maker(all, z); if (def.prepare && !def.ready) def.prepare(); const info = def.make(K, all, z), map = new Map();
     for (const v of all.vols) if (v.type === "hoop") rings(K, v);
     const home = (x, y, zz) => { const i = idx(x), j = idx(zz), k = lev(y), q = key(i, j, k); let c = map.get(q); if (!c) map.set(q, c = { i, j, k, q, z, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }); return c; };
     for (const kind of ["boxes", "deco"]) for (const b of all[kind]) { const c = home(b.x, b.y, b.z); c[kind].push(b); [b.x, b.y, b.z].forEach((v, a) => { const e = Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2] + 0.1; c.lo[a] = Math.min(c.lo[a], v - e); c.hi[a] = Math.max(c.hi[a], v + e); }); }

@@ -5,7 +5,7 @@ Put  y  for yes or  n  for no in the brackets.
 
 PLAY AND TELL ME
 1. Best and worst level?
-2. Are the auto levels fun?
+2. Are the auto levels and sliders fun?
 3. What bugs you most?
 
 FIX

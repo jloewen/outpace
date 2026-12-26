@@ -38,7 +38,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |
 | `gear.js`, `poses.js` | Shoes and matching sets, and the finish poses |
 | `maker.js` | Level designer |
-| `auto.js` | Auto generate level: puts a level together, has the test runner try it, and flies the camera through it |
+| `auto.js` | Auto generate level: puts a level together, has the test runner try it, and flies the camera through it. Also the sliders that stretch a level |
+| `peek.js` | The moving preview beside World colours and World layout, worked out on its own thread |
 | `about.js` | Counts what you do while you play, and draws the About me page |
 | `feats.js` | Goals, what each one unlocks, and the slot machine's odds |
 | `shop.js` | Coins, prizes, the odds page and the goals page |

@@ -45,7 +45,7 @@ const Film = (() => {
         const X0 = Math.max(0, Math.ceil(xl - 0.5)), X1 = Math.min(W - 1, Math.floor(xr - 0.5)), dy = (cy - yy) / K; let at = Y * W + X0;
         for (let X = X0; X <= X1; X++, at++) {
           const dx = (X + 0.5 - cx) / K, iz = (cn[0] * dx + cn[1] * dy + cn[2]) / pn; if (iz <= Z[at]) continue; Z[at] = iz; N[at] = nid; const zz = 1 / iz, px = zz / K, a1 = zz * (cu[0] * dx + cu[1] * dy + cu[2]) - oc, b1 = zz * (cv[0] * dx + cv[1] * dy + cv[2]) - od;
-          let k = lit * (side ? grain(b.pat, a1 + wu, b1 + wv, px, true) : grain(b.pat, a1 + wu, b1 + wv, px, false)), cr = col[0], cg = col[1], cb = col[2]; if (k < 0) { [cr, cg, cb] = M.glow; k = 1.05; } else if (!glow) { const e = Math.min(hu - Math.abs(a1), hv - Math.abs(b1)), w = Math.max(0.22, px); if (!side) { if (e < w && hu > 1 && hv > 1) k *= 1.13; } else if (hv - b1 < w && hv > 0.6) k *= 1.16; else if (hv + b1 < 3) k *= 0.9; }
+          let k = lit * (side ? grain(b.pat, a1 + wu, b1 + wv, px, true) : grain(b.pat, a1 + wu, b1 + wv, px, false)), cr = col[0], cg = col[1], cb = col[2]; if (M.pats !== undefined && M.pats < 1 && k > 0) { const f = lit; k = f + (k - f) * M.pats; } if (k < 0) { [cr, cg, cb] = M.glow; k = 1.05; } else if (!glow) { const e = Math.min(hu - Math.abs(a1), hv - Math.abs(b1)), w = Math.max(0.22, px); if (!side) { if (e < w && hu > 1 && hv > 1) k *= 1.13; } else if (hv - b1 < w && hv > 0.6) k *= 1.16; else if (hv + b1 < 3) k *= 0.9; }
           if (b.hi) { const q = b.hi, sw = 0.5 - 0.5 * Math.cos((y + p[1] + (side ? b1 : 0)) / 230 * 6.283); cr += (q[0] - cr) * sw; cg += (q[1] - cg) * sw; cb += (q[2] - cb) * sw; }
           const m = Math.min(0.86, Math.pow(zz / 330, 1.5)) * (glow ? 0.5 : 1), j = at * 3; C[j] = cr * k * (1 - m) + hr * m; C[j + 1] = cg * k * (1 - m) + hg * m; C[j + 2] = cb * k * (1 - m) + hb * m;
         }
@@ -83,11 +83,14 @@ const Film = (() => {
   const keyOf = (def, pal) => (def ? def.id + (def.mine ? tally(JSON.stringify([def.list, def.look, def.seed, def.dress, def.over])) : '') : 'world' + World.stamp()) + '|' + (pal || (def && def.pal) || '');
   function model(def, pal) {
     const key = keyOf(def, pal); let M = kept.get(key); if (M) { kept.delete(key); kept.set(key, M); return M; }
-    const s = World.sketch(def, pal); if (!s) return null; const lum = c => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1, sky = s.sky.map(rgb), dark = lum(sky[0]) + lum(sky[1]) < 210;
-    M = { boxes: s.boxes, wind: s.vols.filter(v => v.type === 'wind' || v.type === 'stream'), rails: (s.rails || []).map(q => q.P), sky, dark, glow: rgb(s.mat.glow[0]), rim: dark ? [28, 30, 58] : [255, 255, 255], skin: dark ? [246, 241, 228] : [28, 34, 64], seed: key.length + (def ? def.seed | 0 : 3), lights: (s.lights || []).map(l => [[l.x, l.y, l.z], l.route]), free: !s.route, path: null };
+    const s = World.sketch(def, pal); if (!s) return null; M = ready(s, key.length + (def ? def.seed | 0 : 3)); kept.set(key, M); if (kept.size > 3) kept.delete(kept.keys().next().value); return M;
+  }
+  function ready(s, seed) {
+    const lum = c => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1, sky = s.sky.map(rgb), dark = lum(sky[0]) + lum(sky[1]) < 210;
+    M = { boxes: s.boxes, pats: s.pats ?? 1, wind: s.vols.filter(v => v.type === 'wind' || v.type === 'stream'), rails: (s.rails || []).map(q => q.P), sky, dark, glow: rgb(s.mat.glow[0]), rim: dark ? [28, 30, 58] : [255, 255, 255], skin: dark ? [246, 241, 228] : [28, 34, 64], seed, lights: (s.lights || []).map(l => [[l.x, l.y, l.z], l.route]), free: !s.route, path: null };
     for (const b of M.boxes) { b.rgb = rgb(b.col); b.hi = b.col2 === undefined ? null : rgb(b.col2); }
     if (s.route && s.route.length > 1) { const P = [], R = s.route; for (let i = 1; i < R.length; i++) { const l = Math.hypot(...sub(R[i], R[i - 1])), n = Math.max(1, Math.round(l)); for (let k = 0; k < n; k++) P.push(add(R[i - 1], sub(R[i], R[i - 1]), k / n)); } P.push(R[R.length - 1]); M.path = P; }
-    kept.set(key, M); if (kept.size > 3) kept.delete(kept.keys().next().value); return M;
+    return M;
   }
 
   // ---------- the runner ----------
@@ -153,10 +156,14 @@ const Film = (() => {
   function play(el, def, pal) {
     const key = keyOf(def, pal); if (on && on.el === el && on.key === key) return; stop(); if (!el) return; const cv = el.querySelector('canvas') || el.appendChild(document.createElement('canvas')); cv.width = W; cv.height = H; const me = on = { el, key, cv, def, pal, g: cv.getContext('2d'), s: 0, n: 0, t: 0, cam: null, shot: null, hid: 0, M: null }; me.timer = setTimeout(() => step(me), 40);
   }
+  // A picture whose blocks come from somewhere else, and may change while it turns. It keeps turning from where it was
+  function turn(el, s) {
+    if (!on || on.el !== el) { stop(); const cv = el.querySelector('canvas') || el.appendChild(document.createElement('canvas')); cv.width = W; cv.height = H; on = { el, key: '', cv, g: cv.getContext('2d'), t: 0, s: 0, n: 0, hid: 0, M: null }; } const me = on; me.M = s.model || (s.model = ready({ vols: [], mat: { glow: [s.glow] }, ...s }, 9)); me.fresh = true; clearTimeout(me.timer); step(me);
+  }
   function stop() { if (on) clearTimeout(on.timer); on = null; }
   const live = () => document.body.classList.contains('ui-film') && !document.body.classList.contains('still') && !document.hidden;
   function step(me) {
-    if (on !== me) return; if (!me.el.isConnected) return stop(); const t0 = performance.now(), seen = me.el.getClientRects().length; if (seen && (live() || !me.M)) try {
+    if (on !== me) return; if (!me.el.isConnected) return stop(); const t0 = performance.now(), seen = me.el.getClientRects().length; if (seen && (live() || !me.M || me.fresh)) try { me.fresh = false;
       const M = me.M || (me.M = model(me.def, me.pal)); if (!M) return stop(); let c;
       if (!M.path) { me.t += 0.08; c = draw(M, round(M, 0.9 + me.t * 0.12), W, H, me.t, null); }
       else {
@@ -167,5 +174,5 @@ const Film = (() => {
     } catch (e) { console.warn('film', e); return stop(); }
     const took = performance.now() - t0; me.timer = setTimeout(() => step(me), Math.max(seen && live() ? 28 : 400, 80 - took)); // never more than about two thirds of the time
   }
-  return { pic, play, stop, still, model, first, best, PICK, get on() { return on; } };
+  return { pic, play, turn, stop, still, model, first, best, PICK, get on() { return on; } };
 })();
