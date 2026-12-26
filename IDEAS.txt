@@ -17,7 +17,7 @@ RAILS
 MOVES
 [ ] 5. Slide under things to gain speed
 [ ] 6. Run up a wall and flip off it
-[ ] 7. Bounce off enemies or drones
+[ ] 7. Bounce off flying drones
 [ ] 8. Wingsuit for long falls
 
 LEVELS
@@ -40,7 +40,7 @@ REWARDS
 
 MAKING THINGS
 [ ] 21. Draw a rail with the mouse
-[ ] 22. Moving blocks in the level designer
+[ ] 22. Set the path a moving block takes
 [ ] 23. Record your own sounds for songs
 
 COMFORT
