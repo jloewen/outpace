@@ -65,6 +65,7 @@ class Ragdoll {
 // Blocks that throw you off the moment you touch them, the ones only the sandbox has, and the top speed of its overdrive strip
 const SPRING = { pad: 1, launch: 1, toss: 1, rocket: 1, tramp: 1 }, TOSS = { toss: 1, rocket: 1, tramp: 1 }, OVER = 155;
 class Player {
+  static HANG = 2.05; // how far under a rail you hang
   static TRICKS = { front: 'Front flip', back: 'Backflip', left: 'Left cork', right: 'Right cork', star: 'Starfish', spin: 'Pirouette', sit: 'Armchair', fly: 'Superhero', heli: 'Helicopter', layout: 'Layout', twist: 'Full twist', barrel: 'Barrel roll', cannon: 'Cannonball', split: 'Split', kick: 'Spin kick', bike: 'Bicycle', scorpion: 'Scorpion', guitar: 'Air guitar', nap: 'Nap', lotus: 'Meditate', drill: 'Drill', swan: 'Swan', lean: 'Lean back' };
   constructor() { this.on = () => {}; this.spawn = { x: 0, y: 0, z: 14 }; this.safe = { ...this.spawn }; this.reset(); }
   reset(p = this.spawn) {
@@ -213,8 +214,8 @@ class Player {
   // The way you push picks the trick, and no push at all gives something sillier. It pays once it is over, a new one more than the last one again
   trickStep(i, dt, wx, wz, wl) {
     if (i.trickP) { this.trickBuf = 0.22; this.trickNo = i.trickN || 0; } else this.trickBuf -= dt; // a press a moment too early still counts
-    const t = this.trick; if (t) { const late = this.ground && t.t > 0.75; if (this.ground && !late) { this.trick = null; return; } t.t += dt / TUNE.trickTime; if (t.t < 1 && !late) return; this.trick = null; this.score('trick', t.id === this.lastTrick ? 0.35 : 0.7, Player.TRICKS[t.id]); this.lastTrick = t.id; this.on('trickDone', t.id); return; }
-    if (!(this.trickBuf > 0) || this.ground || this.wallRun > 0 || this.ceil > 0 || this.jet || this.airT < 0.03) return;
+    const on = this.ground && !this.rail, t = this.trick; if (t) { const late = on && t.t > 0.75; if (on && !late) { this.trick = null; return; } t.t += dt / TUNE.trickTime; if (t.t < 1 && !late) return; this.trick = null; this.score('trick', t.id === this.lastTrick ? 0.35 : this.rail ? 0.9 : 0.7, Player.TRICKS[t.id]); if (this.rail) this.rail.v += this.gain(t.id === this.lastTrick ? 0.6 : 1.8); this.lastTrick = t.id; this.on('trickDone', t.id); return; }
+    if (!(this.trickBuf > 0) || on || this.wallRun > 0 || this.ceil > 0 || this.jet || (this.airT < 0.03 && !this.rail) || (this.rail && this.rail.under > 0.4)) return;
     const s = this.speed, a = wl > 0.3 ? s > 2 ? [(v => v.x * wx + v.z * wz)(this.v) / s, (v => v.x * wz - v.z * wx)(this.v) / s] : [1, 0] : null; // how far along, and how far across
     const F = i.face !== undefined && wl > 0.3 ? [Math.sin(i.face) * wx + Math.cos(i.face) * wz, Math.sin(i.face) * wz - Math.cos(i.face) * wx] : a; // against the way you look, where that is known
     const L = i.tricks; let id; // the player's three, by button or by the way they push. Without them, as it was: the way you push, or something silly
@@ -266,24 +267,37 @@ class Player {
     if (this.trick) { if (this.trick.t < 0.3) { this.spill({ x: 0, y: 1, z: 0 }); return true; } this.trick = null; }
     let s = Math.max(14, this.speed, this.dashT >= 0 ? this.dashOut : 0, this.carry); if (this.dashT >= 0) s = Math.max(14, this.dashOut); this.endDash(); const hop = !!this.lastRail && this.railLock > -1.6, vy = v.y, clean = this.clean > 0 && this.cleanV > 8;
     if (clean) { this.clean = 0; const f = 0.7 ** this.landN; this.landN = Math.min(4, this.landN + 1); s += this.gain(T.landPay * Math.min(1, this.cleanV / 30) * f); }
-    this.rail = { r: q.r, s: q.s, way, v: s, off: q.d }; this.lastRail = q.r; this.slide = false; this.drift = 0; this.ceil = 0; this.wallRun = 0; this.lastWall = null; this.fat = 1; this.grip = 1; this.wallHops = 0; this.carry = this.pool = 0; this.rising = false; this.deck = null; this.dove = false; this.ground = true; this.padN = 0; this.plunge = 0; this.air0 = 0;
+    this.rail = { r: q.r, s: q.s, way, v: s, off: q.d, lean: 0, under: 0, held: !!this.inp.slide && !this.inp.slideP, bend: 0 }; this.lastRail = q.r; this.slide = false; this.drift = 0; this.ceil = 0; this.wallRun = 0; this.lastWall = null; this.fat = 1; this.grip = 1; this.wallHops = 0; this.carry = this.pool = 0; this.rising = false; this.deck = null; this.dove = false; this.ground = true; this.padN = 0; this.plunge = 0; this.air0 = 0;
     this.chain++; this.emit('grind', hop); if (clean) this.emit('perfect', 'land'); this.on('land', -vy); this.grind({ ...this.inp, jumpP: false, dashP: false }, 0, 0, 0, 0); return true;
+  }
+  // Is there room to hang here, and a little further on? If not you are swung up on top again
+  railRoom(r, q) { const T = Math.max(3, r.v * 0.2); for (const d of [0, T]) { const s = r.s + d * r.way; if (s < 0 || (s > r.r.len && !r.r.next)) return false; const o = d ? this.railAt(r.r, Math.min(r.r.len, s)) : q; for (const [a, b] of [[0, 0.25], [0, -0.25]]) { const c = World.ray(o.x + a, o.y - 0.15, o.z + b, 0, -1, 0, Player.HANG + 0.5); if (c) return false; } } return true; }
+  // Where a rail splits: the way you lean, or else the one that goes on straightest
+  railPick(r) {
+    const e = this.railAt(r.r, r.r.len), f = Math.hypot(e.t[0], e.t[2]) || 1, L = r.r.next, out = L.map(n => { const o = this.railAt(n, Math.min(n.len, 30)), x = o.x - e.x, z = o.z - e.z; return (x * -e.t[2] + z * e.t[0]) / f; }); let best = 0, top = -1e9;
+    L.forEach((n, k) => { const v = Math.abs(r.lean) > 0.2 ? out[k] * Math.sign(r.lean) : -Math.abs(out[k]) - k * 0.01; if (v > top) { top = v; best = k; } }); return L[best];
   }
   grind(i, dt, wx, wz, wl) {
     const T = TUNE, r = this.rail, p = this.p, v = this.v, from = { ...p }; let q = this.railAt(r.r, r.s); const ty = q.t[1] * r.way, tuck = !!i.slide;
+    // Pushing sideways leans you. Lean into a bend and it speeds you up, lean at a fork and that is the way you go. Crouch and you swing down under the rail, where whatever stands on it goes over you
+    const f0 = Math.hypot(q.t[0], q.t[2]) || 1, side0 = wl ? (wx * -q.t[2] + wz * q.t[0]) / f0 * r.way : 0; if (dt) { r.lean += (side0 - r.lean) * Math.min(1, 9 * dt); if (!i.slide) r.held = false; }
+    const low = dt && i.slide && !r.held && this.railRoom(r, q) ? 1 : 0; if (low && !r.hung) this.on('under'); r.hung = low; r.under += (low - r.under) * (1 - Math.exp(-16 * dt)); if (Math.abs(low - r.under) < 0.01) r.under = low;
+    this.trickStep(i, dt, wx, wz, wl);
     const kind = r.r.kind, free = kind > 0; // the special ones take nothing off you, and the pink ones give
     r.v += (-T.slideGrav * (tuck ? 1.25 : 1) * ty * (ty > 0 ? free ? 0 : T.slideUp : 1) - (free ? 0 : T.railFric + T.slideDrag * (tuck ? 0.5 : 0.8) * r.v * r.v)) * dt; if (kind === 2) r.v += 11 * Math.max(0.15, 1 - r.v / 130) * dt; if (r.r.pow && r.v < r.r.pow) r.v = Math.min(r.r.pow, r.v + 26 * dt);
     if (wl && dt && (wx * q.t[0] + wz * q.t[2]) * r.way < -0.7) r.v -= 25 * dt; // pull back to slow down
+    if (dt) { const o = this.railAt(r.r, Math.max(0, Math.min(r.r.len, r.s + 6 * r.way))), b = Math.atan2(q.t[0] * o.t[2] - q.t[2] * o.t[0], q.t[0] * o.t[0] + q.t[2] * o.t[2]) * r.way; r.bend = b; if (Math.abs(b) > 0.05 && b * r.lean > 0) r.v += Math.min(7, Math.abs(b) * 24) * Math.min(1, Math.abs(r.lean)) * Math.max(0.2, 1 - r.v / 120) * dt; }
     r.v = Math.max(9, Math.min(T.maxSpeed * this.roof, r.v)); this.comboT += dt * 0.5;
     if (i.dashP) { if (this.stam < T.dashCost - 1e-6) this.emit('empty', 'stam'); else { this.stam -= T.dashCost; r.v += this.gain(9); this.emit('dash', false); } }
-    r.s += r.v * r.way * dt; const end = r.way > 0 ? r.s >= r.r.len : r.s <= 0; q = this.railAt(r.r, Math.max(0, Math.min(r.r.len, r.s))); const t = q.t.map(k => k * r.way), k = Math.exp(-14 * dt);
-    r.x = ((r.x ?? p.x - q.x)) * k; r.z = ((r.z ?? p.z - q.z)) * k; r.y = ((r.y ?? p.y - q.y)) * k; p.x = q.x + r.x; p.z = q.z + r.z; p.y = q.y + r.y + 0.02; v.x = t[0] * r.v; v.y = t[1] * r.v; v.z = t[2] * r.v;
+    r.s += r.v * r.way * dt; if (r.way > 0 && r.s >= r.r.len && r.r.next) { const n = this.railPick(r); r.s -= r.r.len; r.r = n; this.lastRail = n; if (n.fork) this.on('fork'); }
+    const end = r.way > 0 ? r.s >= r.r.len : r.s <= 0; q = this.railAt(r.r, Math.max(0, Math.min(r.r.len, r.s))); const t = q.t.map(k => k * r.way), k = Math.exp(-14 * dt);
+    r.x = ((r.x ?? p.x - q.x)) * k; r.z = ((r.z ?? p.z - q.z)) * k; r.y = ((r.y ?? p.y - q.y)) * k; p.x = q.x + r.x; p.z = q.z + r.z; p.y = q.y + r.y + 0.02 - r.under * Player.HANG; v.x = t[0] * r.v; v.y = t[1] * r.v; v.z = t[2] * r.v;
     const f = Math.hypot(t[0], t[2]) || 1; this.dir = { x: t[0] / f, z: t[2] / f }; this.n = { x: 0, y: 1, z: 0 }; this.ground = true; this.coy = 0; this.airT = 0; this.state = 'grind'; this.wall = null;
     // Something on the rail stops you like a wall does, unless you jumped it, ducked it or changed rails
-    let hit = null; if (World.course) /* in the sandbox a corner of the next island may poke through a rail: that never throws you off */ for (const h of tuck ? [0.75] : [0.75, 1.35]) World.sphere(() => p.x, () => p.y + h, () => p.z, 0.34, (x, y, z, d, b) => { if (Math.abs(y) < 0.5 && x * t[0] + z * t[2] < -0.45 && b.kind !== 'tree') { const l = Math.hypot(x, z) || 1; hit = { x: x / l, z: z / l, key: b.id + ':rail' }; } });
+    let hit = null; if (World.course) /* in the sandbox a corner of the next island may poke through a rail: that never throws you off */ for (const h of tuck || r.under > 0.3 ? [0.75] : [0.75, 1.35]) World.sphere(() => p.x - t[2] * r.lean * 0.55, () => p.y + h, () => p.z + t[0] * r.lean * 0.55, 0.34, (x, y, z, d, b) => { if (Math.abs(y) < 0.5 && x * t[0] + z * t[2] < -0.45 && b.kind !== 'tree') { const l = Math.hypot(x, z) || 1; hit = { x: x / l, z: z / l, key: b.id + ':rail' }; } });
     const off = () => { this.rail = null; this.ground = false; this.railLock = 0.3; this.state = 'air'; this.rising = false; this.jumped = true; this.dropLock = true; this.dove = false; this.setH(t[0], t[2], r.v * Math.max(0.6, f)); if (f < 0.97) this.carry = Math.max(this.carry, r.v); };
     if (hit && this.shield <= 0) { off(); this.wall = hit; this.wallT = 0.12; this.wallAge = 0; this.pre = { x: v.x, z: v.z }; const w = -(v.x * hit.x + v.z * hit.z); if (w > 14) { this.crash = { t: T.crashGrace, hit: Math.max(w, 27) }; this.setH(1, 0, 0); v.y = 0; this.state = 'crash'; this.emit('impact', w); } return; }
-    if (this.buf > 0 && dt) { off(); const side = wl ? wx * -t[2] / f + wz * t[0] / f : 0, y0 = v.y; v.y = Math.max(y0 * 0.6, 0) + T.jump; if (Math.abs(side) > 0.35) { const s0 = this.speed; v.x += -t[2] / f * Math.sign(side) * T.railHop; v.z += t[0] / f * Math.sign(side) * T.railHop; this.setH(v.x, v.z, Math.max(s0, 14)); } this.rising = true; this.buf = 0; this.emit('jump'); }
+    if (this.buf > 0 && dt) { off(); const side = wl ? wx * -t[2] / f + wz * t[0] / f : 0, y0 = v.y; v.y = Math.max(y0 * 0.6, 0) + T.jump * (1 + 0.12 * r.under); if (Math.abs(side) > 0.35) { const s0 = this.speed; v.x += -t[2] / f * Math.sign(side) * T.railHop; v.z += t[0] / f * Math.sign(side) * T.railHop; this.setH(v.x, v.z, Math.max(s0, 14)); } this.rising = true; this.buf = 0; this.emit('jump'); }
     else if (end) { off(); if (kind === 3 && r.r.to && r.way > 0) { this.aimed({ to: r.r.to, land: true }, r.v); this.rising = false; this.chain++; this.emit('launch', r.v); } else { v.y = t[1] * r.v; this.coy = T.coyote; } }
     this.hoops(from, dt);
   }

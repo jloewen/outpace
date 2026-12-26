@@ -4,49 +4,39 @@ All new. Put  y  for yes or  n  for no in the brackets.
 
 
 PLAY AND TELL ME
-1. Best new rail: green, pink or yellow?
-2. Is the short race smooth now?
-3. Are dashes at high speed too hard, or right?
+1. Is hanging under rails fun?
+2. Too much weather, too little, or right?
+3. Is house pricing fair?
+4. Are dashes at high speed too hard, or right?
 
 RAILS
-[ ] 1. Rails that split, lean to pick a side
-[ ] 2. Rails that break behind you
-[ ] 3. Ride hanging under a rail
-[ ] 4. Tricks on rails for extra speed
-
-MOVES
-[ ] 5. Slide under things to gain speed
-[ ] 6. Run up a wall and flip off it
-[ ] 7. Bounce off flying drones
-[ ] 8. Wingsuit for long falls
+[ ] 1. Rails that break behind you
+[ ] 2. Swing from rail to rail
 
 LEVELS
-[ ] 9. Levels that change every lap
-[ ] 10. Race three rivals at once
-[ ] 11. Low light level, only the path glows
-[ ] 12. One very long level with save points
-[ ] 13. Collect-everything mode
+[ ] 3. One very long level with save points
+[ ] 4. Collect-everything mode
+[ ] 5. A boss that chases you
+[ ] 6. Levels that flood from below
 
 SANDBOX
-[ ] 14. Weather that changes how you move
-[ ] 15. Races you place yourself
-[ ] 16. A home base you decorate
-[ ] 17. Rare events, like a falling star to chase
+[ ] 7. Races you place yourself
+[ ] 8. Seasons
+[ ] 9. A train that crosses the world
+
+HOUSE
+[ ] 10. Place furniture yourself
+[ ] 11. A pet
+[ ] 12. Visit a rival's house
+[ ] 13. Obstacle course in the garden
 
 REWARDS
-[ ] 18. Spend stars on something special
-[ ] 19. Titles to show under your name
-[ ] 20. A room you can walk in with your trophies
+[ ] 14. Daily level, same for everyone
+[ ] 15. Coloured titles
 
 MAKING THINGS
-[ ] 21. Draw a rail with the mouse
-[ ] 22. Set the path a moving block takes
-[ ] 23. Record your own sounds for songs
-
-COMFORT
-[ ] 24. Colour blind mode
-[ ] 25. One-hand controls
-[ ] 26. Tips that match how you play
+[ ] 16. Draw floors with the mouse
+[ ] 17. Weather in your own levels
 
 
 YOUR IDEAS

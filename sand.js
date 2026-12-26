@@ -26,5 +26,5 @@ const Sand = (() => {
     if (j.lost) { if (!p.rag && p.ground && dist(P, to) < 6) { j.lost = false; j.pts.splice(1, 1); tell('got', 0, j); } else if (P[1] < to[1] - 40 || dist(P, to) > 160) { j.lost = false; j.pts.splice(1, 1); tell('got', 0, j); } return; } // a parcel that fell too far to fetch finds its own way back to you
     if (!by) return; if (j.n === j.pts.length - 1) return over('done', j.far / Math.max(1, j.t)); j.n++; if (j.kind === 'parcel') { j.going = true; j.left = j.far / 9 + 6; tell('got', 0, j); } else tell('next', j.n, j);
   }
-  return { KINDS, start, step, rank, stop() { job = null; }, spoil() { if (job && job.kind === 'jump' && job.from) { job.from = null; job.high = 0; return true; } return false; }, get job() { return job; }, get to() { return job && job.pts[job.n]; } };
+  return { KINDS, find, start, step, rank, stop() { job = null; }, spoil() { if (job && job.kind === 'jump' && job.from) { job.from = null; job.high = 0; return true; } return false; }, get job() { return job; }, get to() { return job && job.pts[job.n]; } };
 })();

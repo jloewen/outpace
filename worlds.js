@@ -1,11 +1,11 @@
 // The sandbox you make yourself: ready-made worlds, your own saved ones, codes to share them, and every choice that goes into one
 const Worlds = (() => {
   // Everything a world is made of that has a number, and its usual value. The sliders for them are in main.js
-  const USUAL = { variety: 32, area: 10, pats: 100, deco: 100, islands: 100, stages: 100, hoopN: 100, toyN: 100, sizeN: 100, towerN: 100, markN: 100, floatN: 100, holeN: 100, railN: 100, hardN: 0, airN: 100, cloudN: 100, fallN: 100, gravN: 100, paceN: 100, runN: 100, jumpN: 100, dashN: 100, powN: 100, topN: 100 };
-  const TIMES = { '': 'As it comes', day: 'Day', dawn: 'Dawn', gold: 'Golden hour', dusk: 'Dusk', night: 'Night', neon: 'Neon', mist: 'Mist', storm: 'Storm', plain: 'Plain' };
+  const USUAL = { variety: 32, area: 10, pats: 100, deco: 100, islands: 100, stages: 100, hoopN: 100, toyN: 100, sizeN: 100, towerN: 100, markN: 100, floatN: 100, holeN: 100, railN: 100, wxN: 100, disN: 100, rareN: 100, hardN: 0, airN: 100, cloudN: 100, fallN: 100, gravN: 100, paceN: 100, runN: 100, jumpN: 100, dashN: 100, powN: 100, topN: 100 };
+  const TIMES = { '': 'As it comes', day: 'Day', dawn: 'Dawn', gold: 'Golden hour', dusk: 'Dusk', night: 'Night', dark: 'Darkest night', neon: 'Neon', mist: 'Mist', storm: 'Storm', plain: 'Plain' };
   const FALLS = { '': 'Nothing', rain: 'Rain', snow: 'Snow', petals: 'Petals', leaves: 'Leaves', embers: 'Embers', confetti: 'Confetti', sparks: 'Fireflies' };
   // Skies for the times of day, so night is dark whatever the colours below: above, at the horizon, underneath
-  const SKY = { day: [0x3f94e6, 0xdff3fa, 0x9ccdec], dawn: [0x7b8fe0, 0xffd9c9, 0xf0a9a8], gold: [0x6f9ad8, 0xffe0a0, 0xe8a765], dusk: [0x4b3f8f, 0xff9e7d, 0x8a4f86], night: [0x0c1236, 0x2c3a78, 0x121a45], neon: [0x1c0f4a, 0xb03fc0, 0x24105a], mist: [0xb9c6d2, 0xe6ecef, 0xaebac6], storm: [0x39455f, 0x8b98ac, 0x4a566e], plain: [0xdfe7f2, 0xffffff, 0xd6dfec] };
+  const SKY = { day: [0x3f94e6, 0xdff3fa, 0x9ccdec], dawn: [0x7b8fe0, 0xffd9c9, 0xf0a9a8], gold: [0x6f9ad8, 0xffe0a0, 0xe8a765], dusk: [0x4b3f8f, 0xff9e7d, 0x8a4f86], night: [0x0c1236, 0x2c3a78, 0x121a45], dark: [0x04060f, 0x0c1230, 0x05070f], neon: [0x1c0f4a, 0xb03fc0, 0x24105a], mist: [0xb9c6d2, 0xe6ecef, 0xaebac6], storm: [0x39455f, 0x8b98ac, 0x4a566e], plain: [0xdfe7f2, 0xffffff, 0xd6dfec] };
   // What changes how you move. While any of these is on, goals, coins and records wait
   const RULES = ['gravN', 'paceN', 'runN', 'jumpN', 'dashN', 'powN', 'topN'], FLAGS = { freeStam: 'Endless stamina', noCrash: 'Never crash or fall over' };
   const TEXT = ['main', 'kind', 'time', 'fall', 'offToys'];

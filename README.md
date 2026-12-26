@@ -35,6 +35,11 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `map3.js` | The turning pixel maps of a level, and the picture where you put your launch point |
 | `title.js` | The starting screen: which maps turn in the background, the wipes, and its lettering. `Title.add` takes more maps |
 | `worlds.js` | Making your own sandbox: ready-made worlds, sky, rules and world codes |
+| `events.js` | Sandbox weather, disasters, rare events and the items they leave |
+| `home.js` | Your house in the sandbox, and the page where you build it |
+| `titles.js` | Titles for under your name, and tips picked from how you play |
+| `tour.js` | The first-time tutorials: one list of words per page and place |
+| `clips.js` | Sounds from your own files for the music editor |
 | `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |
 | `gear.js`, `poses.js` | Shoes and matching sets, and the finish poses |
 | `maker.js` | Level designer |

@@ -83,7 +83,8 @@ const Songs = (() => {
     stab: { name: 'Stabs', lines: STABS, knobs: sung, usual: { line: 'offbeat', snd: 'rave', vol: 35, bright: 70, len: 100, oct: 0, rev: 50, echo: 30, pan: 0, wob: 0, rate: 4, from: 20 } },
     strum: { name: 'Strums', lines: STRUMS, knobs: [['roll', 'Roll'], ...sung], usual: { line: 'slow', snd: 'guitar', roll: 35, vol: 34, bright: 85, len: 100, oct: 0, rev: 45, echo: 0, pan: 0, wob: 0, rate: 4, from: 10 } },
     fx: { name: 'Effects', knobs: [['every', 'How often', 1, 4], ['vol', 'Volume'], ['bright', 'Brightness'], ...room, ['pan', 'Side to side'], ['rate', 'Sweep speed', 1, 8]], usual: { snd: 'riser', every: 3, vol: 40, bright: 100, rev: 50, echo: 0, pan: 0, rate: 2 } },
-    air: { name: 'Texture', knobs: [['vol', 'Volume'], ['bright', 'Brightness'], ...room, ['pan', 'Side to side'], ['rate', 'Sweep speed', 1, 8]], usual: { snd: 'vinyl', vol: 40, bright: 70, rev: 20, echo: 0, pan: 0, rate: 2 } } };
+    air: { name: 'Texture', knobs: [['vol', 'Volume'], ['bright', 'Brightness'], ...room, ['pan', 'Side to side'], ['rate', 'Sweep speed', 1, 8]], usual: { snd: 'vinyl', vol: 40, bright: 70, rev: 20, echo: 0, pan: 0, rate: 2 } },
+    own: { name: 'Your sounds', lines: { none: null }, knobs: [['vol', 'Volume'], ...room], usual: { line: 'none', snd: 'own', vol: 60, rev: 15, echo: 0 } } };
   const PLAN = { A: 'Everything', D: 'No bass', B: 'No drums', P: 'Only the haze and tune' }, HITS = [['X', 'Crash'], ['H', 'Open hat'], ['h', 'Hat'], ['R', 'Rim'], ['T', 'Tom'], ['C', 'Clap'], ['g', 'Soft snare'], ['S', 'Snare'], ['K', 'Kick']], rowsOf = k => k === 'tune' || k === 'duet' || k === 'spark' ? 12 : 8;
   // Which sounds a part can have. Tune, sparkle and stabs share theirs
   const SOUNDS = {};
@@ -95,6 +96,7 @@ const Songs = (() => {
       const c = CARDS[k], q = o[k] && typeof o[k] === 'object' ? o[k] : {}, r = s[k] = { on: !!o[k] && q.on !== false, ...c.usual }, w = c.snd || 'snd'; for (const [n, , a = 0, b = 100] of c.knobs) r[n] = num(q[n], a, b, r[n]);
       if (own(SOUNDS[k], q[w])) r[w] = q[w]; if (c.lines && own(c.lines, q.line)) r.line = q.line;
       if (k === 'drums') { if (q.rows && typeof q.rows === 'object') { r.rows = {}; for (const [h] of HITS) r.rows[h] = (typeof q.rows[h] === 'string' ? q.rows[h].replace(/[^x]/g, '.') : '').slice(0, 32).padEnd(32, '.'); } }
+      else if (k === 'own') { r.rows = {}; for (const h of Clips.KEYS) if (q.rows && typeof q.rows[h] === 'string' && q.rows[h].includes('x')) r.rows[h] = q.rows[h].replace(/[^x]/g, '.').slice(0, 32).padEnd(32, '.'); }
       else if (c.lines && Array.isArray(q.notes)) r.notes = q.notes.filter(n => Array.isArray(n) && n.length === 3 && n.every(Number.isFinite) && n[0] >= 0 && n[0] < 32 && n[1] >= 0 && n[1] < rowsOf(k) && n[2] > 0).slice(0, 200).map(n => [Math.floor(n[0]), Math.floor(n[1]), Math.min(n[2], 32 - Math.floor(n[0]))]);
     }
     return s;
@@ -138,15 +140,15 @@ const Songs = (() => {
   function surprise(s, part) {
     const pick = o => { const l = Object.keys(o); return l[Math.random() * l.length | 0]; }, r = (a, b) => Math.round(a + Math.random() * (b - a)), n = JSON.parse(JSON.stringify(s));
     const roll = { bass: () => ({ thump: r(45, 85), bright: r(12, 60), rev: r(5, 40), len: r(60, 120), wob: Math.random() < 0.3 ? r(20, 70) : 0, rate: r(3, 7), crunch: Math.random() < 0.25 ? r(20, 70) : 0 }), drums: () => ({ rev: r(8, 40), pitch: r(35, 65), swing: Math.random() < 0.3 ? r(10, 50) : 0 }), haze: () => ({ bright: r(20, 65), wob: Math.random() < 0.5 ? r(20, 70) : 0, rate: r(1, 5), pan: Math.random() < 0.4 ? r(20, 80) : 0, fade: r(8, 40) }), tune: () => ({ vol: r(22, 42), echo: r(0, 50), vary: r(10, 70) }), spark: () => ({ vary: r(0, 50), vol: r(12, 30), echo: r(0, 40), pan: r(0, 70) }), stab: () => ({ vol: r(20, 38), bright: r(40, 85), echo: r(10, 60) }), air: () => ({ vol: r(20, 50) }), duet: () => ({ vol: r(18, 34), echo: r(0, 45), pan: r(0, 60), vary: r(0, 60) }), strum: () => ({ vol: r(18, 34), roll: r(10, 80) }), fx: () => ({ vol: r(20, 42), every: r(2, 4) }) }, odds = { bass: 1, drums: 1, haze: 0.9, tune: 0.75, duet: 0.4, spark: 0.5, stab: 0.3, strum: 0.3, fx: 0.4, air: 0.35 };
-    for (const k in CARDS) if (!part || part === k) { const c = CARDS[k]; n[k] = { on: !!part || Math.random() < odds[k], ...c.usual, [c.snd || 'snd']: pick(SOUNDS[k]), ...(c.lines ? { line: pick(c.lines) } : {}), ...roll[k]() }; }
+    for (const k in CARDS) if (k !== 'own' && (!part || part === k)) { const c = CARDS[k]; n[k] = { on: !!part || Math.random() < odds[k], ...c.usual, [c.snd || 'snd']: pick(SOUNDS[k]), ...(c.lines ? { line: pick(c.lines) } : {}), ...roll[k]() }; }
     if (!part) { n.bpm = r(150, 178); n.key = r(0, 11); n.scale = pick(SCALES); n.chords = PROGS[pick(PROGS)].slice(); n.form = ['AAAAAAAAAAAA', 'BAAPAAABAADA', 'DAAAADAAPAAA', 'AABAAAAPAABA'][r(0, 3)]; }
     return fix(n, s.id);
   }
 
   // ---------- the instruments ----------
-  const PARTS = { bass: 0.8, drums: 1.5, haze: 1.9, tune: 1.6, duet: 1.6, spark: 1.6, stab: 2.8, strum: 1.5, fx: 2, air: 3.6 }, SUNG = ['haze', 'tune', 'duet', 'spark', 'stab', 'strum', 'fx', 'air'], sq = v => (v / 100) ** 1.6, hz = m => 440 * 2 ** ((m - 69) / 12);
+  const PARTS = { bass: 0.8, drums: 1.5, haze: 1.9, tune: 1.6, duet: 1.6, spark: 1.6, stab: 2.8, strum: 1.5, fx: 2, air: 3.6, own: 1.3 }, SUNG = ['haze', 'tune', 'duet', 'spark', 'stab', 'strum', 'fx', 'air'], sq = v => (v / 100) ** 1.6, hz = m => 440 * 2 ** ((m - 69) / 12);
   { const set = s => Object.fromEntries(s.split(' ').map(k => [k, 1])), sung = set('bells box glassy marimba kalimba vibes steelpan tubular wood crystal keys piano organ harpsi clav squeeze plucks harp guitar twelve muted loud banjo sitar koto flute whistle panpipe harmonica brass horn bowed erhu theremin ghost vox ooh talk robot whale lead buzz chip steel rave dub hoover tear wow laser arcade glitch backwards drops');
-    Object.assign(SOUNDS, { bass: set('sub boom round wide rubber plucked organ hollow sliding reese growl acid fuzz chip tape metal crunchy upright slap grand tuba donk didge talk hoover bubble'), drums: KIT, haze: set('fog choir vowels strings organ summer glass dawn fifths drone deep bowed tape square wind monks reeds cluster ocean engine pipes halo'), tune: sung, spark: sung, stab: sung, duet: sung, strum: sung, fx: set('riser climb fall suck boom gong siren zap stop toll stutter orbit'), air: set('vinyl hiss rain sea wind night hum radio cave fire birds chimes train heart arcade swamp typing') }); }
+    Object.assign(SOUNDS, { bass: set('sub boom round wide rubber plucked organ hollow sliding reese growl acid fuzz chip tape metal crunchy upright slap grand tuba donk didge talk hoover bubble'), drums: KIT, haze: set('fog choir vowels strings organ summer glass dawn fifths drone deep bowed tape square wind monks reeds cluster ocean engine pipes halo'), tune: sung, spark: sung, stab: sung, duet: sung, strum: sung, fx: set('riser climb fall suck boom gong siren zap stop toll stutter orbit'), air: set('vinyl hiss rain sea wind night hum radio cave fire birds chimes train heart arcade swamp typing'), own: { own: 1 } }); }
   // Headings over the sounds in the editor
   const KINDS = { bells: 'Struck', keys: 'Keys', plucks: 'Plucked', flute: 'Blown and bowed', ghost: 'Voices', lead: 'Electric' };
   // The same chance every time for the same place in a song, so a tune that varies still sounds the same on every listen
@@ -170,7 +172,7 @@ const Songs = (() => {
     const echo = ac.createDelay(1), dull = filt('lowpass', 2600), again = gain(0.42); echo.connect(dull).connect(again).connect(echo); dull.connect(out);
     // Each part: its volume, then for all but bass and drums a filter and a place from left to right that a slow wave can sweep, then dry, reverb and echo
     for (const k in PARTS) {
-      let end = bus[k] = gain(0); send[k] = gain(0); far[k] = gain(0); if (k !== 'drums') { sweep[k] = ac.createOscillator(); sweep[k].frequency.value = 0.5; sweep[k].start(); wob[k] = gain(0); sweep[k].connect(wob[k]); }
+      let end = bus[k] = gain(0); send[k] = gain(0); far[k] = gain(0); if (k !== 'drums' && k !== 'own') { sweep[k] = ac.createOscillator(); sweep[k].frequency.value = 0.5; sweep[k].start(); wob[k] = gain(0); sweep[k].connect(wob[k]); }
       if (SUNG.includes(k)) { const F = tint[k] = filt('lowpass', 20000, 0.5), P = ac.createStereoPanner(); wob[k].connect(F.detune); lean[k] = gain(0); sweep[k].connect(lean[k]).connect(P.pan); bus[k].channelCount = 2; bus[k].channelCountMode = 'explicit'; bus[k].connect(F).connect(P); end = P; }
       end.connect(out); end.connect(send[k]).connect(verb); end.connect(far[k]).connect(echo);
     }
@@ -286,6 +288,7 @@ const Songs = (() => {
       const i = n % 32, bar = n >> 4, form = q => T.form[(q + 12) % 12], q4 = bar >> 2, part = form(q4), drums = T.drums.on && (part === 'A' || part === 'D'), low4 = T.bass.on && (part === 'A' || part === 'B'), next = form(q4 + 1), t = at + (i % 2 ? step * T.drums.swing / 100 * 0.5 : 0), k = KIT[T.drums.kit], R = hitsOf(T), root = T.chords[(n >> 5) % 4];
       if (i % 4 === 0) bassF.frequency.setTargetAtTime(110 * 2 ** (T.bass.bright / 100 * 5) * (0.8 + fast * 0.4), at, 0.05);
       if (drums) for (const q in DRUM) if (R[q] && R[q][i] === 'x' && (fast > 0.25 || q !== 'g') && (fast > 0.1 || q === 'h')) DRUM[q](t, k);
+      if (T.own.on && part !== 'P') for (const q in T.own.rows) if (T.own.rows[q][i] === 'x') Clips.play(ac, q, t, bus.own);
       const beat = T.drums.on && R.S && fast > 0.2; if (beat && bar % 4 === 3 && !drums && 'AD'.includes(next) && n % 16 > 7 && (n % 2 === 0 || n % 16 > 11)) DRUM.S(at, k, 0.15 + (n % 16 - 8) * 0.07); // a roll, then a crash, brings the drums back
       if (beat && n % 64 === 0 && drums && (over > 0.4 || n && !'AD'.includes(form(q4 - 1)))) hiss(noise, 'highpass', 4200, 0.7, at, 1.1, 0.16, kit);
       if (drums && over > 0.15 && n % 4 === 2) hiss(noise, 'highpass', 7200, 0.7, at, 0.09, 0.14 * over, kit);
