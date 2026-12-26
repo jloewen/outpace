@@ -16,11 +16,11 @@ const Title = (() => {
     } return false;
   }
   function open(api) { A = api; on = true; now = null; deck = []; phase = 'load'; wait = 0; kind = Math.random() * KINDS | 0; View.C.title = { k: 0, kind, first: true, still: A.still() }; if (!next()) phase = 'none'; else pose(0); }
-  function close() { on = false; now = null; View.C.title = null; View.C.show = null; View.C.wide = 0; View.C.giant = 0; View.C.slow = false; }
+  function close() { on = false; now = null; View.C.title = null; View.C.show = null; View.C.wide = View.C.haze = 0; View.C.giant = 0; View.C.slow = false; }
   function pose(dt) {
     const C = View.C, b = now.box, p = A.show(now.t, Math.min(at, now.T - 0.04), now.run), to = b.c.map((v, i) => v + ([p.x, p.y, p.z][i] - v) * 0.8); yaw += dt * SPIN * (A.still() ? 0.35 : 1);
-    mid = mid ? mid.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-1.6 * dt))) : to; const dist = Math.max(90, Math.min(520, b.dist * 0.6));
-    C.show = { abs: mid, dist, yaw, pitch: 0.4 + 0.1 * Math.sin(yaw * 0.7), fov: 50, side: 0.21, quiet: true }; C.wide = (dist + b.r) * 7 + 800; C.giant = Math.max(1, dist * 0.042); C.slow = true;
+    mid = mid ? mid.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-1.6 * dt))) : to; const dist = Math.max(130, Math.min(720, b.dist * 0.8));
+    C.show = { abs: mid, dist, yaw, pitch: 0.4 + 0.1 * Math.sin(yaw * 0.7), fov: 50, side: 0.21, quiet: true }; C.wide = (dist + b.r) * 7 + 800; C.haze = dist * 2.9; C.giant = Math.max(1, dist * 0.013); C.slow = true;
   }
   // Show a map for a while, keep its last picture, build the next one behind it, then wipe across
   function step(dt) {
@@ -35,7 +35,7 @@ const Title = (() => {
   const G = { O: '.####.,######,##..##*6,######,.####.', U: '##..##*8,######,.####.', T: '######*2,..##..*8', P: '#####.,######,##..##*2,######,#####.,##....*4', A: '.####.,######,##..##*3,######*2,##..##*3', C: '.####.,######,##..##,##....*4,##..##,######,.####.', E: '######*2,##....*2,#####.*2,##....*2,######*2', L: '##....*8,######*2', Y: '##..##*4,######,.####.,..##..*4', S: '.#####,######,##....*2,#####.,.#####,....##*2,######,#####.', I: '##*10', N: '##...##,###..##*2,####.##*2,##.####*2,##..###*2,##...##', G: '.####.,######,##..##,##....,##.###*2,##..##*2,######,.####.' };
   function word(s) {
     let x = 0, d = ''; for (const c of s) { let y = 0, w = 0; for (const r of G[c].split(',')) { const [a, n] = r.split('*'); w = a.length; for (const m of a.matchAll(/#+/g)) d += `M${x + m.index} ${y}h${m[0].length}v${+n || 1}h-${m[0].length}z`; y += +n || 1; } x += w + 1; }
-    return `<svg viewBox="0 0 ${x - 1} 10" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
+    return `<svg viewBox="0 0 ${x - 1} 10" shape-rendering="crispEdges" aria-hidden="true"><path class="edge" d="${d}"/><path d="${d}"/></svg>`;
   }
   return { add, open, close, step, word, next: () => { held = 1e3; }, get on() { return on; }, get now() { return now && { id: now.def.id, at, T: now.T, phase, who: now.t.who && now.t.who.name }; } };
 })();

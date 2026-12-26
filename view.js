@@ -45,7 +45,7 @@ const View = (() => {
         }
         c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));
         float w=inv(p),a=inv(p+ivec2(1,0)),b=inv(p-ivec2(1,0)),e=inv(p+ivec2(0,1)),f=inv(p-ivec2(0,1));
-        float far=max(max(w-a,w-b),max(w-e,w-f))/w,bend=(4.*w-a-b-e-f)/w,k=1.-smoothstep(reach*.05,reach*.36,1./w);
+        float far=max(max(w-a,w-b),max(w-e,w-f))/w,bend=(4.*w-a-b-e-f)/w,k=(1.-smoothstep(reach*.05,reach*.36,1./w))*min(1.,texelFetch(t,p,0).a);
         float line=smoothstep(.09,.16,far)*step(.05,bend);
         c=mix(c,c*vec3(.42,.4,.56),line*k);                                  // dark outline round anything in front of something far
         c=mix(c,min(c*1.14+.05,vec3(1.)),(1.-line)*smoothstep(.006,.02,bend)*(1.-smoothstep(.05,.09,bend))*k*.8); // light catches block edges
@@ -74,8 +74,8 @@ const View = (() => {
   scene.add(sun, sun.target);
   // The sky slowly changes with height, so you can feel how far you've climbed or dropped. [above, horizon, below]
   const SKIES = [[0x4a9fe8, 0xdcf1f6, 0x9cc9ea], [0x5f86e4, 0xffe3cf, 0xf2b3a6], [0x4a5cc0, 0xd2c3f4, 0x8f88d6], [0x2fa3b8, 0xdaf6e6, 0x83cdc6], [0x4478d6, 0xfff1c9, 0xf1cd90]].map(a => a.map(c => new THREE.Color(c)));
-  const U = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uFar: { value: 480 }, uCam: { value: cam.position }, uPat: { value: 1 } };
-  const SKYGL = 'uniform vec3 uA,uB,uG;uniform float uFar;vec3 skyCol(float h){return h>0.?mix(uB,uA,pow(min(1.,h),.65)):mix(uB,uG,pow(min(1.,-h),.6));}\n';
+  const U = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uFar: { value: 480 }, uCam: { value: cam.position }, uPat: { value: 1 }, uEdge: { value: new THREE.Vector4(0, 0, -1, 0) } };
+  const SKYGL = 'uniform vec3 uA,uB,uG;uniform float uFar;uniform vec4 uEdge;vec3 skyCol(float h){return h>0.?mix(uB,uA,pow(min(1.,h),.65)):mix(uB,uG,pow(min(1.,-h),.6));}\n';
   // [sun colour, sun strength, sky-light strength] for each kind of weather
   const LAMPS = { day: [0xfff0d6, 0.52, 0.66], dawn: [0xffd9c2, 0.55, 0.62], dusk: [0xffa98a, 0.5, 0.56], mist: [0xffffff, 0.28, 0.8], storm: [0xcfe0ff, 0.36, 0.58], odd: [0xfff4e6, 0.48, 0.66], gold: [0xffc877, 0.66, 0.58], night: [0xa9bcff, 0.36, 0.54], neon: [0xe4dcff, 0.44, 0.74], plain: [0xffffff, 0.3, 0.98, 0xd3d8e2] }, under = new THREE.Color(0xa9a3c4); let lamp = LAMPS.day; const lampC = new THREE.Color(0xfff0d6);
   const tint = [new THREE.Color(), new THREE.Color(), new THREE.Color()]; let clear = 1, tintK = 0, tintTo = 0, tintNew = true;
@@ -119,7 +119,7 @@ const View = (() => {
         else if(pid==0)pt=grain;
         if(pid!=8)pt*=uPat;if(pid==6)lit*=uPat;
         diffuseColor.rgb*=1.+pt;` : ''))
-        .replace('#include <fog_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,diffuseColor.rgb*1.05,lit);float vd=length(vR);gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vR.y/vd),1.-pow(1.-smoothstep(uFar*.1,uFar,vd),2.1));');
+        .replace('#include <fog_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,diffuseColor.rgb*1.05,lit);float vd=length(vR);gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vR.y/vd),1.-pow(1.-smoothstep(uFar*.1,uFar,vd),2.1));if(uEdge.z>0.){vec2 e=abs(vR.xz-uEdge.xy)-uEdge.zw;float k=smoothstep(20.,330.,length(max(e,vec2(0.))));gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vR.y/vd),k);gl_FragColor.a*=1.-k;}');
     }; return m;
   };
 
@@ -179,7 +179,7 @@ const View = (() => {
     const g = new THREE.BufferGeometry(), attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm).onUpload(function () { this.array = null; }); g.setIndex(index); g.setDrawRange(0, q * 6); g.setAttribute('position', attr(P, 3)); g.setAttribute('normal', attr(N, 4, true)); g.setAttribute('color', attr(K, 4, true));
     g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2); const m = b.m = new THREE.Mesh(g, l[0].m.material); m.position.set(bi * SIZE, bk * TALL, bj * SIZE); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); scene.add(m);
   }
-  const clearOf = m => { const s = m.geometry.boundingSphere; const E = C.from || pos; return Math.hypot(m.position.x + s.center.x - E.x, m.position.y + s.center.y - E.y, m.position.z + s.center.z - E.z) - s.radius < U.uFar.value + 25; }; // past this it is exactly sky colour
+  const clearOf = m => { const s = m.geometry.boundingSphere; const E = C.from || pos; return Math.hypot(m.position.x + s.center.x - E.x, m.position.y + s.center.y - E.y, m.position.z + s.center.z - E.z) - s.radius < Math.max(U.uFar.value, C.wide || 0) + 25; }; // past this it is exactly sky colour
   function show(b) { b.on = !!b.m; for (const c of b.has) if (c.near) b.on = false; if (b.m) b.m.visible = b.on && clearOf(b.m); for (const c of b.cells) c.m.visible = !(b.on && b.has.has(c)) && clearOf(c.m); }
   let todo = []; // bunches waiting to be put together: a couple each frame
   function sort() { todo = []; for (const b of bunches.values()) { if (!b.cells.size) { burn(b); bunches.delete(b.id); continue; } if (b.cells.size > 1) { let near = false; for (const c of b.cells) { if (c.near) near = true; if (!c.far && !c.fine && b.has.has(c)) b.dirty = true; } if (b.dirty && !near) todo.push(b); } show(b); } }
@@ -222,7 +222,7 @@ const View = (() => {
   // Grow the view while frames are cheap, pull it in when they aren't
   let slow = 0.016, ceiling = 1e9, judge = 0, best = 0.05, tryFar = 0, trySlow = 0;
   function adapt(dt) {
-    if (C.wide) { U.uFar.value = post.uniforms.reach.value = C.wide; wasWide = true; } // however slow this computer is
+    if (C.wide) { U.uFar.value = C.haze || C.wide; post.uniforms.reach.value = C.haze * 1.5 || C.wide; wasWide = true; } // however slow this computer is
     if (dt > 0.05) return; slow += (dt - slow) * 0.04; best = Math.min(best + 0.000002, Math.max(0.004, slow)); judge += dt;
     if (judge > 0.8) {
       judge = 0; const budget = Math.max(best * 1.1, best > 1 / 58 ? 1 / 58 : 0); /* hold whatever rate this screen really runs at, not just 60 */
@@ -235,7 +235,7 @@ const View = (() => {
       // Already seeing as little as it should and still slow: coarser shadows, then none
       if (C.far > 330 || slow <= budget * 1.1) poor = 0; else if (++poor > 5 && thrift < 2) { poor = 0; best = slow; if (++thrift === 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } else sun.castShadow = false; }
     }
-    U.uPat.value = World.course ? 1 : C.pats; U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); if (C.wide) { U.uFar.value = C.wide; wasWide = true; } else if (wasWide) { wasWide = false; U.uFar.value = (C.far - 70) * clear; } post.uniforms.reach.value = U.uFar.value;
+    U.uPat.value = World.course ? 1 : C.pats; U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); if (C.wide) { U.uFar.value = C.haze || C.wide; wasWide = true; } else if (wasWide) { wasWide = false; U.uFar.value = (C.far - 70) * clear; } post.uniforms.reach.value = C.wide && C.haze ? C.haze * 1.5 : U.uFar.value;
   }
 
   let poor = 0, thrift = 0, wasWide = false;
@@ -462,12 +462,13 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   const holoS = new THREE.Scene(), holoG = new THREE.Group(), holoCam = new THREE.PerspectiveCamera(26, 1, 1, 30), holoM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float s;void main(){vec3 n=normalize(mat3(modelMatrix)*normal);s=.5+.32*n.y+.2*n.x+.12*n.z;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float s;void main(){gl_FragColor=vec4(vec3(clamp(s,.08,1.)),1.);}' });
   const holoP = parts.map(o => { const m = new THREE.Mesh(o.geometry, holoM); m.matrixAutoUpdate = false; m.frustumCulled = false; holoG.add(m); return m; }), holoX = [hat, facing_, pack].map(o => { const m = new THREE.Mesh(new THREE.BufferGeometry(), holoM); m.matrixAutoUpdate = false; m.frustumCulled = false; m.visible = false; holoG.add(m); return { o, m }; }); holoS.add(holoG);
   let holoT = null, snapT = null; const near1 = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }, FULL = 'void main(){gl_Position=vec4(position.xy,0.,1.);}', BAY = 'float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}float b8(vec2 a){return (b2(a*.25)*.25+b2(a*.5))*.25+b2(a);}float rn(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}';
-  const holoQ = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, tm: { value: 0 }, calm: { value: 0 } }, vertexShader: FULL, fragmentShader: 'uniform sampler2D t;uniform float tm,calm;' + BAY + `void main(){
-    ivec2 sz=textureSize(t,0),p=ivec2(gl_FragCoord.xy);float u=max(1.,float(sz.y)/360.),row=floor(gl_FragCoord.y/u/5.),slip=step(.985,rn(vec2(row,floor(tm*9.))))*step(.6,rn(vec2(floor(tm*2.3),3.)))*(1.-calm);p.x+=int(slip*(rn(vec2(row,1.))-.5)*26.*u);
+  const holoQ = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, tm: { value: 0 }, calm: { value: 0 } }, vertexShader: FULL, fragmentShader: 'uniform sampler2D t;uniform float tm,calm;' + BAY + `void main(){ // see-through, one colour in three steps of light, lines across it, and now and then a few slices slip
+    ivec2 sz=textureSize(t,0),p=ivec2(gl_FragCoord.xy);float u=max(1.,float(sz.y)/360.),beat=floor(tm*9.),slab=floor(gl_FragCoord.y/u/9.),burst=step(.74,rn(vec2(floor(tm*1.5),3.)))*(1.-calm);
+    p.x+=int(floor(burst*step(.72,rn(vec2(slab,beat)))*(rn(vec2(slab,beat+5.))-.5)*24.+.5)*u);
     #define A(x,y) texelFetch(t,clamp(p+ivec2(x,y),ivec2(0),sz-1),0)
-    vec4 c=A(0,0);int e=int(ceil(u));float edge=c.a*(1.-min(min(A(e,0).a,A(-e,0).a),min(A(0,e).a,A(0,-e).a)));if(c.a<.5)discard;
-    vec2 g=floor(gl_FragCoord.xy/u);float band=smoothstep(.1,0.,abs(fract(gl_FragCoord.y/float(sz.y)*1.2+tm*.16)-.5)),lit=max(step(b8(g),c.r*.72+.12+band*.3),edge);
-    gl_FragColor=vec4(mix(vec3(.02,.3,.36),mix(vec3(.1,.95,.76),vec3(.75,1.,.93),max(band*.7,edge*.5)),lit),mix(.5,.93,lit));}` }), holoFS = new THREE.Mesh(quad.geometry, holoQ); holoFS.frustumCulled = false;
+    vec4 c=A(0,0);if(c.a<.5)discard;int e=int(ceil(u));float edge=1.-min(min(A(e,0).a,A(-e,0).a),min(A(0,e).a,A(0,-e).a)),row=floor(gl_FragCoord.y/u),lit=floor(clamp(c.r*1.15,0.,.99)*3.)/2.;
+    float scan=step(1.,mod(row+floor(tm*5.*(1.-calm)),4.)),band=smoothstep(.07,0.,abs(fract(gl_FragCoord.y/float(sz.y)*1.2+tm*.14)-.5));
+    gl_FragColor=vec4(mix(mix(vec3(.03,.34,.42),vec3(.16,.8,.8),lit),vec3(.72,1.,.97),max(edge*.8,band*.35)),mix(.3,.5,scan)+edge*.3+band*.1);}` }), holoFS = new THREE.Mesh(quad.geometry, holoQ); holoFS.frustumCulled = false;
   const wipeQ = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, k: { value: 0 }, kind: { value: 0 }, first: { value: 0 }, zoom: { value: 0 } }, vertexShader: FULL, fragmentShader: 'uniform sampler2D t;uniform float k,kind,first,zoom;' + BAY + `void main(){
     vec2 sz=vec2(textureSize(t,0));float u=sz.y/36.;vec2 g=floor(gl_FragCoord.xy/u),n=(g+.5)*u/sz;float r=rn(g),m; // m = when this square turns, 0 to 1
     if(kind<.5)m=r;else if(kind<1.5)m=(n.x+1.-n.y)*.5*.8+r*.2;else if(kind<2.5)m=length((n-.5)*vec2(sz.x/sz.y,1.))/(.5*length(vec2(sz.x/sz.y,1.)))*.85+r*.15;
@@ -486,6 +487,11 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     h.stateB = p.state === h.last ? h.stateB + 1 : 0; h.last = p.state; h.beat++; stride = h.stride; face = 0; flip = 0; act = ''; stateB = h.stateB; beat = h.beat; shown = h.shown; tween = h.tween; kind = h.kind; turned = h.turned; C.act = null;
     strike(ease(choose(p), p), p, true); h.shown = shown; h.tween = tween; h.kind = kind; h.turned = turned; root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { holoP[i].matrix.copy(o.matrixWorld); holoP[i].matrixWorldNeedsUpdate = true; }); for (const { o, m } of holoX) { m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate = true; }
     [stride, face, flip, act, stateB, beat, shown, tween, kind, turned, C.act] = keep; for (const [o, a, q, s] of bones) { o.position.copy(a); o.quaternion.copy(q); o.scale.copy(s); } root.scale.copy(ry); root.position.copy(rp); root.updateMatrixWorld(true);
+  }
+  // On the starting screen the ground melts into the sky before it ends, so its edge never shows
+  let edgeC = null, edgeB = null; function edgeOf() {
+    const e = U.uEdge.value, c = World.course; if (!C.haze || !c) { e.z = -1; return; } if (edgeC !== c) { edgeC = c; const b = [1e9, 1e9, -1e9, -1e9]; for (const p of c.route) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[2]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[2]); } edgeB = b; }
+    e.set((edgeB[0] + edgeB[2]) / 2 - cam.position.x, (edgeB[1] + edgeB[3]) / 2 - cam.position.z, (edgeB[2] - edgeB[0]) / 2 + 60, (edgeB[3] - edgeB[1]) / 2 + 60);
   }
   function titleDraw(dt) {
     const Q = C.title, w = target.width, h = target.height; if (!holoT) { holoT = new THREE.WebGLRenderTarget(w, h, near1); snapT = new THREE.WebGLRenderTarget(w, h, near1); } if (holoT.width !== w || holoT.height !== h) { holoT.setSize(w, h); snapT.setSize(w, h); if (Q.wipe && !Q.first) { Q.k = 1; } }
@@ -763,7 +769,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   let sparkT = 0; function sparks(pl, dt) { if ((sparkT -= dt) > 0) return; const g = pl.state === 'grind', d = pl.state === 'slide' && pl.drift > 15; if (!g && !d) return; sparkT = 0.035; puff(g ? 1 : pl.drift > TUNE.driftFull ? 4 : pl.drift > TUNE.driftFrom ? 2 : 1, g ? 2.5 : 4); }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
     clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
-    camera(pl, dt); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true;
+    camera(pl, dt); edgeOf(); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
   function prime() {
