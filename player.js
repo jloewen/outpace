@@ -74,7 +74,7 @@ class Player {
     this.dashT = -1; this.dashAir = false; this.dashSpd = 0; this.dir = { x: 0, z: -1 }; this.dashCd = 0;
     this.slide = false; this.slideCd = 0; this.slideMin = 0;
     this.wall = null; this.wallT = 0; this.wallAge = 9; this.wallRun = 0; this.wallLock = 0; this.wallHops = 0; this.lastWall = null; this.fat = 1; this.pre = { x: 0, z: 0 };
-    this.ice = this.mag = this.charge = this.bumpT = 0; this.loose = 0; this.man = null; this.hang = null; this.lead = 0; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.rail = null; this.railLock = 0; this.lastRail = null; this.trick = null; this.tricks = 0; this.lastTrick = ''; this.ceil = 0; this.ceilKey = null; this.drift = 0; this.driftWay = 0; this.driftN = 0; this.driftGap = 0; this.head = this.bend = 0; this.plunge = 0; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
+    this.ice = this.mag = this.charge = this.bumpT = 0; this.loose = 0; this.man = null; this.hang = null; this.lead = 0; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.rail = null; this.railLock = 0; this.lastRail = null; this.trick = null; this.trickBuf = 0; this.tricks = 0; this.lastTrick = ''; this.ceil = 0; this.ceilKey = null; this.drift = 0; this.driftWay = 0; this.driftN = 0; this.driftGap = 0; this.head = this.bend = 0; this.plunge = 0; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get dashFrac() { return this.dashT < 0 ? -1 : this.dashT / (this.dashAir ? TUNE.airDashTime : TUNE.dashTime); }
@@ -210,13 +210,14 @@ class Player {
   // ---------- tricks ----------
   // The way you push picks the trick, and no push at all gives something sillier. It pays once it is over, a new one more than the last one again
   trickStep(i, dt, wx, wz, wl) {
+    if (i.trickP) { this.trickBuf = 0.22; this.trickNo = i.trickN || 0; } else this.trickBuf -= dt; // a press a moment too early still counts
     const t = this.trick; if (t) { const late = this.ground && t.t > 0.75; if (this.ground && !late) { this.trick = null; return; } t.t += dt / TUNE.trickTime; if (t.t < 1 && !late) return; this.trick = null; this.score('trick', t.id === this.lastTrick ? 0.35 : 0.7, Player.TRICKS[t.id]); this.lastTrick = t.id; this.on('trickDone', t.id); return; }
-    if (!i.trickP || this.ground || this.wallRun > 0 || this.ceil > 0 || this.jet || this.airT < 0.03) return;
+    if (!(this.trickBuf > 0) || this.ground || this.wallRun > 0 || this.ceil > 0 || this.jet || this.airT < 0.03) return;
     const s = this.speed, a = wl > 0.3 ? s > 2 ? [(v => v.x * wx + v.z * wz)(this.v) / s, (v => v.x * wz - v.z * wx)(this.v) / s] : [1, 0] : null; // how far along, and how far across
     const F = i.face !== undefined && wl > 0.3 ? [Math.sin(i.face) * wx + Math.cos(i.face) * wz, Math.sin(i.face) * wz - Math.cos(i.face) * wx] : a; // against the way you look, where that is known
     const L = i.tricks; let id; // the player's three, by button or by the way they push. Without them, as it was: the way you push, or something silly
-    if (L) { id = L[i.trickN ? i.trickN - 1 : F && Math.abs(F[1]) > 0.6 ? 1 : F && F[0] < -0.3 ? 2 : 0]; if (!Player.TRICKS[id]) id = F && F[1] > 0 ? 'right' : 'left'; }
-    else id = !F ? ['star', 'spin', 'sit', 'fly'][this.tricks++ % 4] : Math.abs(F[1]) > 0.6 ? F[1] > 0 ? 'right' : 'left' : F[0] > 0 ? 'front' : 'back'; this.trick = { id, t: 0 }; this.on('trick', id);
+    if (L) { id = L[this.trickNo ? this.trickNo - 1 : F && Math.abs(F[1]) > 0.6 ? 1 : F && F[0] < -0.3 ? 2 : 0]; if (!Player.TRICKS[id]) id = F && F[1] > 0 ? 'right' : 'left'; }
+    else id = !F ? ['star', 'spin', 'sit', 'fly'][this.tricks++ % 4] : Math.abs(F[1]) > 0.6 ? F[1] > 0 ? 'right' : 'left' : F[0] > 0 ? 'front' : 'back'; this.trickBuf = 0; this.trick = { id, t: 0 }; this.on('trick', id);
   }
   // Landing on something in the first half of one puts you on the floor. Later on you come out of it, and a wall or a rail always takes you: you run on along it
   spill(n, was) {

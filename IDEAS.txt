@@ -1,323 +1,63 @@
 OUTPACE IDEAS
-Updated 25 December 2026, version 3.23
 
-HOW TO USE THIS
-Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
-Or just tell me the numbers, like "yes to 4, 12 and 30, no to the rest of Casino".
-Size:  S = small   M = medium   L = big
-*  = the ones I would pick
-+  = new since last time
+Put  y  for yes or  n  for no in the brackets.
 
 
-==================================================
-WHAT I WOULD DO NEXT
-==================================================
-The game has a lot in it now. What it lacks is playtime by a real person.
-So: play, fix, trim, and only then add.
+PLAY AND TELL ME
+1. Best level?
+2. Worst level?
+3. What bugs you most?
 
-  1st  Play for an hour and fill in PLAY AND TELL ME below.
-  2nd  Fix what felt bad.
-  3rd  The plan below, part by part.
-
-
-==================================================
-YOU SAID YES: THE PLAN  (25 December 2026)
-==================================================
-Built in this order, each part tested and released. [x] = done.
-
-  PART 1: a simpler start
-[x] Fewer, bigger categories, with each level where it fits best (27)
-[x] One level open in each category. Playing opens more. Dev mode opens all
-[x] Casino, designers and wardrobe hidden until a few levels are done (23)
-[x] Settings: the ones that matter first, the rest under More (34)
-[x] Fewer popups while you run (35)
-[x] Wardrobe: a switch to show only what you own (36)
-[x] Dev mode: combo speed on, or score only (32)
-[x] Test files and notes out of the project (33)
-
-  PART 2: runs
-[x] Practice: pick a checkpoint, see it on the turning map, pick a speed, choose where you launch from (46)
-[x] Watch best run from the level menu
-[x] Watch from many sides, also from above with the line you ran. In the game and in the designer (96)
-[x] A run as a code, to race a friend's ghost (52)
-[x] Copy and paste codes for your own levels and songs
-[x] Stats for each level: times played, best times and more. Most played levels (94)
-
-  PART 3: reasons to come back
-[x] Stars on top of the time medals (56)
-[x] Rivals: each medal is a named runner with their own look. Watch them up to gold, not Prism (57)
-[x] Bets on your own time. Nothing up to gold, more the faster you are past it,
-    and easy runs cannot be repeated for endless money (58)
-[x] A sandbox category: the sandbox, the endless run (54), the marathon (55)
-[x] Low gravity and mirrored levels to unlock (75)
-
-  PART 4: moves
-[x] Run along ceilings for a moment at very high speed (65)
-[x] Trick button. Direction picks the trick. Still in it when you touch something: ragdoll (66)
-[x] Drift: only a long, turning slide builds up enough to pay (67)
-[x] Rails: 5 levels in their own category as a test, before they go anywhere else (60)
-[x] Things that move: conveyor belts, trains, lifts. Never anything to wait for (70)
-
-  PART 5: sound, sandbox and looks
-[x] Songs for levels: random at first, yours to assign, also for levels you make (85, 91)
-[x] Stamina you win flies into the bar (87)
-[x] Music fades a little in a long drop and comes back when you land (88)
-[x] A sandbox menu with its own key, and a small sign that says so (76)
-[x] Finish poses as cosmetics, for sad, happy and ecstatic (100)
-[x] Shoes, won like everything else (104)
-[x] Matching sets with a small effect, looks only (101)
-[x] Trophy room with medals and rare things, maybe in the Casino (103)
-
-  YOU SAID NO: hints (41), trading speed for height (68)
-
-
-==================================================
-PLAY AND TELL ME  (only a person can judge these)
-==================================================
-Write good, bad or a few words after each.
-
-  a. Ramps at high speed: good
-  b. Scarce stamina in levels, fun or annoying: fun
-  c. Meltdown, too hard near the end: no
-  d. The 12 climbing levels, fun or dull: not all 12 are fun, remove half that are repetative to others, make each one unique
-  e. Sliding levels (Sugar Rush, Bobsleigh, Pinball):
-  f. Gold medals, too easy or too hard:for now okay
-  g. Does the camera still snap round: it did once, but i think its fine now?
-  h. Finish scene, which reactions look silly: everything looks good, can we make the transition from the player controlled running into the finish line to the post finsh screen look as smooth as posible?
-  i. Level designer, what slows you down: 
-  j. Music editor, which sounds are bad, too loud or too quiet:
-  k. The eight songs, any you skip:
-  l. Casino prices and odds: great, add more games to win prizes 
-  m. Did you ever find a secret place:
-  n. Your three favourite levels:
-  o. Your three worst levels:
-  p. Corner screen, which shows and frames are dull or ugly:
-  q. Controller, do the sticks, buttons and vibration feel right:
-  r. Medal times, now tighter, too hard or fair:
-  s. Stamina from ramps and at high speed, now lower, right or too scarce:
-  t. Music near 100%, clean or harsh:
-  u. The thin colour bands on hats and backs, fine or ugly: fine
-
-  New in 3.12:
-  v. The six climbs left (Beanstalk, Clockwork, Temple Steps, Crane Operator, Kite Day, Updraft Abbey), any still too alike:
-  w. Running into the finish screen, smooth now or still a jolt:
-  x. Prize wheel, coin drop and three boxes, which is the most fun and which is dull:
-  y. Prices and prizes of the new games, too kind or too mean:
-
-  New in 3.13:
-  z1. The five categories, any level still in the wrong one:
-  z2. Levels opening one by one, too slow or right:
-  z3. Practice, does the launch give you enough time to react:
-  z4. Watching a run, is a side or angle missing:
-
-  New in 3.14:
-  a1. Racing the rivals, fun or in the way:
-  a2. Endless run, does the clock run out too soon or too late:
-  a3. Bets, are the winnings about right:
-  a4. Low gravity, good or floaty:
-
-  New in 3.15:
-  b1. Rails, does riding and hopping feel right, and should they go into other levels:
-  b2. Tricks, is the risk of falling worth it:
-  b3. Drifting, does it pay too little or too much:
-  b4. Ceilings, long enough:
-  b5. Belts, trains and swaying decks, fun or annoying:
-
-  New in 3.23:
-  h1. The Clean menus: is something you need every time hidden, or is something still too much:
-
-  New in 3.21:
-  g1. Starting screen: is the runner small enough, or now hard to find:
-  g2. The haze: too much, too little, right:
-  g3. The hologram: see-through enough, and does it glitch too often or too seldom:
-  g4. The first settings: is one missing, or one too many:
-
-  New in 3.20:
-  f1. Choosing your launch point in practice, easy to use, and which spot do you use most:
-  f2. The turning maps, chunky enough, and is the turning too fast or too slow:
-  f3. The new pointer, right shape and size:
-
-  New in 3.19:
-  e1. The starting screen: do the maps turn too fast, too slow or just right:
-  e2. The hologram: too solid, too faint, or right:
-  e3. The wipes between maps, any that annoy you:
-  e4. Settings on the starting screen, is one missing or one too many:
-
-  New in 3.18:
-  d1. Blocky numbers, good everywhere or hard to read somewhere (Settings, Look has the clean ones):
-  d2. The new level pictures, which look best and which look wrong:
-  d3. How busy the menus are: simple, normal or everything, which one do you keep:
-  d4. Your three tricks, which look best and which should go:
-  d5. A trick going into a wall run or a slide, smooth or still a jump:
-  d6. Bounce House after gate 8, does the ramp make sense now:
-  d7. Practice at very high speed, useful, and which speed do you use:
-  d8. The replay route, better in front, behind, both or off:
-  d9. Level colours for medals, which are worth winning and which are ugly:
-  d10. New music sounds, which are bad, too loud or too quiet:
-  d11. Special blocks in the sandbox (catapult, rocket pad, overdrive, charger, trampoline,
-       ice, bumper, magnet wall), which are fun, which are dull, too many or too few:
-  d12. Ready-made worlds for the sandbox, which are good and which are dull:
-  d13. Sandbox rules (gravity, speed, endless stamina and so on), which one is missing:
-  d14. Sky and weather, enough of it, or too much in the way:
-  d15. Replay: free camera and whole level, easy to steer:
-  d16. Replay: camera points, do they do what you expect:
-
-  New in 3.17:
-  [ ] The new menus: can somebody who has never seen the game find everything?
-  [ ] Which menu colours should be the usual ones? (Settings, Menu colours)
-  [ ] The moving pictures of the levels: good, or still too much?
-  [ ] Prize wheel: easy to follow while it spins?
-  [ ] Coin drop: is dropping lots of coins at once fun, or over too fast?
-  [ ] The racer: easy enough to see, without being in the way?
-
-  New in 3.16:
-  c1. Races, deliveries and high jumps in the sandbox, too easy or too hard for gold:
-  c2. Music sinking in a long drop, too much or too little:
-  c3. Stamina sparks, clear or distracting:
-  c4. Shoes, poses and sets, which are good and which should go:
-  c5. Trophy room, what is missing:
-
-
-==================================================
 FIX
-==================================================
-[ ]  5   M  The Works. The test runner still falls about once on every route.
-[ ]  6   M  Twelve Falls. You can drop nearly straight down past most of it.
-[ ]  7   M  Dull stretches. A few remain, mostly in the falling levels.
-[ ]  8   M  Finish reactions. They are a first version and need better animation.
-[ ] 10   S  Slower computers and other browsers. I have only tested on this one, in Edge.
-[ ] 11   S  Songs and levels live on one device. One button to move everything across.
-[ ] 12 *+S  A "note this spot" key. It saves the level, place and speed with a few words from you.
-            At the end you copy the list to me. Much easier than remembering what felt bad.
-[ ] 13  +M  A map of where you fall in each level, so the unfair spots stand out.
+[ ] 1. Make boring parts of levels fun
+[ ] 2. Stop people skipping most of Twelve Falls
+[ ] 3. Make finish poses look better
+
+REMOVE
+[ ] 4. The 10 weakest levels
+[ ] 5. The plainest clothes
+[ ] 6. Half of the goals
+
+LEARNING THE GAME
+[ ] 7. Three tiny levels that teach the moves
+[ ] 8. A rewind button
+[ ] 9. An easy mode
+
+COMING BACK
+[ ] 10. A new level every day
+[ ] 11. A weekly challenge
+[ ] 12. Secret exits in levels
+
+MOVES
+[ ] 13. Swing on ropes
+[ ] 14. Grappling hook
+[ ] 15. Roll when you land
+
+LEVELS
+[ ] 16. Something big chases you
+[ ] 17. A level that moves to the music
+[ ] 18. A big final level for each group
+
+SOUND AND FEEL
+[ ] 19. Music that reacts to your moves
+[ ] 20. Footsteps that fit the ground
+[ ] 21. Birds that fly off as you run by
+
+SANDBOX
+[ ] 22. Put down your own ramps and hoops
+[ ] 23. A map
+[ ] 24. A new world every day
+
+MAKING THINGS
+[ ] 25. Share your level with a link
+[ ] 26. Save a replay as a video
+[ ] 27. Photo mode
+
+SHARING THE GAME
+[ ] 28. Play with a friend
+[ ] 29. Play on a phone
+[ ] 30. Put it on Steam
 
 
-==================================================
-CUT, HIDE OR SHRINK
-==================================================
-[ ] 20 * M  Cut 10 to 15 more weak levels. 65 is a lot, and 40 great ones beat it.
-[ ] 24   M  Cut the plainest wardrobe items. 297 makes each prize feel small.
-[ ] 25   S  Cut the 111 goals to about 50 good ones.
-[ ] 26   S  Fewer signs in the air: lights, arrow boards, dotted lines, curtains, beams.
-[ ] 28   S  Music editor: put half the sliders under a More button.
-[ ] 29   S  Drop the triple pull, or make it the only pull.
-[ ] 30   M  Remove the Casino. Sell prizes in a plain shop, or give them for goals.
-[ ] 31   M  Remove the secret places. 5 hours of looking may not be worth it.
-
-
-==================================================
-NEW: STARTING OUT
-==================================================
-[ ] 40 * M  Three short levels that each teach one thing: slide, wall jump, dash jump.
-[ ] 42   S  Show the right move as a ghost at hard spots.
-[ ] 43   S  Easy mode: stamina refills by itself, no medals.
-[ ] 44   S  One clear "next level" button on the front page.
-[ ] 45 *+M  Rewind: hold a key to go back three seconds and try again. No medal for that run.
-[ ] 47  +S  After a level, one tip on where you lost the most time against your best.
-
-NEW: REASONS TO COME BACK
-[ ] 50 * L  Daily run. A new short level every day, the same for everyone.
-[ ] 51   M  Weekly challenge: one level with a twist, like no dashing.
-[ ] 53   L  Online leaderboards. Needs a server, and someone to look after it.
-[ ] 59  +M  Hidden second exits in some levels, leading to a harder ending.
-
-NEW: MOVES
-[ ] 61   M  Swing from ropes or poles. Let go at the right time for speed.
-[ ] 62   M  Grapple points: a short pull that keeps your speed.
-[ ] 63   S  Roll on landing. Time it and you skip the hard landing.
-[ ] 64   S  Vault over low blocks without slowing down.
-[ ] 69  +S  Slipstream: run close behind your ghost for a little extra speed.
-
-NEW: LEVELS AND WORLD
-[ ] 71   M  Levels that fall apart behind you.
-[ ] 72 * M  Chase: something big is behind you, and slowing down loses.
-[ ] 73   M  A final level for each category that mixes everything it taught.
-[ ] 74   S  Night, rain and storm versions of the best levels.
-[ ] 77   M  A map for the sandbox, with places you have found.
-[ ] 78 *+L  A level built to its song: platforms and gates move on the beat.
-[ ] 79  +M  Risky lines: a harder, faster way through every level, marked in one colour.
-
-NEW: FEEL AND SOUND
-[ ] 80 * S  Music that reacts: a drop on a perfect boost, muffled when you fall.
-[ ] 81   S  Footsteps that change with the surface.
-[ ] 82   S  A freeze of a split second on perfect moves.
-[ ] 83   S  Slow motion on the last jump of a gold run.
-[ ] 86  +S  The world notices you: birds scatter, flags whip, windows rattle as you pass.
-
-NEW: AFTER 3.18
-[ ] 120 *+S  The best special blocks as pieces in the level designer, once you know which are fun.
-[ ] 121 * S  One special block level: a playground with no clock, only stars to reach.
-[ ] 122  +S  Moving pictures of your tricks, so you can send one to a friend.
-[ ] 123  +S  A fourth trick slot, opened by doing enough different tricks.
-[ ] 124  +M  Combos made of tricks: three different ones in one jump pay extra.
-[ ] 125  +S  Your own colours for a level: pick four, like the menu colours.
-[ ] 126 *+M  Save a replay as a video with the camera points you set, only when you press the button.
-[ ] 127  +M  Two replays side by side, your best against a rival.
-[ ] 128  +S  Turn off single layers of a song while you play it, to hear each one.
-
-[ ] 129  +S  Weather and time of day for levels too, as things to win.
-[ ] 130 * M  Place your own ramps, hoops and special blocks in the sandbox and keep them.
-[ ] 131  +S  Slow motion parts in a replay: mark a stretch and it plays slower there.
-[ ] 132  +S  A world of the day: the same new sandbox for everyone.
-[ ] 133 *+S  Your own levels on the starting screen too. It is built to take them.
-[ ] 134  +S  Choose which maps show on the starting screen, or keep one favourite.
-[ ] 135  +S  A song of its own for the starting screen.
-
-NEW: MAKING THINGS
-[ ] 90 * S  Share a level as a link. Today it is a code to paste.
-[ ] 92   M  Build in the level itself, walking or flying around.
-[ ] 93   S  Ready-made starters: a slide level, a climb, a race.
-[ ] 95   S  Photo mode with free camera, and poses for the runner.
-[ ] 97  +M  Designer: save a group of blocks as your own piece to use again.
-[ ] 98  +M  Designer: a make-me-a-start button that lays out a rough level to change.
-
-NEW: LOOKS AND REWARDS
-[ ] 102   S  Give the hardest level of each category its own prize.
-[ ] 105  +S  Let the finish on your clothes wake up with speed: plain when slow, full when fast.
-[ ] 106  +S  Share your look as a short code.
-
-NEW: GETTING IT OUT THERE
-[ ] 110   M  Play with a friend: two ghosts live at once. Needs a server.
-[ ] 111   L  Phone and tablet controls.
-[ ] 112   M  A page and short video to show the game to people.
-[ ] 113   L  Put it on itch.io or Steam. Trim and polish first.
-[ ] 114  +S  Save the finish scene as a short video, but only when you press the button.
-[ ] 115  +M  The Windows version tells you when there is a newer one.
-
-
-==================================================
-KEEP THESE RULES
-==================================================
-Easy to start, hard to master. Speed and flow come first.
-Ramps never slow you down. The camera never turns by itself.
-Dashing is not the way to win a level. Stamina is scarce in levels.
-Sliding levels make you slide. Climbs are gradual.
-Choppy blocky runner, clean menus, no wordy descriptions.
-Bass is deep and clean, not crunchy.
-Small files, runs smoothly, nothing recorded without asking.
-I would not add: enemies, a speed limit, real money.
-
-
-==================================================
-DONE SO FAR
-==================================================
-Start      Maps turning with replays on them, a hologram of your runner, Play and quick settings
-Moves      Slides, wall runs, dash boosts, ledges, hoops, bunny hops, rails, drifts, one stamina bar
-Tricks     22 to choose from, three at a time
-Levels     65 in six categories, medals, rivals, ghosts, replays, a finish scene, 5 colourings each
-Sandbox    Endless world, secret places, 8 special blocks, 12 ready-made worlds, 66 kinds of place,
-           weather, time of day, your own rules, worlds to save and share as a code
-Replays    11 cameras: free flying, the whole level, first person, trackside, camera points and more
-Rewards    111 goals, coins, a Casino with four games, 297 things to wear, 16 special finishes
-Controller Every screen and every level, prompts that follow what you hold, vibration
-Making     Drag and drop level designer, music editor
-Corner     A little screen you design: 21 shows, 22 frames, colours, 12 effects, size, place
-Music      Eight songs of yours that build with speed, plus any you make
-Pictures   Every level draws its own moving picture from its real map, also the ones you make
-Settings   Keys, display, look (how busy, which numbers, which pointer), comfort, sound, saves, dev mode
-
-
-==================================================
-YOUR OWN IDEAS  (write anything here)
-==================================================
+YOUR IDEAS
 
