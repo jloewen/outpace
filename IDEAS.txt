@@ -4,13 +4,12 @@ Put  y  for yes or  n  for no in the brackets.
 
 
 PLAY AND TELL ME
-1. Best level?
-2. Worst level?
+1. Best and worst level?
+2. Are the auto levels fun?
 3. What bugs you most?
-4. Are the auto levels fun?
 
 FIX
-[ ] 1. Make boring parts of levels fun
+[ ] 1. Make the end of Meltdown easier
 [ ] 2. Stop people skipping most of Twelve Falls
 [ ] 3. Make finish poses look better
 
@@ -52,11 +51,11 @@ SANDBOX
 MAKING THINGS
 [ ] 25. Share your level with a link
 [ ] 26. Save a replay as a video
-[ ] 27. Photo mode
+[ ] 27. Auto levels that learn what you like
 
 SHARING THE GAME
-[ ] 28. Play with a friend
-[ ] 29. Play on a phone
+[ ] 28. See how you compare to real people
+[ ] 29. Play with a friend
 [ ] 30. Put it on Steam
 
 
