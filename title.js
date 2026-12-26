@@ -2,7 +2,7 @@
 // Where the maps come from is a list of sources, so levels people made can join later: Title.add(() => [{ def, runs: () => [recording, ...] }])
 const Title = (() => {
   const SOURCES = [], SHOW = 17, REST = 3, SPIN = Math.PI * 2 / 18, KINDS = 6, add = f => SOURCES.push(f);
-  let A = null, on = false, deck = [], now = null, at = 0, held = 0, phase = '', wait = 0, kind = 0, yaw = 0, mid = null;
+  let A = null, on = false, deck = [], now = null, at = 0, held = 0, phase = '', wait = 0, kind = 0, yaw = 0, mid = null, pace = 1, far = 0, ebb = 1;
   // Every map once in a random order, then again
   function deal() {
     if (!deck.length) { deck = SOURCES.flatMap(f => f()).map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); if (deck.length > 1 && now && deck[0].def.id === now.def.id) deck.push(deck.shift()); }
@@ -12,14 +12,14 @@ const Title = (() => {
   function next() {
     for (let n = 0; n < 5; n++) {
       const q = deal(); if (!q) return false; const runs = q.runs().filter(Boolean); if (!runs.length) continue; const t = runs[Math.random() * runs.length | 0], T = secs(t), r = Math.random();
-      now = { ...q, t, T }; at = r < 0.3 ? 0 : r < 0.8 ? T * (0.15 + Math.random() * 0.5) : Math.max(0, T - 4 - Math.random() * 5); held = 0; now.run = A.load(q.def, t); now.box = A.whole(t); mid = null; yaw = now.box.yaw + Math.random() * 6.28; return true;
+      now = { ...q, t, T }; at = r < 0.3 ? 0 : r < 0.8 ? T * (0.15 + Math.random() * 0.5) : Math.max(0, T - 4 - Math.random() * 5); held = 0; now.run = A.load(q.def, t); now.box = A.whole(t); mid = null; yaw = now.box.yaw + Math.random() * 6.28; pace = 0.85 + Math.random() * 0.3; far = Math.random() * 6.28; ebb = 0.24 + Math.random() * 0.12; return true;
     } return false;
   }
   function open(api) { A = api; on = true; now = null; deck = []; phase = 'load'; wait = 0; kind = Math.random() * KINDS | 0; View.C.title = { k: 0, kind, first: true, still: A.still() }; if (!next()) phase = 'none'; else pose(0); }
   function close() { on = false; now = null; View.C.title = null; View.C.show = null; View.C.wide = View.C.haze = 0; View.C.giant = 0; View.C.slow = false; }
   function pose(dt) {
-    const C = View.C, b = now.box, p = A.show(now.t, Math.min(at, now.T - 0.04), now.run), to = b.c.map((v, i) => v + ([p.x, p.y, p.z][i] - v) * 0.8); yaw += dt * SPIN * (A.still() ? 0.35 : 1);
-    mid = mid ? mid.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-1.6 * dt))) : to; const dist = Math.max(130, Math.min(720, b.dist * 0.8));
+    const C = View.C, b = now.box, p = A.show(now.t, Math.min(at, now.T - 0.04), now.run), to = b.c.map((v, i) => v + ([p.x, p.y, p.z][i] - v) * 0.8); far += dt * ebb; yaw += dt * SPIN * (A.still() ? 0.35 : pace * (1 + 0.15 * Math.sin(far * 1.7)));
+    mid = mid ? mid.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-1.6 * dt))) : to; const near = Math.max(130, Math.min(720, b.dist * 0.8)), dist = near * (1 + (1 - near / 1500) * (A.still() ? 0.3 : 0.5 - 0.5 * Math.cos(far))); // drifts between close and nearly twice as far, the big maps less
     C.show = { abs: mid, dist, yaw, pitch: 0.4 + 0.1 * Math.sin(yaw * 0.7), fov: 50, side: 0.21, quiet: true }; C.wide = (dist + b.r) * 7 + 800; C.haze = dist * 2.9; C.giant = Math.max(1, dist * 0.013); C.slow = true;
   }
   // Show a map for a while, keep its last picture, build the next one behind it, then wipe across
