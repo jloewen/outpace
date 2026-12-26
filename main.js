@@ -115,7 +115,7 @@
   // The song a level always plays: the one you gave it, or the one its maker did. '' leaves it to chance
   const songOf = d => { const id = !d ? '' : d.mine ? d.song : S.songs && S.songs[d.id.split('~')[0]]; return id && Songs.get(id) ? id : ''; }, songFor = () => run ? songOf(run.c.def) : '';
   function drawTracks() { $('tracks').innerHTML = [['', 'Play them all'], ...Songs.all.map(t => [t.id, t.name])].map(([k, n]) => `<button data-track="${esc(k)}" aria-pressed="${(S.track || '') === k}">${esc(n)}</button>`).join(''); }
-  $('tracks').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.track = b.dataset.track; save(); drawTracks(); $('tracks').querySelector('[aria-pressed=true]').focus(); };
+  $('tracks').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.track = b.dataset.track; save(); Sound.choose(S.track); drawTracks(); $('tracks').querySelector('[aria-pressed=true]').focus(); };
   Songs.on(() => { if (S.track && !Songs.get(S.track)) { S.track = ''; save(); } drawTracks(); });
   function drawLooks() {
     const hexed = c => '#' + c.toString(16).padStart(6, '0');
@@ -380,13 +380,16 @@
     function loop(sliding, s) { if (!ac) return; bed(slide, 'slide', sliding && s > 2 ? Math.min(0.26, 0.04 + s * 0.01) : 0, 500 + s * 26, 0.02); bed(wind, 'wind', Math.max(0, Math.min(0.24, (s - 24) * 0.003 + Math.max(0, s - 60) * 0.004)), 160 + s * 3 + Math.max(0, s - 60) * 14, 0.15); }
     // ---------- music: songs.js has the songs and the instruments. Here: which one plays, how fast, and which layers your speed has earned ----------
     const STAY = 48; let mus, ear, hear, game, menu, desk = null, lift = 0, over = 0, turn = [], change = false; // STAY: how many bars each song plays on shuffle
+    // A song picked in Settings plays at once while that page is open, so you hear what you picked. Then the menu song comes back
+    let trial = ''; const tried = () => pageNow === 's:sound' && Songs.get(trial) || null, choose = id => { wake(); trial = id; for (const d of [game, menu]) if (d) d.n -= d.n % 16; };
     const nextTrack = () => { change = true; }; // a new level brings the next song
     // Every song that is in the game once in a random order, then again, never the same one twice running
     const deal = () => { turn = turn.filter(id => Songs.get(id) && Songs.inGame(Songs.get(id))); if (!turn.length) { turn = Songs.game.map(t => [Math.random(), t.id]).sort((a, b) => a[0] - b[0]).map(q => q[1]); if (turn.length > 1 && game.song && turn[0] === game.song.id) turn.push(turn.shift()); } return Songs.get(turn.shift()); };
     // Two decks, one for the game and one for the menus, so pausing fades across and the level's song picks up where it was
     const deck = () => { const g = ac.createGain(), band = Songs.band(ac, noise); g.gain.value = 0; band.out.connect(g).connect(mus); return { g, band, song: null, n: 0, at: 0, marks: null }; };
     function run(d, on, vol, pick, fast, second) {
-      const t = ac.currentTime, back = on && d.on && vol > d.vol * 1.04; d.g.gain.setTargetAtTime(on ? vol : 0, t, back ? 0.07 : on ? 0.4 : 0.15); d.on = on; d.vol = vol; // back = coming up out of a dip, which is quick if (!on) { d.at = 0; return; } if (d.at < t) d.at = t + 0.05;
+      const t = ac.currentTime, back = on && d.on && vol > d.vol * 1.04; d.g.gain.setTargetAtTime(on ? vol : 0, t, back ? 0.07 : on ? 0.4 : 0.15); d.on = on; d.vol = vol; // back = coming up out of a dip, which is quick
+      if (!on) { d.at = 0; return; } if (d.at < t) d.at = t + 0.05;
       while (d.at < t + 0.15) { if (d.n % 16 === 0 || !d.song) { const s = pick(d); if (s) { d.song = s; d.n = 0; d.band.use(s, d.at); } } if (!d.song) { d.at = 0; return; } if (d.marks) { d.marks.push([d.at, d.n]); if (d.marks.length > 60) d.marks.shift(); } const step = 15 / (d.song.bpm * (0.96 + fast * 0.08 + second * 0.05)); d.band.play(d.n++, d.at, step, fast, second); d.at += step; }
     }
     function music(live, speed, combo, dt, duck = 1, idle = false) {
@@ -396,7 +399,7 @@
       if (live && desk) desk.on = false; const trying = !!desk && desk.on;
       // The one chosen in Settings, or each in turn. They change over on a bar line
       run(game, on && live && S.music && (songFor() || S.track || Songs.game.length > 0), vol * duck, d => { const own = Songs.get(songFor()) || Songs.get(S.track), now = d.song && Songs.get(d.song.id), go = own ? own !== d.song : !d.song || now !== d.song || !Songs.inGame(now) || change || d.n >= STAY * 16; change = false; return go && (own || deal()); }, lift, over);
-      run(menu, on && idle && !live && S.menuMus && !trying && !Studio.open, vol * 0.8, d => { const m = Songs.menu; return m !== d.song && m; }, 0.6, 0); if (!Songs.menu && menu.song) { menu.song = null; menu.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); }
+      run(menu, on && idle && !live && (S.menuMus || tried()) && !trying && !Studio.open, vol * 0.8, d => { const m = tried() || Songs.menu; return m !== d.song && m; }, 0.6, 0); if (!Songs.menu && !tried() && menu.song) { menu.song = null; menu.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); }
       if (desk) run(desk, trying && S.snd, loud(Math.max(S.volMus, 32)), () => null, Math.min(1, desk.speed / 70), Math.max(0, Math.min(1, (desk.speed - 60) / 55)));
     }
     // The music editor's own deck. try plays a song from the top, or swaps the one playing for a changed version without missing a beat. beat is the sixteenth you can hear now
@@ -404,7 +407,7 @@
       get beat() { if (!desk || !desk.on) return -1; let n = -1; for (const m of desk.marks) if (m[0] <= ac.currentTime) n = m[1]; return n; } };
     // How loud each pitch in the music is, low to high, 0 to 1, for the picture in the corner. False when there is nothing to hear
     const loudest = new Float32Array(64).fill(90); function bands(L) { if (!ear || !game.at && !menu.at && !(desk && desk.at)) return false; ear.getByteFrequencyData(hear); let any = 0; for (let k = 0; k < L.length; k++) { const a = Math.floor(1.6 ** (k * 0.46)), b = Math.max(a + 1, Math.floor(1.6 ** ((k + 1) * 0.46))); let m = 0; for (let i = a; i < b && i < 512; i++) m = Math.max(m, hear[i]); loudest[k] = Math.max(28, m, loudest[k] - 0.15); L[k] = (m / loudest[k]) ** 2.4; any += m; } return any > 0; }
-    return { wake, tone, hiss, ui, loop, level, levels, music, bands, nextTrack, studio, get track() { return game && game.at ? game.song.name : menu && menu.at ? menu.song.name : null; } };
+    return { wake, tone, hiss, ui, loop, level, levels, music, bands, nextTrack, choose, studio, get track() { return game && game.at ? game.song.name : menu && menu.at ? menu.song.name : null; } };
   })();
   drawTracks(); Studio.link(Sound);
   const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];

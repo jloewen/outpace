@@ -1,5 +1,5 @@
 OUTPACE IDEAS
-Updated 25 December 2026, version 3.21
+Updated 25 December 2026, version 3.22
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
