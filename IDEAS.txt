@@ -1,5 +1,5 @@
 OUTPACE IDEAS
-Updated 25 December 2026, version 3.22
+Updated 25 December 2026, version 3.23
 
 HOW TO USE THIS
 Put a letter in the brackets:  [y] do it   [n] no   [?] maybe, ask me
@@ -122,6 +122,9 @@ Write good, bad or a few words after each.
   b3. Drifting, does it pay too little or too much:
   b4. Ceilings, long enough:
   b5. Belts, trains and swaying decks, fun or annoying:
+
+  New in 3.23:
+  h1. The Clean menus: is something you need every time hidden, or is something still too much:
 
   New in 3.21:
   g1. Starting screen: is the runner small enough, or now hard to find:
