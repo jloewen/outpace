@@ -18,6 +18,10 @@ Runner@|Newcomer@done 1|Regular@done 10|Veteran@done 40|Completionist@done 80|St
     el.oninput = e => { if (e.target.id !== 'n-name') return; S.nick = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 18); el.querySelector('.who').innerHTML = plate(S); save(); };
   }
 
+  // ---------- moves in a row that have a name of their own ----------
+  // The moves as the combo counts them, last one last. The longest that fits wins
+  const ROWS = Object.fromEntries(`wall walljump wall=Wet Ladder|walljump walljump walljump=The Accountant|perfectwall perfectwall=Two Left Doors|perfectdash hoop=Soup for the Mayor|perfectdash hoop hoop=Sunday, Twice|perfectdash perfectwall=Borrowed Knees|perfectland perfectdash=Polite Thunder|slide perfectdash=Butter Appointment|slide launch=The Long Goodbye to Gary|launch perfectland=Moon With a Warranty|launch hoop=Aunt on a Trampoline|launch hoop perfectland=A Perfectly Normal Tuesday|grind trick=Spaghetti Permit|grind walljump=Elevator to the Basement of the Sky|grind perfectdash=Train Nobody Ordered|grind hoop=Haunted Bracelet|trick trick=Goose Diplomacy|trick perfectland=Nobody Saw the Lamp|trick hoop=Birthday on Mars|ceil perfectdash=Upside-Down Mortgage|ceil walljump=The Floor Is Someone Else|drift perfectdash=Sideways Lasagne|drift launch=Unlicensed Comet|perfectledge perfectdash=Teeth of the Morning|perfectledge walljump=Cousin of the Stairs|perfectpad perfectpad=Frog Parliament|perfectpad hoop=Cloud With Rent Due|perfectpad trick=The Fish Knows|wall perfectwall hoop=Velvet Emergency|boost launch=Seventeen Pigeons|boost perfectdash=Hot Soup, Cold Lake|swing trick=Wednesday's Chandelier|swing perfectland=Grandfather Clock Escapes|surf launch=Ocean in a Drawer|surf perfectdash=Gentle Avalanche|surf trick=Whale With a Schedule|balloon balloon=Three Clowns, No Car|balloon hoop=Apology Party|strafe surf=Left Handed Weather|strafe hoop=Nine Lives of the Toaster`.split('|').map(s => s.split('=')));
+  const row = log => { const k = log.map(q => q.startsWith('hoop') ? 'hoop' : q.startsWith('trick') ? 'trick' : q); return ROWS[k.slice(-3).join(' ')] || ROWS[k.slice(-2).join(' ')] || ''; }, ROWN = Object.values(ROWS);
   // ---------- tips ----------
   // Each looks at one habit, says nothing until there is enough to go on, and gives how much it matters with the words. K names your own keys
   const share = (o, k) => (o && o[k] || 0) / (n(o) || 1), T = [
@@ -42,5 +46,5 @@ Runner@|Newcomer@done 1|Regular@done 10|Veteran@done 40|Completionist@done 80|St
   function tips(S, K) { const m = S.me || {}, l = []; for (const f of T) { let r = false; try { r = f(m); } catch {} if (r) l.push(r); } return l.sort((a, b) => b[0] - a[0]).map(r => r[1](K)); }
   // One tip for the day, out of the three that matter most
   const tip = (S, K, turn = 0) => { const l = tips(S, K).slice(0, 3); return l.length ? l[(Math.floor(Date.now() / 864e5) + turn) % l.length] : ''; };
-  return { LIST: L, have, check, now, who, plate, page, tips, tip, says };
+  return { row, ROWN, LIST: L, have, check, now, who, plate, page, tips, tip, says };
 })();

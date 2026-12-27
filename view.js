@@ -9,7 +9,7 @@ const View = (() => {
   const pos = V3(0, 0, 0);   // smooth player position; the figure itself may update less often
 
   // C.far = current view distance, C.limit = the most it may grow to, C.fps = how often the figure changes pose, C.pix = screen pixels per art pixel
-  const C = { yaw: 0, pitch: 0.2, idle: 9, dist: 6.4, room: 6.4, zoom: 1, near: 1, fov: 72, roll: 0, kick: 0, dip: 0, f: V3(0, 3, 20), fx: true, far: 500, limit: 900, fps: 12, pix: 3, wow: 1, aim: true, pats: 1, eff: { haze: 1, dark: 1, drops: 1, path: true } };
+  const C = { yaw: 0, pitch: 0.2, idle: 9, dist: 6.4, room: 6.4, zoom: 1, near: 1, fov: 72, roll: 0, kick: 0, dip: 0, f: V3(0, 3, 20), fx: true, far: 500, limit: 900, fps: 12, pix: 3, wow: 1, base: 70, line: 1, dith: 1, cols: 20, part: 1, jolts: 1, shade: true, aim: true, pats: 1, eff: { haze: 1, dark: 1, drops: 1, path: true } };
 
   // ---------- rush: how fast it should FEEL. Calm below ~24 m/s, colour building to ~115, and the full rainbow only from about 130 ----------
   const RAINBOW = 'vec3 rain(float t){return clamp(abs(mod(t*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}\n';
@@ -29,9 +29,9 @@ const View = (() => {
   // ---------- pixel filter: draw small, outline by depth, limit the colours, scale up hard-edged ----------
   const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
   const post = new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false, uniforms: { t: { value: target.texture }, d: { value: target.depthTexture }, nf: { value: new THREE.Vector2(0.2, 1500) }, reach: { value: 500 }, heat: { value: 0 }, prism: { value: 0 }, tm: { value: 0 }, wave: { value: new THREE.Vector2(9, 0) }, cb: { value: new THREE.Matrix3() }, cbOn: { value: 0 } },
+    depthTest: false, depthWrite: false, uniforms: { t: { value: target.texture }, d: { value: target.depthTexture }, nf: { value: new THREE.Vector2(0.2, 1500) }, reach: { value: 500 }, heat: { value: 0 }, prism: { value: 0 }, tm: { value: 0 }, wave: { value: new THREE.Vector2(9, 0) }, cb: { value: new THREE.Matrix3() }, cbOn: { value: 0 }, lineK: { value: 1 }, dithK: { value: 1 }, cols: { value: 20 } },
     vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: RAINBOW + `uniform sampler2D t,d;uniform vec2 nf,wave;uniform mat3 cb;uniform float reach,heat,prism,tm,cbOn;
+    fragmentShader: RAINBOW + `uniform sampler2D t,d;uniform vec2 nf,wave;uniform mat3 cb;uniform float reach,heat,prism,tm,cbOn,lineK,dithK,cols;
       float rnd(float n){return fract(sin(n*91.7)*4375.5);}
       vec3 at(vec2 p){return texelFetch(t,clamp(ivec2(p),ivec2(0),textureSize(t,0)-1),0).rgb;}
       float inv(ivec2 p){return mix(1./nf.x,1./nf.y,texelFetch(d,clamp(p,ivec2(0),textureSize(d,0)-1),0).x);} // 1/distance: straight across any flat face, so only real edges show up
@@ -47,8 +47,8 @@ const View = (() => {
         float w=inv(p),a=inv(p+ivec2(1,0)),b=inv(p-ivec2(1,0)),e=inv(p+ivec2(0,1)),f=inv(p-ivec2(0,1));
         float far=max(max(w-a,w-b),max(w-e,w-f))/w,bend=(4.*w-a-b-e-f)/w,k=(1.-smoothstep(reach*.05,reach*.36,1./w))*min(1.,texelFetch(t,p,0).a);
         float line=smoothstep(.09,.16,far)*step(.05,bend);
-        c=mix(c,c*vec3(.42,.4,.56),line*k);                                  // dark outline round anything in front of something far
-        c=mix(c,min(c*1.14+.05,vec3(1.)),(1.-line)*smoothstep(.006,.02,bend)*(1.-smoothstep(.05,.09,bend))*k*.8); // light catches block edges
+        c=mix(c,c*vec3(.42,.4,.56),min(1.,line*k*lineK));                                  // dark outline round anything in front of something far
+        c=mix(c,min(c*1.14+.05,vec3(1.)),(1.-line)*smoothstep(.006,.02,bend)*(1.-smoothstep(.05,.09,bend))*k*.8*min(1.,lineK)); // light catches block edges
         if(heat>.01){
           c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.+.3*heat);float an=atan(px.y,px.x),sg=floor(an*22.),h=rnd(sg),hue=an*.159+r*.35-tm*.22;
           c*=1.-min(.8,smoothstep(.55,1.4,r)*.62*heat);                        // vignette
@@ -56,7 +56,7 @@ const View = (() => {
           float dash=step(fract(r*(.7+h*.5)-tm*(1.4+h*1.6)+h*7.),.2+.25*prism),ln=step(.86-.24*prism,rnd(sg+40.))*dash*smoothstep(.55,1.1,r+h*.15);
           c=mix(c,mix(vec3(1.),rain(hue+h*.4)*.75+.25,prism),min(.85,ln*heat*(.35+.4*prism))); // streaks flying past the edges
         }
-        if(cbOn>.5)c=clamp(cb*c,0.,1.);float l=20.;c=floor(c*l+.5+bayer(p)*.4)/l;gl_FragColor=vec4(c,1.);}` });
+        if(cbOn>.5)c=clamp(cb*c,0.,1.);float l=cols;c=floor(c*l+.5+bayer(p)*.4*dithK)/l;gl_FragColor=vec4(c,1.);}` });
   let tinted = null; const PU = post.uniforms, quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post), flatCam = new THREE.Camera(); quad.frustumCulled = false;
   let pixNow = 0;
   function resize() {
@@ -175,6 +175,16 @@ const View = (() => {
   function railsOf(c) { if (bars) scrap(bars); bars = c && c.rails ? railMesh(c.rails, c.zone.mat) : null; if (bars) bars.frustumCulled = false; for (const m of lines.values()) scrap(m); lines.clear(); }
   // The sandbox's own, put up and taken down as you go
   const lines = new Map(); function railsNear() { const l = World.railed(pos.x, pos.y, pos.z), has = new Set(l.map(c => c.q)); for (const [q, m] of lines) if (!has.has(q)) { scrap(m); lines.delete(q); } let n = 0; for (const c of l) if (!lines.has(c.q) && n++ < 1) lines.set(c.q, railMesh(c.rails, World.zone(c.i, c.j, c.k).mat)); }
+  // Balloons and ropes. Where they are belongs to the runner's own run, so a replayed run finds them the same way
+  let toys = []; function toysOf(c) {
+    for (const m of toys) { scene.remove(m); m.geometry.index = null; m.geometry.dispose(); } toys = []; if (!c) return; const seen = new Set(), M = c.zone.mat;
+    for (const q of c.map.values()) for (const w of q.vols) { if ((w.type !== 'balloon' && w.type !== 'rope') || seen.has(w.id)) continue; seen.add(w.id); const boxes = [], B = (x, y, z, a, b, d, m) => { const [col, pat, col2] = M[m] || M.accent; boxes.push({ x, y, z, h: [a, b, d], r: Math.hypot(a, b, d), col, pat, col2 }); };
+      if (w.type === 'balloon') { const R = w.r, m = ['accent', 'leaf', 'alt', 'glow'][w.id % 4]; B(0, 0, 0, R * 0.62, R, R * 0.62, m); B(0, 0, 0, R, R * 0.62, R * 0.62, m); B(0, 0, 0, R * 0.62, R * 0.62, R, m); B(0, 0, 0, R * 0.84, R * 0.84, R * 0.5, m); B(0, 0, 0, R * 0.5, R * 0.84, R * 0.84, m); B(0, 0, 0, R * 0.84, R * 0.5, R * 0.84, m); B(0, -R - 0.25, 0, 0.35, 0.3, 0.35, 'white'); B(-R * 0.45, R * 0.4, R * 0.68, R * 0.14, R * 0.22, R * 0.2, 'white'); }
+      else { const n = Math.ceil(w.len / 2); for (let k = 0; k < n; k++) for (const e of w.bar ? [-0.9, 0.9] : [0]) B(e, -w.len * (k + 0.5) / n, 0, 0.13, w.len / n / 2, 0.13, k & 1 ? 'white' : 'accent'); w.bar ? B(0, -w.len, 0, 1.2, 0.14, 0.14, 'dark') : B(0, -w.len, 0, 0.32, 0.4, 0.32, 'dark'); }
+      const L = w.len || w.r + 2, m = meshFrom(Mesher.data({ boxes, deco: [], lo: [-L, -L, -L], hi: [L, L, L] }, 0, 0, 0), ...w.o); m.userData.w = w; m.frustumCulled = false; scene.add(m); toys.push(m); }
+  }
+  function moveToys(pl) { const up = new THREE.Vector3(0, -1, 0), a = new THREE.Vector3(); for (const m of toys) { const w = m.userData.w; if (w.type === 'balloon') { const b = pl.bal && pl.bal[w.id]; m.position.set(b ? b.x : w.o[0], (b ? b.y : w.o[1]) + Math.sin(clock * 1.3 + w.id) * 0.12, b ? b.z : w.o[2]); } else { const on = pl.rope && pl.rope.id === w.id; if (on) { a.set(pos.x - w.o[0], pos.y + 1.9 - w.o[1], pos.z - w.o[2]).normalize(); m.quaternion.setFromUnitVectors(up, a); } else m.quaternion.slerp(a0Q, 0.06); } m.updateMatrix(); m.updateMatrixWorld(true); } }
+  const a0Q = new THREE.Quaternion();
   function moveAll() { for (const m of movers) { const b = m.userData.b, k = b.m ? C.late || 0 : 0; m.position.set(b.x - (k && b.m[0] * k), b.y - (k && b.m[1] * k), b.z - (k && b.m[2] * k)); m.updateMatrix(); m.updateMatrixWorld(true); } }
   function burn(b) { if (b.m) { scene.remove(b.m); b.m.geometry.index = null; b.m.geometry.dispose(); b.m = null; } b.has.clear(); }
   function bundle(b) {
@@ -199,7 +209,7 @@ const View = (() => {
     const c = World.cell(i, j, k, true), id = World.key(i, j, k), m = c.boxes.length || c.deco.length ? meshOf(c, i * SIZE, k * TALL, j * SIZE, beside(i, j, k)) : null; settle(id, { m, i, j, k }); if (World.course) return; c.deco = []; c.bare = true; if (Math.hypot(i * SIZE - pos.x, k * TALL - pos.y, j * SIZE - pos.z) > 420) World.drop(i, j, k);
   }
   function unload(id, c) { if (c.m) { scene.remove(c.m); c.m.geometry.index = null; c.m.geometry.dispose(); if (c.b) { c.b.cells.delete(c); if (c.b.has.delete(c)) c.b.dirty = true; } } live.delete(id); }
-  function reload() { HOT.forEach((c, n) => c.setHex(PAL.hoops[n])); for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; moversOf(null); railsOf(null); beltsOf(null); pathOf(null); }
+  function reload() { HOT.forEach((c, n) => c.setHex(PAL.hoops[n])); for (const [id, c] of live) unload(id, c); for (const b of bunches.values()) burn(b); bunches.clear(); queue = []; scan = 0; gen++; got = []; whole = false; moversOf(null); toysOf(null); railsOf(null); beltsOf(null); pathOf(null); }
   // A glowing path: arrows of light on the floor that run ahead of you, along the way through the level. Haze and dark swallow them later than anything else
   let glows = null; const pathM = new THREE.ShaderMaterial({ uniforms: { ...U, t: { value: 0 }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color(0xffffff) } }, side: THREE.DoubleSide, vertexShader: 'attribute float s;varying float vS;varying vec3 vR;void main(){vS=s;vR=position-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     fragmentShader: SKYGL + 'uniform float t;uniform vec3 c1,c2;varying float vS;varying vec3 vR;void main(){float f=fract(vS/60.-t*.7),k=floor(max(0.,1.-abs(f-.5)*5.)*4.)/4.,d=length(vR);gl_FragColor=vec4(mix(mix(c1*(.7+.3*k),c2,k*.75),skyCol(vR.y/d),smoothstep(uFar*.55,uFar*1.02,d)),1.);}' });
@@ -221,7 +231,7 @@ const View = (() => {
   function stream(pl, budget, now) {
     const D = C.wide ? 1e9 : C.far * Math.min(1, clear + 0.08), E = C.from || pos, X = E.x + (C.from ? 0 : pl.v.x), Y = E.y + (C.from ? 0 : pl.v.y), Z = E.z + (C.from ? 0 : pl.v.z), lx = -Math.sin(C.yaw), lz = -Math.cos(C.yaw), level = !!World.course; // centred a second ahead of where you're going
     const far = (i, j, k) => Math.hypot(i * SIZE - X, j * SIZE - Z, (k * TALL - Y) / VERT);
-    if (level && !whole) { const t0 = performance.now(); whole = true; for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) { if (C.slow && !now && performance.now() - t0 > 5) { whole = false; break; } build(c.i, c.j, c.k); } if (whole) { moversOf(World.course); railsOf(World.course); beltsOf(World.course); pathOf(World.course); } scan = 0; } // a level is small enough to build in one go, before you start
+    if (level && !whole) { const t0 = performance.now(); whole = true; for (const c of World.course.map.values()) if (!live.has(World.key(c.i, c.j, c.k))) { if (C.slow && !now && performance.now() - t0 > 5) { whole = false; break; } build(c.i, c.j, c.k); } if (whole) { moversOf(World.course); toysOf(World.course); railsOf(World.course); beltsOf(World.course); pathOf(World.course); } scan = 0; } // a level is small enough to build in one go, before you start
     // Looking over all there is takes a while, so that is spread over eight frames: what is missing, then what is there (a third at a time), then the bunches
     const again = --scan <= 0, all = level || now;
     if (again) {
@@ -426,6 +436,8 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     if (st === 'hang') return at(POSE.hang, stateB);
     if (st === 'mantle') return pl.man && !pl.man.ledge ? POSE.vault[0] : at(POSE.climb, stateB);
     if (st === 'dash') return pl.dashAir ? POSE.airdash[0] : pl.inWindow ? POSE.coil[0] : at(POSE.dash, stateB);
+    if (st === 'swing') return { ...loop(POSE.under, 4) };
+    if (st === 'surf') { const p = { ...loop(POSE.slide, 3) }, n = pl.surfN; if (n) p.roll = 30 * Math.sign(n.x * Math.cos(face) - n.z * Math.sin(face)); return p; }
     if (st === 'slide') return loop(POSE.slide, 2);
     if (st === 'wall') { const p = runPose(stride | 0, Math.min(s, 15)), side = Math.sign(pl.wall.x * Math.cos(face) - pl.wall.z * Math.sin(face)); p.y = HIP - 0.04; p.roll = -26 * side; p[side > 0 ? 'Lo' : 'Ro'] = 78; p[side > 0 ? 'Le' : 'Re'] = 22; return p; }
     if (st === 'air') {
@@ -623,7 +635,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   const bursts = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(flat(0.82, 1), ringMat(1)); m.userData.t = 1; m.visible = false; scene.add(m); return m; }); let bi = 0;
   const DN = 170, dust = Array.from({ length: DN }, () => ({ t: 1, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, s: 0 })); let di = 0;
   const dm = new THREE.InstancedMesh(cube, new THREE.MeshLambertMaterial({ color: 0xffffff }), DN); dm.frustumCulled = false; scene.add(dm);
-  function puff(n, power, y = 0) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, d = dust[di++ % DN]; Object.assign(d, { t: 0, g: 5, life: 0.5, x: pos.x, y: pos.y + 0.1 + y, z: pos.z, u: Math.cos(a) * power, w: Math.sin(a) * power, v: 1 + Math.random() * 2, s: 0.14 + Math.random() * 0.16 }); } }
+  let puffLeft = 0; function puff(n, power, y = 0) { puffLeft += n * C.part; n = Math.floor(puffLeft); puffLeft -= n; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, d = dust[di++ % DN]; Object.assign(d, { t: 0, g: 5, life: 0.5, x: pos.x, y: pos.y + 0.1 + y, z: pos.z, u: Math.cos(a) * power, w: Math.sin(a) * power, v: 1 + Math.random() * 2, s: 0.14 + Math.random() * 0.16 }); } }
   // Bits of colour thrown up at the finish, or rain for somebody who took too long. party(0) sweeps them away
   const PN = 200, bits = []; let paper = null, bitAt = 0;
   function party(n, colours, how) {
@@ -780,9 +792,9 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     { const u = pl.rail && pl.rail.under > 0.2 ? 1 : 0; C.slung = (C.slung || 0) + (u - (C.slung || 0)) * e(8); if (C.slung < 0.005) C.slung = 0; } // hanging under a rail: the camera comes down with you, or the rail would be in the way
     const duck = Math.max(0, dy) * C.slung; cam.position.set(C.f.x + dx * R, C.f.y + dy * R - C.dip - duck * R - C.slung * 0.9, C.f.z + dz * R);
     let roll = 0; if (C.fx && pl.wallRun > 0 && pl.wall) roll = (pl.wall.x * Math.cos(C.yaw) - pl.wall.z * Math.sin(C.yaw)) * -0.11;
-    if (C.shake > 0 && C.jolt < C.shake) C.jolt = C.shake; C.roll += (roll - C.roll) * e(7); if (C.jolt > 0.01) { C.jolt *= Math.exp(-11 * dt); if (C.fx) { const j = C.jolt * 0.22 * Math.min(1, C.wow); cam.position.x += Math.sin(clock * 83) * j; cam.position.y += Math.sin(clock * 97) * j; } } C.kick *= Math.exp(-4 * dt);
-    cam.rotation.set(-C.pitch * (1 - C.slung * (C.pitch > 0 ? 1 : 0)), C.yaw, C.roll, 'YXZ');
-    const wild = H.prism * C.wow, fov = Math.min(128, 70 + (C.fx ? fast * 26 + C.kick + wild * 20 - H.press * 9 * Math.min(1, C.wow) : 0)); C.fov += (fov - C.fov) * e(8);
+    if (C.shake > 0 && C.jolt < C.shake) C.jolt = C.shake; C.jolt = Math.min(C.jolt, 40) * (C.jolts < 1 ? C.jolts : 1); C.roll += (roll - C.roll) * e(7); if (C.jolt > 0.01) { C.jolt *= Math.exp(-11 * dt); if (C.fx) { const j = C.jolt * 0.22 * Math.min(1, C.wow); cam.position.x += Math.sin(clock * 83) * j; cam.position.y += Math.sin(clock * 97) * j; } } C.kick *= Math.exp(-4 * dt);
+    cam.rotation.set(-C.pitch * (1 - C.slung * (C.pitch > 0 ? 1 : 0)), C.yaw, C.roll + (C.over || 0), 'YXZ');
+    const wild = H.prism * C.wow, fov = Math.min(140, C.base + (C.fx ? fast * 26 + C.kick + wild * 20 - H.press * 9 * Math.min(1, C.wow) : 0)); C.fov += (fov - C.fov) * e(8);
     if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = C.fov; cam.updateProjectionMatrix(); }
     if (C.cine) { const s = C.cine; cam.position.lerp(s.p, s.k); cineM.lookAt(s.p, s.a, UP); cam.quaternion.slerp(cineQ.setFromRotationMatrix(cineM), s.k); cam.fov = C.fov + (s.fov - C.fov) * s.k; cam.updateProjectionMatrix(); } // the machine in the Casino borrows the view
     (C.off = C.off || V3()).copy(cam.position).sub(pos); root.visible = R > 1.3 || !!C.cine;
@@ -808,8 +820,8 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   }
   let sparkT = 0; function sparks(pl, dt) { if ((sparkT -= dt) > 0) return; const g = pl.state === 'grind', d = pl.state === 'slide' && pl.drift > 15; if (!g && !d) return; sparkT = 0.035; puff(g ? 1 : pl.drift > TUNE.driftFull ? 4 : pl.drift > TUNE.driftFrom ? 2 : 1, g ? 2.5 : 4); }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
-    const began = performance.now(); clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; pathM.uniforms.t.value = clock % 1000; if (glows) glows.visible = C.eff.path; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
-    if (C.tint !== tinted) { tinted = C.tint; PU.cbOn.value = tinted ? 1 : 0; if (tinted) PU.cb.value.set(...tinted); } camera(pl, dt); edgeOf(); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true; work += ((performance.now() - began) / 1000 - work) * 0.05;
+    const began = performance.now(); clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); if (toys.length) moveToys(pl); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vapour(pl, dt); beltT.value = clock % 1000; pathM.uniforms.t.value = clock % 1000; if (glows) glows.visible = C.eff.path; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
+    PU.lineK.value = C.line; PU.dithK.value = C.dith; PU.cols.value = C.cols; if (sun.castShadow !== (C.shade && thrift < 2)) sun.castShadow = C.shade && thrift < 2; if (C.tint !== tinted) { tinted = C.tint; PU.cbOn.value = tinted ? 1 : 0; if (tinted) PU.cb.value.set(...tinted); } camera(pl, dt); edgeOf(); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true; work += ((performance.now() - began) / 1000 - work) * 0.05;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
   function prime() {
@@ -823,5 +835,10 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(quad, flatCam); const url = renderer.domElement.toDataURL(); if (m) scene.remove(m); root.visible = true; for (const o of keep) o.visible = true; return url;
   }
   pos.set(0, 0, 14); stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, 250, true); prime(); // enough to stand in before the first frame
-  return { block, holoWear, ready: () => whole, trail: wayLine, wayAt, dots, dotsShow, wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  // For building with the mouse in the picture itself: where a point of the screen looks to, where a place shows up on the screen, and a frame round something
+  const ray = (x, y) => { const r = renderer.domElement.getBoundingClientRect(), n = V3((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2, 0.5).unproject(cam).sub(cam.position).normalize(); return { o: cam.position.toArray(), d: n.toArray(), f: cam.getWorldDirection(V3()).toArray() }; };
+  const toScreen = p => { const r = renderer.domElement.getBoundingClientRect(), v = V3(...p).project(cam); return v.z > 1 ? null : [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+  let frameM = null; function outline(lo, hi, col = 0x3df0ff) { if (!lo) { if (frameM) frameM.visible = false; return; } if (!frameM) { frameM = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, fog: false }); for (let k = 0; k < 12; k++) { const e = new THREE.Mesh(cube, m); e.renderOrder = 50; frameM.add(e); } frameM.mat = m; scene.add(frameM); }
+    frameM.visible = true; frameM.mat.color.set(col); const s = hi.map((v, i) => v - lo[i]), c = hi.map((v, i) => (v + lo[i]) / 2), t = Math.max(0.35, Math.max(...s) * 0.008); let k = 0; for (let a = 0; a < 3; a++) for (const p of [0, 1]) for (const q of [0, 1]) { const e = frameM.children[k++], b = (a + 1) % 3, d = (a + 2) % 3, P = [0, 0, 0], Z = [t, t, t]; P[a] = c[a]; P[b] = p ? hi[b] : lo[b]; P[d] = q ? hi[d] : lo[d]; Z[a] = s[a] + t; e.position.set(...P); e.scale.set(...Z); } }
+  return { ray, toScreen, outline, block, holoWear, ready: () => whole, trail: wayLine, wayAt, dots, dotsShow, wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();

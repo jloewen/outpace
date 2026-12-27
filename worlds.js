@@ -1,15 +1,15 @@
 // The sandbox you make yourself: ready-made worlds, your own saved ones, codes to share them, and every choice that goes into one
 const Worlds = (() => {
   // Everything a world is made of that has a number, and its usual value. The sliders for them are in main.js
-  const USUAL = { variety: 32, area: 10, pats: 100, deco: 100, islands: 100, stages: 100, hoopN: 100, toyN: 100, sizeN: 100, towerN: 100, markN: 100, floatN: 100, holeN: 100, railN: 100, wxN: 100, disN: 100, rareN: 100, hardN: 0, airN: 100, cloudN: 100, fallN: 100, gravN: 100, paceN: 100, runN: 100, jumpN: 100, dashN: 100, powN: 100, topN: 100 };
+  const USUAL = { variety: 32, area: 10, pats: 100, deco: 100, islands: 100, stages: 100, hoopN: 100, toyN: 100, sizeN: 100, towerN: 100, markN: 100, floatN: 100, holeN: 100, railN: 100, wxN: 100, disN: 100, rareN: 100, hardN: 0, airN: 100, cloudN: 100, fallN: 100, gravN: 100, paceN: 100, runN: 100, jumpN: 100, dashN: 100, powN: 100, topN: 100, payN: 100, holdN: 100, steerN: 100, rubN: 0 };
   const TIMES = { '': 'As it comes', day: 'Day', dawn: 'Dawn', gold: 'Golden hour', dusk: 'Dusk', night: 'Night', dark: 'Darkest night', neon: 'Neon', mist: 'Mist', storm: 'Storm', plain: 'Plain' };
   const FALLS = { '': 'Nothing', rain: 'Rain', snow: 'Snow', petals: 'Petals', leaves: 'Leaves', embers: 'Embers', confetti: 'Confetti', sparks: 'Fireflies' };
   // Skies for the times of day, so night is dark whatever the colours below: above, at the horizon, underneath
   const SKY = { day: [0x3f94e6, 0xdff3fa, 0x9ccdec], dawn: [0x7b8fe0, 0xffd9c9, 0xf0a9a8], gold: [0x6f9ad8, 0xffe0a0, 0xe8a765], dusk: [0x4b3f8f, 0xff9e7d, 0x8a4f86], night: [0x0c1236, 0x2c3a78, 0x121a45], dark: [0x04060f, 0x0c1230, 0x05070f], neon: [0x1c0f4a, 0xb03fc0, 0x24105a], mist: [0xb9c6d2, 0xe6ecef, 0xaebac6], storm: [0x39455f, 0x8b98ac, 0x4a566e], plain: [0xdfe7f2, 0xffffff, 0xd6dfec] };
   // What changes how you move. While any of these is on, goals, coins and records wait
-  const RULES = ['gravN', 'paceN', 'runN', 'jumpN', 'dashN', 'powN', 'topN'], FLAGS = { freeStam: 'Endless stamina', noCrash: 'Never crash or fall over' };
+  const RULES = ['gravN', 'paceN', 'runN', 'jumpN', 'dashN', 'powN', 'topN', 'payN', 'holdN', 'steerN', 'rubN'], FLAGS = { freeStam: 'Endless stamina', noCrash: 'Never crash or fall over', swapLR: 'Left and right are swapped', over: 'The world is upside down', whim: 'The rules change every 20 seconds' }, FLAGSOFF = Object.fromEntries(Object.keys(FLAGS).map(k => [k, false]));
   const TEXT = ['main', 'kind', 'time', 'fall', 'offToys'];
-  const BASE = { ...USUAL, main: 'Miami', kind: '', time: '', fall: '', offToys: '', freeStam: false, noCrash: false };
+  const BASE = { ...USUAL, main: 'Miami', kind: '', time: '', fall: '', offToys: '', ...FLAGSOFF };
   const READY = [
     ['The usual', 'Everything as it was made', {}],
     ['Playground', 'Full of special blocks and hoops', { toyN: 300, hoopN: 150, stages: 80, kind: 'Toybox', fall: 'confetti', fallN: 50 }],
@@ -28,7 +28,7 @@ const Worlds = (() => {
   const names = () => World.kinds(), pick = l => l[Math.floor(Math.random() * l.length)];
   // Anything that comes from outside is checked before it gets near the game
   function fix(o) {
-    const w = {}; o = o && typeof o === 'object' ? o : {}; for (const k in USUAL) w[k] = Number.isFinite(o[k]) ? Math.max(0, Math.min(400, o[k])) : USUAL[k]; w.hardN = Number.isFinite(o.hardN) ? Math.max(-100, Math.min(100, o.hardN)) : 0;
+    const w = {}; o = o && typeof o === 'object' ? o : {}; for (const k in USUAL) w[k] = Number.isFinite(o[k]) ? Math.max(0, Math.min(1000, o[k])) : USUAL[k]; w.hardN = Number.isFinite(o.hardN) ? Math.max(-100, Math.min(100, o.hardN)) : 0;
     w.main = [PALETTES.blank, ...PALETTES].some(p => p.name === o.main) ? o.main : 'Miami'; w.kind = names().includes(o.kind) ? o.kind : ''; w.time = Object.hasOwn(TIMES, o.time) ? o.time : ''; w.fall = Object.hasOwn(FALLS, o.fall) ? o.fall : '';
     w.offToys = String(o.offToys || '').split(',').filter(k => Object.hasOwn(World.TOYS, k)).join(','); for (const k in FLAGS) w[k] = o[k] === true; return w;
   }
@@ -45,8 +45,11 @@ const Worlds = (() => {
   const ruled = S => RULES.some(k => S[k] !== USUAL[k]) || Object.keys(FLAGS).some(k => S[k] === true);
   // The movement numbers with the sandbox's own rules on top. T is put back to normal whenever you are not running about in there
   function bend(T, S) {
-    const g = S.gravN / 100, p = S.powN / 100; T.gravUp *= g; T.gravDown *= g; T.run *= S.runN / 100; T.jump *= Math.sqrt(S.jumpN / 100); T.wallUp *= Math.sqrt(S.jumpN / 100); T.dash *= S.dashN / 100; T.airDash *= S.dashN / 100; T.hoop *= p; T.launch *= p; T.padUp *= p; T.maxSpeed *= S.topN / 100; T.soft *= Math.max(1, S.topN / 100);
+    const g = S.gravN / 100, p = S.powN / 100; T.gravUp *= g; T.gravDown *= g; T.run *= S.runN / 100; T.jump *= Math.sqrt(S.jumpN / 100); T.wallUp *= Math.sqrt(S.jumpN / 100); T.dash *= S.dashN / 100; T.airDash *= S.dashN / 100; T.hoop *= p; T.launch *= p; T.padUp *= p; T.maxSpeed *= S.topN / 100; T.soft *= Math.max(0.3, S.topN / 100); T.push *= S.payN / 100; T.strip *= S.payN / 100; T.hop *= S.payN / 100; { const h = S.holdN / 100; T.stop *= h; T.accel *= Math.max(0.04, h); T.overDecay *= h; T.slideFric *= h; } T.airTurn *= S.steerN / 100; T.airAccel *= S.steerN / 100; T.rubber = S.rubN / 100;
     if (S.noCrash) { T.crash = 1e6; T.splat = 1e6; T.kind = true; }
   }
-  return { USUAL, BASE, TIMES, FALLS, SKY, RULES, FLAGS, TEXT, READY, fix, of, seedOf, toSeed, code, read, chance, ruled, bend };
+  // One rule at a time, a new one every 20 seconds
+  const WHIMS = [['Half the weight', { gravN: 0.45 }], ['Heavy as a piano', { gravN: 2.4 }], ['Ice everywhere', { holdN: 0 }], ['Rubber floor', { rubN: 95 }], ['Legs like a horse', { runN: 2.6 }], ['Enormous jumps', { jumpN: 4 }], ['Rocket dashes', { dashN: 2.6 }], ['Wading in honey', { paceN: 0.5 }], ['Everything at once', { paceN: 1.6 }], ['Left is right', { swapLR: true }], ['Upside down', { over: true }], ['No steering in the air', { steerN: 0 }], ['Hoops gone mad', { powN: 3 }]];
+  const whim = n => { const [name, m] = WHIMS[(n * 7 + 3) % WHIMS.length]; return { name, put: S => { const o = { ...S }; for (const k in m) o[k] = m[k] === true ? !S[k] : k === 'rubN' ? m[k] : S[k] * m[k]; return o; } }; };
+  return { FLAGSOFF, WHIMS, whim, USUAL, BASE, TIMES, FALLS, SKY, RULES, FLAGS, TEXT, READY, fix, of, seedOf, toSeed, code, read, chance, ruled, bend };
 })();

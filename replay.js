@@ -1,6 +1,6 @@
 // Replays: writes down where the runner is 30 times a second, packs it small, and puts it back. Main draws the result with the ordinary runner.
 const Replay = (() => {
-  const HZ = 30, EVERY = 4, MAX = HZ * 240, STATES = ['run', 'air', 'slide', 'dash', 'wall', 'hang', 'mantle', 'crash', 'rag', 'grind', 'ceil'], TRICKS = Object.keys(Player.TRICKS);
+  const HZ = 30, EVERY = 4, MAX = HZ * 240, STATES = ['run', 'air', 'slide', 'dash', 'wall', 'hang', 'mantle', 'crash', 'rag', 'grind', 'ceil', 'surf', 'swing'], TRICKS = Object.keys(Player.TRICKS);
   // One row per sample. Each column: how finely it's kept when packed, and how to guess the next value (2 = carries on in a line, 1 = stays the same)
   const COLS = [[200, 2], [200, 2], [200, 2], [30, 2], [30, 2], [30, 2], [600, 2], [600, 2], [1, 1], [1, 1], [50, 1], [50, 1], [20, 1], [20, 1], [50, 1], [20, 2], [20, 2], [20, 2], [50, 1], [50, 1], [1, 1], [120, 2]], N = COLS.length;
   const buf = new Float32Array(MAX * N); let len = 0, tick = 0, ev = [], rags = {}, turn = 0, lastYaw = 0;
@@ -10,11 +10,13 @@ const Replay = (() => {
   // Called every physics step
   function step(p, C, run) {
     if (tick++ % EVERY) return; if (len >= MAX) trim();
-    const o = len * N, w = p.wall || p.lastWall, s = STATES.indexOf(p.state); while (C.yaw + turn - lastYaw > Math.PI) turn -= Math.PI * 2; while (C.yaw + turn - lastYaw < -Math.PI) turn += Math.PI * 2; lastYaw = C.yaw + turn;
+    buf.set(row(p, C, run), len * N); if (p.rag) rags[len] = p.rag.q.map(q => [q.x - p.p.x, q.y - p.p.y, q.z - p.p.z].map(v => Math.max(-127, Math.min(127, Math.round(v * 45))))).flat(); len++;
+  }
+  // Where somebody is right now, as one row
+  function row(p, C, run) {
+    const w = p.wall || p.lastWall, s = STATES.indexOf(p.state); while (C.yaw + turn - lastYaw > Math.PI) turn -= Math.PI * 2; while (C.yaw + turn - lastYaw < -Math.PI) turn += Math.PI * 2; lastYaw = C.yaw + turn;
     const flags = (p.ground ? 1 : 0) | (p.dashAir ? 2 : 0) | (p.drop ? 4 : 0) | (p.wallRun > 0 ? 8 : 0) | (p.ride > 0 ? 16 : 0) | (p.getup > 0 ? 32 : 0) | (p.man && p.man.ledge ? 64 : 0) | (p.crash ? 128 : 0) | (p.wall ? 256 : 0) | (p.rag ? 512 : 0) | (p.hang ? 1024 : 0) | (p.man ? 2048 : 0);
-    buf.set([p.p.x, p.p.y, p.p.z, p.v.x, p.v.y, p.v.z, lastYaw, C.pitch, s < 0 ? 1 : s, flags, w ? w.x : 0, w ? w.z : 0, p.inp.x || 0, p.inp.z || 0, Math.min(1, Math.max(-1, p.dashFrac)), p.combo, Math.max(0, p.comboT), p.grip, p.stam, p.trick ? 1 + TRICKS.indexOf(p.trick.id) + Math.min(0.96, p.trick.t) : 0, run ? run.at : 0, run ? run.t : 0], o);
-    if (p.rag) rags[len] = p.rag.q.map(q => [q.x - p.p.x, q.y - p.p.y, q.z - p.p.z].map(v => Math.max(-127, Math.min(127, Math.round(v * 45))))).flat();
-    len++;
+    return [p.p.x, p.p.y, p.p.z, p.v.x, p.v.y, p.v.z, lastYaw, C.pitch, s < 0 ? 1 : s, flags, w ? w.x : 0, w ? w.z : 0, p.inp.x || 0, p.inp.z || 0, Math.min(1, Math.max(-1, p.dashFrac)), p.combo, Math.max(0, p.comboT), p.grip, p.stam, p.trick ? 1 + TRICKS.indexOf(p.trick.id) + Math.min(0.96, p.trick.t) : 0, run ? run.at : 0, run ? run.t : 0];
   }
   const KEEP = new Set(['perfect', 'drop', 'dash', 'land', 'airjump', 'walljump', 'jump', 'miss', 'slide', 'mantle', 'hoop', 'boost', 'thread', 'pad', 'launch', 'impact', 'crash', 'grab', 'getup', 'rush', 'combo', 'grind', 'ceil', 'trick', 'trickDone', 'drift', 'drifting', 'toy']);
   const event = (e, d) => { if (KEEP.has(e) && len) ev.push([len - 1, e, typeof d === 'object' && d ? { name: d.name, up: d.up, level: d.level } : typeof d === 'number' ? Math.round(d * 10) / 10 : d ?? 0]); }, runEvent = (e, n) => { if (len) ev.push([len - 1, 'run:' + e, typeof n === 'number' ? Math.round(n * 100) / 100 : 0]); };
@@ -68,9 +70,15 @@ const Replay = (() => {
   const GHOST = 'driftline-ghost-', dropGhost = id => { try { localStorage.removeItem(GHOST + id); } catch {} };
   // Kept as small as it can be: a third of the samples, and only what it takes to draw the figure. A run too long for the recorder has lost its start
   const BARE = [6, 7, 15, 16, 17, 18, 19, 20], THIN = 3;
-  function saveGhost(id, t, info) {
-    if (t.rows[21] > 0.1) return; let from = 0; while (from < t.n - 2 && !t.rows[(from + 1) * N + 21]) from++; const n = Math.ceil((t.n - from) / THIN) + 1, R = new Float32Array(n * N); for (let i = 0; i < n; i++) { const a = Math.min(t.n - 1, from + i * THIN) * N; R.set(t.rows.subarray(a, a + N), i * N); for (const c of BARE) R[i * N + c] = 0; }
-    try { localStorage.setItem(GHOST + id, JSON.stringify({ ...info, n, hz: HZ / THIN, d: pack(R, n) })); } catch {}
+  function thin(t) {
+    if (t.rows[21] > 0.1) return null; let from = 0; while (from < t.n - 2 && !t.rows[(from + 1) * N + 21]) from++; const n = Math.ceil((t.n - from) / THIN) + 1, R = new Float32Array(n * N); for (let i = 0; i < n; i++) { const a = Math.min(t.n - 1, from + i * THIN) * N; R.set(t.rows.subarray(a, a + N), i * N); for (const c of BARE) R[i * N + c] = 0; }
+    return { n, hz: HZ / THIN, d: pack(R, n) };
+  }
+  function saveGhost(id, t, info) { const g = thin(t); if (g) try { localStorage.setItem(GHOST + id, JSON.stringify({ ...info, ...g })); } catch {} }
+  // A kept replay as one line of text, and back
+  function text(id) { const m = list.find(r => r.id === id); try { return m ? 'driftreplay:' + btoa(unescape(encodeURIComponent(JSON.stringify({ m, b: JSON.parse(localStorage.getItem(KEY + id)) })))) : ''; } catch { return ''; } }
+  function fromText(t) {
+    if (list.length >= MOST) return `You have ${MOST} replays, which is the most it keeps. Delete one first.`; try { const { m, b } = JSON.parse(decodeURIComponent(escape(atob(t.slice(12))))), R = unpack(b.d, m.n); if (!(m.n > 20 && m.n <= MAX) || R.some(v => !Number.isFinite(v) || Math.abs(v) > 1e6) || !Array.isArray(b.e)) throw 0; const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), body = JSON.stringify({ d: b.d, e: b.e.filter(Array.isArray), r: b.r && typeof b.r === 'object' ? b.r : {} }); list.unshift({ ...m, name: String(m.name || 'Replay').slice(0, 60), title: m.title && String(m.title).slice(0, 60), id, when: Date.now(), size: body.length }); try { localStorage.setItem(KEY + id, body); } catch { list.shift(); return 'There is no room left for another replay.'; } saveList(); return list[0].name + ' is in your replays.'; } catch { return 'That replay is not complete.'; }
   }
   function loadGhost(id) { try { const o = JSON.parse(localStorage.getItem(GHOST + id)); return o && { ...o, rows: unpack(o.d, o.n), ev: [], rags: {}, d: 0 }; } catch { return null; } }
   // A best run as a code a friend can race: which level, which layout of it, the time, and the packed samples
@@ -85,5 +93,5 @@ const Replay = (() => {
   // When in the recording did its clock read s?
   function when(t, s) { const R = t.rows, at = i => R[i * N + 21]; let a = 0, b = t.n - 1; const H = t.hz || HZ; if (s >= at(b)) return b / H; while (b - a > 1) { const m = (a + b) >> 1; if (at(m) <= s) a = m; else b = m; } const d = at(b) - at(a); return (a + (d > 1e-6 && d < 0.4 ? (s - at(a)) / d : 0)) / H; }
   const rawGhost = (id, v) => { try { return v === undefined ? localStorage.getItem(GHOST + id) : localStorage.setItem(GHOST + id, v); } catch { return null; } };
-  return { rawGhost, code, fromCode, keepGhost, line, saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, cams, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
+  return { COLS: N, row, thin, text, fromText, rawGhost, code, fromCode, keepGhost, line, saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, cams, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
 })();

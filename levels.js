@@ -85,6 +85,19 @@ const Levels = (() => {
       stream(a0, a1, mid, gates) { const F = S.dir(1, 0, 0), R = S.dir(0, 1, 0), z = zone3(a0 - 3, -24, -22, a1, 24, mid(a1)[1] + 24); all.vols.push({ id: 5e8 + strings++, type: 'stream', ...z, v: [F[0] * 44, 0, F[2] * 44], o: S.at(0, 0, 0), F: [F[0], F[2]], R: [R[0], R[2]], a0: a0 - 3, a1, mid, gates }); },
       // Walls in here never floor you: hit one fast and the speed goes up it. still = it just stops you, and you slide on down
       soft(a0, b0, h0, a1, b1, h1, still) { all.vols.push({ id: 5e8 + strings++, type: 'soft', still, ...zone3(a0, b0, h0, a1, b1, h1) }); },
+      // A surf ramp: a long ridge with two steep sides, from (a0, b0, h0) to (a1, b1, h1) along its top. w = how far each side reaches out, tan = how steep. only = 1 or -1 for just one side
+      surf(a0, b0, h0, a1, b1, h1, o = {}) {
+        const w = o.w || 9, tan = o.tan || 1.15, sub = (p, q) => p.map((v, n) => v - q[n]), len = v => Math.hypot(...v), unit = v => { const l = len(v); return v.map(k => k / l); }, X = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+        for (const s of o.only ? [o.only] : [-1, 1]) {
+          const A = S.at(a0, b0, h0), B = S.at(a1, b1, h1), side = S.dir(0, s, -tan), F = unit(sub(B, A)), k = side[0] * F[0] + side[1] * F[1] + side[2] * F[2], C = unit(side.map((v, n) => v - F[n] * k)); let N = X(F, C); if (N[1] < 0) N = N.map(v => -v);
+          const L = len(sub(B, A)), W = len(side) * w, parts = Math.max(1, Math.ceil(L / 60)); for (let q = 0; q < parts; q++) { const t = (q + 0.5) / parts, c = [0, 1, 2].map(n => A[n] + (B[n] - A[n]) * t + C[n] * W / 2 - N[n] * 0.5), h = [W / 2, 0.5, L / parts / 2 + 0.02]; K.solid(c, h, [C, N, F], { kind: 'surf' }); }
+          const n = Math.max(4, Math.round(w * tan / 1.1)); for (let q = 0; q < n; q++) { const b = s * w * (q + 0.5) / n, y = -tan * w * (q + 0.5) / n; for (let e = 0, m = Math.max(1, Math.ceil(Math.abs(b1 - b0) / 1.5)); e < m; e++) { const p = S.at(a0 + (a1 - a0) * e / m, b0 + (b1 - b0) * (e + 0.5) / m + b, h0 + (h1 - h0) * e / m + y), r = S.at(a0 + (a1 - a0) * (e + 1) / m, b0 + (b1 - b0) * (e + 0.5) / m + b, h0 + (h1 - h0) * (e + 1) / m + y), ax = DIR[f.d][0] ? 0 : 1; K.slope(ax, p[ax ? 2 : 0], p[1], r[ax ? 2 : 0], r[1], p[ax ? 0 : 2], w / n + 0.02, q === 0 ? 'white' : q % 4 === 3 ? 'accent' : o.m || 'slide', { deco: true }); } }
+        }
+      },
+      rope(a, b, h, len, bar) { const o = S.at(a, b, h); all.vols.push({ id: 5e8 + strings++, type: 'rope', o, len, bar: !!bar, ...zone3(a - 3, b - 3, h - len - 3, a + 3, b + 3, h) }); S.box(a - 1.4, b - 1.4, h, a + 1.4, b + 1.4, h + 1.2, 'dark'); },
+      balloon(a, b, h, r = 2.4) { all.vols.push({ id: 5e8 + strings++, type: 'balloon', o: S.at(a, b, h), r, ...zone3(a - r - 14, b - r - 14, h - r - 14, a + r + 14, b + r + 14, h + r + 14) }); },
+      // A ramp that only sends you the way it points. It adds nothing: how far you fly is up to the speed you bring
+      lift(a, b, h, L = 12, H = 5, wide = 9) { const n = 4, y = t => H * t * t; for (let q = 0; q < n; q++) S.ramp(a + L * q / n, h + y(q / n), a + L * (q + 1) / n, h + y((q + 1) / n), b - wide / 2, b + wide / 2, q === n - 1 ? 'alt' : 'top'); },
       // Two ways up, side by side: a speed ramp straight ahead, and a slower way beside it
       climb(H, o) {
         const w = o.w, n = route.length; o.floor(0, o.foot, w, 0); S.rush(o.foot - 1, o.top, H, -w + 2, w - 2); o.floor(o.top - 0.5, o.len, w, H); S.way(o.top + 4, 0, H);

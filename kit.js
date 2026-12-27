@@ -298,7 +298,7 @@ const Kit = (() => {
   function make(def) {
     if (!def.list) { let list; Object.defineProperty(def, 'list', { get: () => list || (list = parse(def.seq)), set: v => { list = v; }, configurable: true }); }
     const L = { ...(LOOKS[def.look] || LOOKS.meadow), ...(def.over || {}) }; Object.assign(def, { kit: true, tall: !def.low0, lid: def.low0 ? 12 : 0, pal: L.pal, pats: L.pats, lamp: L.lamp, clear: L.clear || 1.05, fall: def.fall || 45, build: S => build(S, def) });
-    def.prepare = () => { delete def.sea; def.stack = false; const none = () => ({}), K = { block: none, slope: none, launch: none }, all = { boxes: [], deco: [], vols: [] }; def.dry = true; const c = def.make(K, all, null); def.dry = false; const lo = Math.min(...c.route.map(p => p[1])); def.low = lo - 46; if (L.sea && def.ground !== 0) def.sea = lo - 40; def.stack = def.laps > 1 || crowded(c.route).length > 0; def.ready = true; return c; };
+    def.prepare = () => { delete def.sea; def.stack = false; const none = () => ({}), K = { block: none, slope: none, solid: none, launch: none }, all = { boxes: [], deco: [], vols: [] }; def.dry = true; const c = def.make(K, all, null); def.dry = false; const lo = Math.min(...c.route.map(p => p[1])); def.low = lo - 46; if (L.sea && def.ground !== 0) def.sea = lo - 40; def.stack = def.laps > 1 || crowded(c.route).length > 0; def.ready = true; return c; };
     return def;
   }
   return { add, lift, BLOCKS, LOOKS, FLOORS, SCENES, COLOURS, parse, usual, make, crowded, lay };

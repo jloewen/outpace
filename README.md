@@ -28,6 +28,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `kit.js` | Blocks, styles and scenery that levels are made from |
 | `lv_d.js` | First Steps and the other levels made from those blocks, one line of text each |
 | `lv_e.js` | Rails and moving things: their blocks and levels |
+| `lv_f.js` | Surf ramps, balloons, ropes, plain ramps and the platform you can size |
 | `rivals.js`, `rivals_d.js` | The four rivals and the lines they run |
 | `endless.js` | The endless run |
 | `tricks.js` | The 22 tricks and the page where you pick three |
@@ -38,6 +39,11 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `events.js` | Sandbox weather, disasters, rare events and the items they leave |
 | `home.js` | Your house in the sandbox, and the page where you build it |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
+| `badge.js` | The player icon: pictures, borders and backgrounds |
+| `social.js` | Leaderboards, friends, ghosts and sharing. A run is sent as the keys that were pressed, and played back before it counts |
+| `net.js` | Playing together: the part a server will plug into. Two windows on one computer can already race (Settings, Dev mode, Test room) |
+| `feedback.js` | The feedback page and its file |
+| `presets.js` | Settings in one go, and keys laid out like other games |
 | `tour.js` | The first-time tutorials: one list of words per page and place |
 | `clips.js` | Sounds from your own files for the music editor |
 | `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |

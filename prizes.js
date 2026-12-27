@@ -57,7 +57,8 @@ ${(show === 'All' ? names : [show]).map(k => { const l = sort(by[k]), d = by[k].
 <h3>Cups</h3><p class="note">Win a medal in every level of a group for its cup. Your lowest medal there decides the colour.</p><div class="pcups">${cups}</div>
 <h3>Rare finds <small>${rare.length} of ${slot}</small></h3>${shelf(rare, slot, 'Rare, epic and legendary prizes from the Casino stand here.')}
 <h3>Hard goals <small>${hard.length} of ${tough}</small></h3>${shelf(hard, tough, 'Goals marked rare, and the secret ones, stand here once you have met them.')}
-<h3>Records</h3><div class="prec">${rec.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
+<h3>Records</h3><div class="prec">${rec.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+<h3>Named combos <small>${(S.rows || []).length} of ${Titles.ROWN.length}</small></h3>${(S.rows || []).length ? `<p class="rows">${S.rows.map(r => `<span>${r}</span>`).join('')}</p>` : '<p class="note">Some moves in a row have a name. Find them by trying things.</p>'}`;
     };
   }
   return { goals, trophies, cup, groupOf };

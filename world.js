@@ -179,9 +179,11 @@ const World = (() => {
       if (u1 < u0) [u0, y0, u1, y1] = [u1, y1, u0, y0];
       const [col, pat, col2] = mat(m), du = u1 - u0, dy = y1 - y0, len = Math.hypot(du, dy), F = ax ? [0, dy / len, du / len] : [du / len, dy / len, 0], S = ax ? [1, 0, 0] : [0, 0, -1], N = [F[1] * S[2] - F[2] * S[1], F[2] * S[0] - F[0] * S[2], F[0] * S[1] - F[1] * S[0]], t = 1;
       const p = [(u0 + u1) / 2, (y0 + y1) / 2], x = (ax ? w : p[0]) - N[0] * t / 2, y = p[1] - N[1] * t / 2, z = (ax ? p[0] : w) - N[2] * t / 2, h = [wide / 2, t / 2, len / 2 + 0.05];
-      c.boxes.push({ id: nextId++, x, y, z, h, A: [S, N, F], col, col2, slick: m === 'slide', pat, kind: o.kind || '', pow: o.pow, dir: o.dir, r: Math.hypot(h[0], h[1], h[2]), step: { ax, u0, y0, u1, y1, w, wide } });
+      (o.deco ? c.deco : c.boxes).push({ id: nextId++, x, y, z, h, A: [S, N, F], col, col2, slick: m === 'slide', pat, kind: o.kind || '', pow: o.pow, dir: o.dir, r: Math.hypot(h[0], h[1], h[2]), step: { ax, u0, y0, u1, y1, w, wide } });
       grow(ax ? w : p[0], p[1], ax ? p[0] : w, ax ? wide / 2 : du / 2 + 1, Math.abs(dy) / 2 + 2, ax ? du / 2 + 1 : wide / 2);
     }
+    // Something solid at any angle. Nothing is drawn: whoever puts it there draws it
+    function solid(p, h, A, o = {}) { const R = Math.hypot(...h); c.boxes.push({ id: nextId++, x: p[0], y: p[1], z: p[2], h, A, col: 0, pat: 0, kind: o.kind || '', hid: true, r: R }); const e = n => Math.abs(A[0][n]) * h[0] + Math.abs(A[1][n]) * h[1] + Math.abs(A[2][n]) * h[2]; grow(...p, e(0), e(1), e(2)); }
     // Launch ramp heading out from u0: curves up to a yellow lip
     function launch(ax, u0, s, y, w, wide = 10, pow = 1) { const Q = [[0, 0], [6, 1], [12, 4], [17, 7.9]]; for (let m = 0; m < 3; m++) slope(ax, u0 + s * Q[m][0], y + Q[m][1], u0 + s * Q[m + 1][0], y + Q[m + 1][1], w, wide, 'slide'); slope(ax, u0 + s * 17, y + 7.9, u0 + s * 20, y + 11.2, w, wide, 'up', { kind: 'launch', pow }); }
     // f: {ox, oy, oz, sx, sz, swap} local -> world. vol: {a:[lo,hi], b:[lo,hi], h:[lo,hi]}. keep: boxes that must stay empty
@@ -256,7 +258,7 @@ const World = (() => {
         }
       }
     }
-    return { block, slope, launch, stage, grow, openTop, tidy };
+    return { block, slope, solid, launch, stage, grow, openTop, tidy };
   }
   const attempt = (e, s) => { try { e.build(s); } catch (err) { if (lint) lint.push(e.role + ' ' + e.name + ' threw: ' + err.message); else console.warn(e.role, e.name, err); } };
 

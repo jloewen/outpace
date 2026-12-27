@@ -1,0 +1,18 @@
+// What a player thinks of the game, written down here and handed over as a file or as text. Nothing is sent anywhere by itself.
+const Feedback = (() => {
+  const RATE = [['move', 'Movement'], ['lv', 'Levels'], ['hard', 'Difficulty', ['Too easy', 'Easy', 'Right', 'Hard', 'Too hard']], ['look', 'Looks'], ['snd', 'Sound'], ['menu', 'Menus']], USUAL = ['Bad', 'Poor', 'Fine', 'Good', 'Great'], TEXT = [['best', 'What do you like most?'], ['worst', 'What do you like least?'], ['bug', 'Did anything break or look wrong?'], ['idea', 'What would you add or change?']];
+  let el, S, api, say = '';
+  const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), f = () => S.fb && typeof S.fb === 'object' ? S.fb : (S.fb = {});
+  function text() {
+    const o = f(), out = ['OutPace feedback', 'From: ' + (o.who || Titles.who(S)), 'Version: ' + api.version, 'Date: ' + new Date().toISOString().slice(0, 10), '']; for (const [k, n, w] of RATE) if (o[k]) out.push(`${n}: ${(w || USUAL)[o[k] - 1]} (${o[k]} of 5)`); for (const [k, n] of TEXT) if (o[k]) out.push('', n, o[k].trim());
+    if (o.facts !== false) out.push('', 'About this player', ...api.facts().map(([n, v]) => `${n}: ${v}`)); return out.join('\n') + '\n';
+  }
+  function draw() {
+    const o = f(); el.innerHTML = `<p class="note">Tell us what you think. An hour of playing is plenty. It stays on this computer until you save it or copy it, and then you can send it over Discord or anywhere else.</p><h3>How is it so far?</h3><div class="rates">${RATE.map(([k, n, w]) => `<div><span>${n}</span><div class="tabs">${(w || USUAL).map((t, i) => `<button data-r="${k}" data-v="${i + 1}" aria-pressed="${o[k] === i + 1}">${t}</button>`).join('')}</div></div>`).join('')}</div>${TEXT.map(([k, n]) => `<label class="fbq"><b>${n}</b><textarea data-x="${k}" rows="3" maxlength="2000">${esc(o[k] || '')}</textarea></label>`).join('')}<div class="row"><label class="pick">Your name <input type="text" data-x="who" maxlength="40" value="${esc(o.who || '')}" placeholder="${esc(Titles.who(S))}"></label><label class="pick"><input type="checkbox" id="fbF"${o.facts === false ? '' : ' checked'}> Add how long I played and what I play on</label></div>${o.facts === false ? '' : `<p class="note">${api.facts().map(([n, v]) => n + ': ' + v).join('. ')}.</p>`}<div class="row"><button class="go" data-d="file">Save as a file</button><button data-d="copy">Copy as text</button><button data-d="clear">Start over</button></div><p class="note" role="status">${say}</p>`;
+  }
+  function page(node, s, a) {
+    el = node; S = s; api = a; say = ''; draw(); el.oninput = e => { const k = e.target.dataset.x; if (k) { f()[k] = e.target.value; api.save(); } }; el.onchange = e => { if (e.target.id === 'fbF') { f().facts = e.target.checked; api.save(); draw(); el.querySelector('#fbF').focus(); } };
+    el.onclick = async e => { const b = e.target.closest('button'); if (!b) return; const { r, v, d } = b.dataset, st = el.querySelector('[role=status]'); if (r) { f()[r] = f()[r] === +v ? 0 : +v; api.save(); for (const q of el.querySelectorAll(`[data-r=${r}]`)) q.setAttribute('aria-pressed', f()[r] === +q.dataset.v); } else if (d === 'file') { Social.give('outpace feedback ' + (f().who || Titles.who(S)), text()); st.textContent = 'Saved to your downloads.'; } else if (d === 'copy') st.textContent = await Social.copy(text()) ? 'Copied.' : 'The browser would not copy it. Save it as a file.'; else if (d === 'clear') { if (b.textContent === 'Start over') { b.textContent = 'Really clear it?'; return; } S.fb = {}; api.save(); draw(); } };
+  }
+  return { page, text };
+})();

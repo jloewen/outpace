@@ -2,7 +2,7 @@
 self.Bot = (() => {
   const DT = 1 / 120, KEEP = ['on'];
   const copy = v => v && typeof v === 'object' ? (Array.isArray(v) ? v.slice() : { ...v }) : v;
-  function clone(p) { const q = Object.create(Player.prototype); for (const k in p) q[k] = k === 'man' || k === 'hang' ? (p[k] ? { ...p[k], a: copy(p[k].a), b: copy(p[k].b), n: copy(p[k].n), dir: copy(p[k].dir) } : null) : k === 'rag' || k === 'deck' ? null : copy(p[k]); q.on = () => {}; return q; }
+  function clone(p) { const q = Object.create(Player.prototype); for (const k in p) q[k] = k === 'man' || k === 'hang' ? (p[k] ? { ...p[k], a: copy(p[k].a), b: copy(p[k].b), n: copy(p[k].n), dir: copy(p[k].dir) } : null) : k === 'bal' ? { ...p[k] } : k === 'rag' || k === 'deck' ? null : copy(p[k]); q.on = () => {}; return q; }
   function track(route) { const S = [0]; for (let n = 1; n < route.length; n++) S.push(S[n - 1] + Math.hypot(...route[n].map((v, k) => v - route[n - 1][k]))); return {
     S, len: S[S.length - 1],
     // nearest spot on the route, looking only near arclength s
