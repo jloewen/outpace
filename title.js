@@ -37,5 +37,5 @@ const Title = (() => {
     let x = 0, d = ''; for (const c of s) { let y = 0, w = 0; for (const r of G[c].split(',')) { const [a, n] = r.split('*'); w = a.length; for (const m of a.matchAll(/#+/g)) d += `M${x + m.index} ${y}h${m[0].length}v${+n || 1}h-${m[0].length}z`; y += +n || 1; } x += w + 1; }
     return `<svg viewBox="0 0 ${x - 1} 10" shape-rendering="crispEdges" aria-hidden="true"><path class="edge" d="${d}"/><path d="${d}"/></svg>`;
   }
-  return { add, open, close, step, word, next: () => { held = 1e3; }, get on() { return on; }, get now() { return now && { id: now.def.id, at, T: now.T, phase, who: now.t.who && now.t.who.name }; } };
+  return { add, open, close, step, word, next: () => { held = 1e3; }, get on() { return on; }, get ready() { return phase !== 'load' && phase !== 'grab'; }, get now() { return now && { id: now.def.id, at, T: now.T, phase, who: now.t.who && now.t.who.name }; } };
 })();

@@ -1,5 +1,5 @@
 // Can this level be finished? Runs the test runner over a level somebody made, on a thread of its own, along every way through it.
-importScripts('palettes.js', 'mega.js', 'world.js', 'st_core.js', 'st_climb.js', 'st_build.js', 'st_air.js', 'st_flow.js', 'st_tower.js', 'st_region.js', 'levels.js', 'lv_a.js', 'lv_b.js', 'lv_c.js', 'kit.js', 'lv_d.js', 'lv_e.js', 'lv_f.js', 'player.js', 'tricks.js', 'run.js', 'replay.js', 'maker.js', 'bot.js');
+importScripts('palettes.js', 'mega.js', 'world.js', 'st_core.js', 'st_climb.js', 'st_build.js', 'st_air.js', 'st_flow.js', 'st_tower.js', 'st_region.js', 'levels.js', 'lv_a.js', 'lv_b.js', 'lv_c.js', 'kit.js', 'lv_d.js', 'lv_e.js', 'lv_f.js', 'lv_g.js', 'player.js', 'tricks.js', 'run.js', 'replay.js', 'maker.js', 'bot.js');
 // One go at a level that was just made up, written down so it can be shown
 function quick(m) {
   const S = ['run', 'air', 'slide', 'dash', 'wall', 'hang', 'mantle', 'crash', 'rag', 'grind', 'ceil', 'surf'], st = Run.prototype.step, rows = []; let k = 0; const def = Maker.build(m), c = World.load(def);

@@ -3,7 +3,7 @@
   const P = World.PAT, add = Levels.add;
 
   // ---------- 1. Harbour Run: rooftops, an aqueduct and sails over a bright sea ----------
-  add({ id: 'harbour', par: 30, name: 'Harbour Run', pal: 'Riviera', pats: ['tile', 'plain', 'blotch', 'stripe', 'voxel'], seed: 11, sea: -44, clear: 1,
+  add({ id: 'harbour', par: 35.5, name: 'Harbour Run', pal: 'Riviera', pats: ['tile', 'plain', 'blotch', 'stripe', 'voxel'], seed: 11, sea: -44, clear: 1,
     build(S) {
       const house = (a0, b0, a1, b1, h, o = {}) => { const wall = o.m || S.pick(['alt', 'white', 'alt', 'stone', 'accent']); S.box(a0, b0, S.low - 1, a1, b1, h - 1, wall); S.box(a0 - 0.6, b0 - 0.6, h - 1, a1 + 0.6, b1 + 0.6, h, o.roof || 'body'); for (let y = h - 5; y > Math.max(S.low, h - 26); y -= 6) for (let a = a0 + 2.5; a < a1 - 2; a += 5) for (const b of [b0 - 0.15, b1 - 0.1]) S.deco(a, b, y, a + 1.8, b + 0.25, y + 2.6, S.chance(0.8) ? 'dark' : 'glow'); };
       const town = L => { S.sprinkle(9, 0, L, 34, 120, 14, s => { const w = s.int(8, 14), d = s.int(8, 14), h = s.int(-14, 24); house(-w, -d, w, d, h); if (s.chance(0.5)) { s.box(-3, -3, h, 3, 3, h + 6, 'white'); s.box(-4, -4, h + 6, 4, 4, h + 8, 'body'); s.box(-2, -2, h + 8, 2, 2, h + 10, 'accent'); } }); S.sprinkle(3, 0, L, 40, 130, 10, s => { s.box(-9, -3, s.low, 9, 3, s.low + 3, 'wood'); s.box(-0.6, -0.6, s.low + 3, 0.6, 0.6, s.low + 24, 'dark', { thin: true }); s.box(-7, -0.3, s.low + 6, 6, 0.3, s.low + 21, 'white'); }); };
@@ -19,7 +19,7 @@
     } });
 
   // ---------- 3. Terminal Drop: a kilometre down, in and out of six wells ----------
-  add({ id: 'drop', par: 60, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
+  add({ id: 'drop', par: 69, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
     build(S) {
       const R = 24, W = R + 5, frame = (a0, b0, a1, b1, h) => { for (const [x0, y0, x1, y1] of [[a0 - 1, b0 - 1, a1 + 1, b0], [a0 - 1, b1, a1 + 1, b1 + 1], [a0 - 1, b0, a0, b1], [a1, b0, a1 + 1, b1]]) S.deco(x0, y0, h - 0.5, x1, y1, h + 0.5, 'glow'); };
       const ahead = (a, fn) => { const F = { ...S.f }, p = S.at(a, 0, 0); S.f.x = p[0]; S.f.z = p[2]; fn(); Object.assign(S.f, F); };
@@ -86,7 +86,7 @@
       gate(0.3); chasm(56); terrace(3); gate(0.45); S.go(24, 0, 0); well('hole beams quad hole', { end: 1 });
     } });
   // ---------- 4. Halo Highway: hoop to hoop over a neon grid ----------
-  add({ id: 'halo', sky: true, par: 54, name: 'Halo Highway', pal: 'Synthwave', pats: ['checker', 'fade', 'dots', 'glow', 'panel'], seed: 44, sea: -150, clear: 1.1, lamp: 'neon', fall: 60,
+  add({ id: 'halo', sky: true, par: 61, name: 'Halo Highway', pal: 'Synthwave', pats: ['checker', 'fade', 'dots', 'glow', 'panel'], seed: 44, sea: -150, clear: 1.1, lamp: 'neon', fall: 60,
     build(S) {
       const city = L => S.sprinkle(8, 0, L, 60, 190, 20, s => { const w = s.int(8, 18), n = s.int(2, 4), h = s.int(-60, 30); for (let q = 0; q < n; q++) { const k = w * (1 - q / (n + 1)), y0 = q ? h + (q - 1) * 14 : s.low; s.box(-k, -k, y0, k, k, h + q * 14, q & 1 ? 'alt' : 'body'); s.box(-k - 0.6, -k - 0.6, h + q * 14 - 1.4, k + 0.6, k + 0.6, h + q * 14, q & 1 ? 'accent' : 'leaf'); } });
       // Landing strip. The next string starts just past its end
@@ -108,7 +108,7 @@
     } });
 
   // ---------- 5. Long Haul: flat out across the mesas ----------
-  add({ id: 'haul', par: 35, name: 'Long Haul', pal: 'Sunbaked', pats: ['blotch', 'strata', 'camo', 'stripe', 'strata'], seed: 55, sea: -58, clear: 1.1, lamp: 'gold',
+  add({ id: 'haul', par: 48, name: 'Long Haul', pal: 'Sunbaked', pats: ['blotch', 'strata', 'camo', 'stripe', 'strata'], seed: 55, sea: -58, clear: 1.1, lamp: 'gold',
     build(S) {
       const mesa = (a0, a1, w, b = 0, h = 0) => { S.box(a0, b - w, h - 3, a1, b + w, h, 'top'); S.box(a0 + 1.5, b - w + 1.5, h - 16, a1 - 1.5, b + w - 1.5, h - 3, 'body'); S.box(a0 + 4, b - w + 3, S.low - 1, a1 - 4, b + w - 3, h - 16, 'stone'); };
       const range = L => { S.sprinkle(7, 0, L, 50, 180, 30, s => { const w = s.int(14, 28), d = s.int(14, 28), h = s.int(-20, 46); s.box(-w, -d, s.low, w, d, h - 12, 'body'); s.box(-w + 3, -d + 3, h - 12, w - 3, d - 3, h, 'stone'); s.box(-w + 1, -d + 1, h, w - 1, d - 1, h + 3, 'alt'); }); S.sprinkle(5, 0, L, 30, 60, 5, s => { const h = s.int(-20, 10); s.box(-3, -3, s.low, 3, 3, h, 'leaf'); s.box(-3, 3, h - 12, 3, 9, h - 7, 'leaf'); s.box(-3, 6, h - 7, 3, 9, h - 1, 'leaf'); }); };

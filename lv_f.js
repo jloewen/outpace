@@ -20,15 +20,15 @@
     S.end(a + 4, 30, h - tan * p.w * 0.5 - 7, 16);
   });
 
-  add('lift', 'Plain ramps', G, 'Ramps that add nothing. How far you fly is up to the speed you bring', { n: ['How many', 1, 6, 1, 2], g: ['Gap', 8, 46, 1, 20], H: ['Height', 2, 9, 0.5, 4], r: ['Landing height', -20, 4, 1, -3], w: ['Width', 6, 18, 1, 11], s: ['Slow way round', 0, 1, 1, 1] }, (S, p) => {
+  add('plain', 'Plain ramps', G, 'Ramps that add nothing. How far you fly is up to the speed you bring', { n: ['How many', 1, 6, 1, 2], g: ['Gap', 8, 80, 1, 20], H: ['Height', 2, 9, 0.5, 4], r: ['Landing height', -20, 4, 1, -3], w: ['Width', 6, 18, 1, 11], s: ['Slow way round', 0, 1, 1, 1] }, (S, p) => {
     let a = 0, h = 0; for (let q = 0; q < p.n; q++) { S.k(a, a + 22, p.w / 2, h); S.way(a + 6, 0, h); S.lift(a + 22, 0, h, 13, p.H, p.w); S.way(a + 28, 0, h + p.H * 0.2); S.way(a + 34, 0, h + p.H); const b = (q & 1 ? -1 : 1) * (p.w / 2 + 7);
       if (p.s) { const m = Math.max(2, Math.round((p.g + 22) / 9)); for (let k = 0; k < m; k++) { const x = a + 14 + (p.g + 24) * k / m, y = h + p.r * k / m; S.box(x, b - 2, y - 1.2, x + 4, b + 2, y, k & 1 ? 'alt' : 'top'); S.prop(x + 2, b, y - 1.2, 0.7); } }
-      a += 36 + p.g; h += p.r; if (q === p.n >> 1 && p.n > 1) S.mark(a + 4, 0, h, 16, 4); } S.end(a, 26, h, 11);
+      a += 36 + p.g; h += p.r; if (p.s && q === p.n >> 1 && p.n > 1) S.mark(a + 4, 0, h, 16, 4); } S.end(a, 26, h, 11);
   });
 
-  add('spread', 'Far apart', G, 'Big gaps for anyone quick, and small steps down the side for anyone who is not', { n: ['How many', 2, 10, 1, 4], g: ['Gap', 14, 50, 1, 26], L: ['Length of each', 10, 40, 1, 20], x: ['Side to side', 0, 14, 1, 5], r: ['Rise each time', -10, 2, 0.5, -1] }, (S, p) => {
-    S.k(0, 16); S.way(12, 0, 0); let a = 16, h = 0, was = 0; for (let q = 0; q < p.n; q++) { const s = q & 1 ? -1 : 1, b = s * p.x, m = Math.ceil(p.g / 8); for (let k = 0; k < m; k++) { const t = (k + 0.5) / m, x = a - 3 + (p.g + 6) * t, y = h + p.r * t - 2.2 * sin(t * PI), c = was + (b - was) * t + s * (11 + 3 * sin(t * PI)); S.box(x - 1.8, c - 1.8, y - 1, x + 1.8, c + 1.8, y, 'stone'); S.prop(x, c, y - 1, 0.6); }
-      a += p.g; h += p.r; S.k(a, a + p.L, 7, h, b); S.box(a, b + s * 6, h - 1.2, a + 8, b + s * 14, h, 'stone'); S.box(a + p.L - 8, b - s * 14, h - 1.2, a + p.L, b - s * 6, h, 'stone'); if (q === p.n >> 1) S.mark(a + p.L / 2, b, h, 18, 3); else S.way(a + 3, b, h); S.way(a + p.L - 2, b * 0.8, h); was = b; a += p.L; } S.end(a + p.g, 24, h + p.r, 12);
+  add('spread', 'Far apart', G, 'Big gaps for anyone quick, and small steps down the side for anyone who is not', { n: ['How many', 2, 10, 1, 4], g: ['Gap', 14, 80, 1, 26], L: ['Length of each', 10, 40, 1, 20], x: ['Side to side', 0, 14, 1, 5], r: ['Rise each time', -10, 2, 0.5, -1], s: ['Slow way round', 0, 1, 1, 1] }, (S, p) => {
+    S.k(0, 16); S.way(12, 0, 0); let a = 16, h = 0, was = 0; for (let q = 0; q < p.n; q++) { const s = q & 1 ? -1 : 1, b = s * p.x, m = p.s ? Math.ceil(p.g / 8) : 0; for (let k = 0; k < m; k++) { const t = (k + 0.5) / m, x = a - 3 + (p.g + 6) * t, y = h + p.r * t - 2.2 * sin(t * PI), c = was + (b - was) * t + s * (11 + 3 * sin(t * PI)); S.box(x - 1.8, c - 1.8, y - 1, x + 1.8, c + 1.8, y, 'stone'); S.prop(x, c, y - 1, 0.6); }
+      a += p.g; h += p.r; S.k(a, a + p.L, 7, h, b); S.box(a, b + s * 6, h - 1.2, a + 8, b + s * 14, h, 'stone'); S.box(a + p.L - 8, b - s * 14, h - 1.2, a + p.L, b - s * 6, h, 'stone'); if (p.s && q === p.n >> 1) S.mark(a + p.L / 2, b, h, 18, 3); else S.way(a + 3, b, h); S.way(a + p.L - 2, b * 0.8, h); was = b; a += p.L; } S.end(a + p.g, 24, h + p.r, 12);
   });
 
   add('balls', 'Balloons', G, 'Jump off one and it floats away. It never changes your speed', { n: ['How many', 2, 14, 1, 6], g: ['Gap', 9, 26, 1, 15], x: ['Side to side', 0, 10, 1, 3], r: ['Rise each time', -3, 4, 0.5, 0.5], z: ['Size', 1.6, 4, 0.2, 2.8] }, (S, p) => {

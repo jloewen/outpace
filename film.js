@@ -145,10 +145,16 @@ const Film = (() => {
   // ---------- pictures for the menu ----------
   // Pictures are drawn one at a time while nothing else happens. Until then the place holds a tiny stand-in that ends in #its name, which is how it is found again
   const done = new Map(), queue = []; let busy = 0; const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAACYuTAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
-  function pic(def, pal, W = 100, H = 56) { const key = keyOf(def, pal) + '|' + W, u = done.get(key); if (u) return u; const name = 'p' + key.replace(/[^\w]/g, '_'); if (!queue.some(q => q.key === key)) queue.push({ key, name, def, pal, W, H }); if (!busy) busy = setTimeout(work, 30); return BLANK + '#' + name; }
+  function pic(def, pal, W = 100, H = 56) { const key = keyOf(def, pal) + '|' + W, u = done.get(key); if (u) return u; const name = 'p' + key.replace(/[^\w]/g, '_'); if (!queue.some(q => q.key === key)) queue.push({ key, name, def, pal, W, H }); if (!busy) busy = setTimeout(work, 8); const s = W > 100 && done.get(key.replace(/\|\d+$/, '|100')); return (s || BLANK) + '#' + name; } // the small picture stands in for the big one
+  // A new picture comes in as a few big blocks, then smaller ones, then whole
+  function arrive(els, c, u) {
+    const set = v => { for (const e of els) if (e.tagName === 'IMG') e.src = v; else e.style.backgroundImage = `url(${v})`; }; if (document.body.classList.contains('still')) return set(u);
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), at = w => { cv.width = w; cv.height = Math.round(w * c.height / c.width); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, cv.width, cv.height); return cv.toDataURL(); }, L = c.width > 100 ? [22, 48, 88] : [6, 14, 34]; let k = 0;
+    const next = () => { if (k < L.length) { set(at(L[k++])); setTimeout(next, 55); } else set(u); }; next();
+  }
   const shown = q => [...document.querySelectorAll(`[style*="#${q.name}"],img[src$="#${q.name}"]`)];
   function work() {
-    busy = 0; if (!queue.length) return; let n = queue.findIndex(q => shown(q).some(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; })); if (n < 0) n = 0; const q = queue.splice(n, 1)[0], els = shown(q); let u = ''; if (els.length) { try { const c = still(q.def, q.pal, q.W, q.H); u = c ? c.toDataURL() : ''; } catch (e) { console.warn('picture', q.key, e); } if (u) { done.set(q.key, u); if (done.size > 260) done.delete(done.keys().next().value); for (const e of els) { if (e.tagName === 'IMG') e.src = u; else e.style.backgroundImage = `url(${u})`; } } }
+    busy = 0; if (!queue.length) return; let n = queue.findIndex(q => shown(q).some(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; })); if (n < 0) n = 0; const q = queue.splice(n, 1)[0], els = shown(q); let u = '', c = null; if (els.length) { try { c = still(q.def, q.pal, q.W, q.H); u = c ? c.toDataURL() : ''; } catch (e) { console.warn('picture', q.key, e); } if (u) { done.set(q.key, u); if (done.size > 260) done.delete(done.keys().next().value); arrive(els, c, u); } }
     if (queue.length) busy = setTimeout(work, els.length ? 12 : 0);
   }
   // The moving one. It draws itself into el for as long as el is on the page and its picture is switched on

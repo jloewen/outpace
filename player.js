@@ -6,8 +6,8 @@ const TUNE = {
   jump: 13, gravUp: 26, gravDown: 36, fall: 62,    // jump arc: rise soft, fall quick
   dropPush: 16, dropPull: 70, dropMax: 85, // fast fall: the shove down when you press it, extra gravity while held, and its top speed
   apex: 0.6, coyote: 0.12, buffer: 0.13,
-  airAccel: 42, airTurn: 3.4,              // steering without losing speed
-  dash: 34, dashTime: 0.72, airDash: 36, airDashTime: 0.5, // speed of the burst; it eases back to a little over what you came in with
+  airAccel: 42, airTurn: 1,                // steering without losing speed. With W held you turn slowly in the air: left and right alone turn you properly (strafe)
+  dash: 28, dashTime: 0.72, airDash: 36, airDashTime: 0.5, // speed of the burst; it eases back to a little over what you came in with
   winStart: 0.52, winEnd: 0.82,            // perfect dash-jump window, as a fraction of the dash
   boost: 24, boostUp: 15,                // what a perfect dash jump pays
   stamina: 3, dashCost: 1, jumpCost: 0.6,  // one bar for dashes and air jumps, measured in dashes
@@ -18,7 +18,7 @@ const TUNE = {
   wallTime: 2.4,                           // seconds you can run along one wall. Wall runs and wall jumps cost no stamina
   slideFric: 1.6, slideGrav: 30, slideUp: 0.2, slideDrag: 0.0006, slideTurn: 3, slideKick: 3,
   landPay: 11, landWin: 0.09,               // clean landing: the most it pays, and how long before touchdown you may press slide
-  hop: 5.5, hopWin: 0.13,                   // bunny hop: speed for jumping again right as you land. Most of it when you are slow and have little combo, none by 50 m/s
+  hop: 7, hopWin: 0.13,                   // bunny hop: speed for jumping again right as you land. Most of it when you are slow and have little combo, none by 50 m/s
   landSlope: 10,                           // the most forward speed a fall onto a slope can turn into
   wallOut: 11.5, wallUp: 15, wallGrav: 0.2, wallBoost: 9, // wall jump: away from the wall, up, and speed added the way you were going (more if timed well)
   hoop: 1, hoopAdd: [10, 18, 30], hoopMin: [32, 48, 66], // hoop strength: speed added and least speed you leave with, for one, two and three rings
@@ -34,12 +34,12 @@ const TUNE = {
   ceilMin: 52, ceilTime: 0.75,              // running along a ceiling: how fast you must be going, and for how long it lasts (longer the faster you are)
   trickTime: 0.6,                          // seconds a trick takes. Touch anything before it is over and you fall
   drift: 9, driftFrom: 50, driftFull: 115, // a slide that keeps turning: the most it pays, and how many metres of it before it pays anything, and before it pays all
-  push: 1, thin: 0, thinFrom: 25, lights: 1, strip: 1, hoopLow: 1,             // how much every boost pays: dashes, wall jumps, landings, drifts and hoops, then speed strips, then the least a hoop leaves you with
-  strafe: 0, strafeAcc: 50, strafeCap: 95,  // air strafing: hold left or right alone and turn with it. The first number is what a turn pays, the second how sharp it may be, the third where it stops paying
+  push: 1, thin: 1.5, thinFrom: 25, lights: 0.4, strip: 0.75, hoopLow: 0.75,             // how much every boost pays: dashes, wall jumps, landings, drifts and hoops, then speed strips, then the least a hoop leaves you with
+  strafe: 1.5, strafeAcc: 100, strafeCap: 95,  // air strafing: hold left or right alone and turn with it. The first number is what a turn pays, the second how sharp it may be, the third where it stops paying
   surfAcc: 62, surfRise: 2,                 // surf ramps: how hard you can push into the slope to stay up on it
   rubber: 0,                               // sandbox only: how much of a fall the ground gives back
   airLoss: 0.12,                           // how fast speed past `soft` bleeds off in the air
-  combo: 1, comboTime: 5                   // how much a combo speeds you up (1 = twice as fast at level 10), and seconds to find your next move
+  combo: 0.6, comboTime: 5                 // how much a combo speeds you up (1 = twice as fast at level 10), and seconds to find your next move
 };
 
 // A handful of points held together by sticks. Good enough to flop.
@@ -351,6 +351,7 @@ class Player {
   flow(dt) {
     const p = this.p, v = this.v, s = this.speed; this.corner = false; this.soft = false; this.slowT -= dt;
     for (const w of World.vols(p.x, p.y, p.z)) {
+      if (w.type === "door") { if (p.x > w.lo[0] && p.x < w.hi[0] && p.y > w.lo[1] && p.y < w.hi[1] && p.z > w.lo[2] && p.z < w.hi[2] && v.x * w.F[0] + v.z * w.F[1] > 0) { p.x += w.off[0]; p.y += w.off[1]; p.z += w.off[2]; this.ground = false; this.deck = null; if (this.safe) this.safe = { x: p.x, y: p.y, z: p.z }; this.shield = Math.max(this.shield, 0.3); this.emit("door", w); return; } continue; }
       if (w.type === "turn") {
         if (p.x > w.lo[0] && p.x < w.hi[0] && p.y > w.lo[1] && p.y < w.hi[1] && p.z > w.lo[2] && p.z < w.hi[2]) this.corner = true;
       } else if (w.type === "soft") { if (p.x > w.lo[0] && p.x < w.hi[0] && p.y > w.lo[1] && p.y < w.hi[1] && p.z > w.lo[2] && p.z < w.hi[2]) { this.soft = !w.still; this.shield = Math.max(this.shield, 0.05); } }

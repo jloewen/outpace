@@ -1,6 +1,6 @@
 # OutPace
 
-A third-person parkour game that runs in the browser: 74 levels in six categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 297 things to wear, 21 finish poses and 16 special finishes for their colours. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 96 levels in eleven categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 297 things to wear, 21 finish poses and 16 special finishes for their colours. Built with Three.js, no build step.
 
 ## Play it locally
 
@@ -28,7 +28,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `kit.js` | Blocks, styles and scenery that levels are made from |
 | `lv_d.js` | First Steps and the other levels made from those blocks, one line of text each |
 | `lv_e.js` | Rails and moving things: their blocks and levels |
-| `lv_f.js` | Surf ramps, balloons, ropes, plain ramps and the platform you can size |
+| `lv_f.js`, `lv_g.js` | Surf ramps, balloons, ropes, city blocks, doors that lead elsewhere, the surf and city levels, monuments |
+| `surreal.js` | The huge things in the distance that move and watch you |
 | `rivals.js`, `rivals_d.js` | The four rivals and the lines they run |
 | `endless.js` | The endless run |
 | `tricks.js` | The 22 tricks and the page where you pick three |

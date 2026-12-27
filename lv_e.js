@@ -135,8 +135,8 @@
   });
 
   // ---------- the levels ----------
-  const PAR = { railhead: 20, drillbit: 32, switchyard: 28, skyline: 35, livewire: 45, baggage: 18, rushhour: 26, upsidedown: 16.5, junction: 32.5, monkeybars: 38.5, oval: 34, figure: 48.5, speedbowl: 54, grandprix: 51.5, reshuffle: 46, turntable: 56.5, shapeshift: 58.5, swingshift: 42, slingshot: 26.5, monorail: 26, loom: 30.5, railgun: 34, lightspeed: 37, expresslane: 18, bobsled: 18.5, funicular: 20, skyhook: 22.5 };
-  const L = (id, name, look, seq, over, seed = 1) => Levels.add(Kit.make({ id, name, cat: 'rails', look, seq, over, seed: seed * 7 + id.length, par: PAR[id] || 40 }));
+  const PAR = { railhead: 27.5, drillbit: 48, switchyard: 43.5, skyline: 49.5, livewire: 75, baggage: 29, rushhour: 40, upsidedown: 32, junction: 58, monkeybars: 59.5, oval: 43.5, figure: 70.5, speedbowl: 67, grandprix: 69.5, reshuffle: 50.5, turntable: 78.5, shapeshift: 74.5, swingshift: 50.5, slingshot: 44, monorail: 39.5, loom: 52.5, railgun: 62.5, lightspeed: 73.5, expresslane: 43.5, bobsled: 31.5, funicular: 40.5, skyhook: 41.5 };
+  const L = (id, name, look, seq, over, seed = 1) => Levels.add(Kit.make({ id, name, cat: 'rails', look, seq: Kit.more(id, seq), over, seed: seed * 7 + id.length, par: PAR[id] || 40 }));
   L('railhead', 'Railhead', 'meadow', 'rail L140 D30 x0 | gaps n3 g11 | trestle L110 > | hopper n3 L70 | trestle L150 y7 D24 < | skips n2 g14 | hopper n4', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'gold' });
   L('drillbit', 'Drill Bit', 'forge', 'helix n1 R30 | rail L120 D20 | helix n2 R26 D20 > | leapwall n2 | helix n3 R32 D16 < | skips n3 g20 | rail L220 D70 x22 n3', { pal: 'Saffron', scenes: ['works', 'gears'], lamp: 'dusk' });
   L('switchyard', 'Switchyard', 'docks', 'yard n3 c3 g70 | crossing n3 | yard n4 c4 > | hopper n5 L60 | yard n5 c5 g58 D34 < | express L120 | yard n5 c7 g54 D50', { pal: 'Slate', scenes: ['cargo', 'works'], sea: [0x59606a, 'blotch'], lamp: 'dawn' });
