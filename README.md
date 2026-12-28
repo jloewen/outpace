@@ -54,7 +54,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `guide.js` | What a locked thing is and how to open it, and one short card when something opens |
 | `howto.js` | How to play: small moving scenes and a practice strip |
 | `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
-| `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look . The one that swims past can be ridden |
+| `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look. The one that swims past can be ridden |
 | `stuff.js` | Furniture, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |
