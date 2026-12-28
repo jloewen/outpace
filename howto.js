@@ -40,7 +40,7 @@ const Howto = (() => {
   }
   function tick() {
     if (!box || box.closest('[hidden]') || A.playing()) { clearInterval(timer); timer = 0; return; } const now = performance.now() / 1000, dt = Math.min(0.1, now - last); last = now;
-    const still = S.still, live = document.activeElement === box.querySelector('.hstrip'); if (live && !still) { run(dt / 2); run(dt / 2); } strip(L[0]);
+    const still = S.manim === false, live = document.activeElement === box.querySelector('.hstrip'); if (live && !still) { run(dt / 2); run(dt / 2); } strip(L[0]);
     for (let k = 0; k < MOVES.length; k++) { const c = L[k + 1]; if (!c.seen) continue; const m = MOVES[k], down = m[4](c.g, still ? m[3] * 0.45 : now % m[3]); if (down !== c.down) { c.down = down; c.key && c.key.classList.toggle('dn', !!down); } }
   }
   const eyes = new IntersectionObserver(l => { for (const e of l) { const c = L.find(q => q && q.el === e.target); if (c) c.seen = e.isIntersecting; } });

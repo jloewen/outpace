@@ -159,7 +159,7 @@ const Film = (() => {
   function heard(m) {
     if (m.do === 'map') { if (m.id) Previews.fill(m.id, m.map); else for (const f of Previews.heard) f(); return; }
     if (m.do === 'pic') { const q = out.get(m.key); out.delete(m.key); if (q) if (m.no) here(q); else arrive(q, m.all); return kick(); }
-    if (!on || on.n !== m.n) { if (m.b) m.b.close(); return; } if (m.no) { const me = on; on = null; me.away = false; me.no = true; return start(me); } on.g.drawImage(m.b, 0, 0); m.b.close(); on.cv.classList.add('ok');
+    if (!on || on.n !== m.n) { if (m.b) m.b.close(); return; } if (m.no) { const me = on; on = null; me.away = false; me.no = true; return start(me); } on.asked = 0; on.g.drawImage(m.b, 0, 0); m.b.close(); on.cv.classList.add('ok');
   }
   // Without the thread: here, one at a time
   function here(q) { try { const c = still(q.def, q.pal, q.W, q.H); if (c) arrive(q, [c.toDataURL()]); } catch (e) { console.warn('picture', q.key, e); } }
@@ -190,7 +190,7 @@ const Film = (() => {
   }
   const canvasIn = el => { const cv = el.querySelector('canvas') || el.appendChild(document.createElement('canvas')); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } return cv; };
   function start(me, keep) {
-    clearTimeout(me.timer); on = me; me.n = ++count; me.away = !me.no && !!room(); if (me.away) try { lab.postMessage({ do: 'play', n: me.n, keep, ...(me.scene ? { scene: me.scene } : order(me.def, me.pal)) }); } catch { me.away = false; } if (!me.away) me.reel = movie(me.def, me.pal, me.scene, keep && me.reel); me.fresh = true; me.timer = setTimeout(() => step(me), 20);
+    clearTimeout(me.timer); on = me; me.n = ++count; me.away = !me.no && !!room(); if (me.away) try { lab.postMessage({ do: 'play', n: me.n, keep, ...(me.scene ? { scene: me.scene } : order(me.def, me.pal)) }); } catch { me.away = false; } if (!me.away) me.reel = movie(me.def, me.pal, me.scene, keep && me.reel); me.fresh = true; me.asked = 0; me.timer = setTimeout(() => step(me), 20);
   }
   function play(el, def, pal) { const key = keyOf(def, pal); if (on && on.el === el && on.key === key) return; stop(); if (!el) return; const cv = canvasIn(el); start({ el, key, cv, def, pal, g: cv.getContext('2d') }); }
   // A picture whose blocks come from somewhere else, and may change while it turns. It keeps turning from where it was
@@ -199,7 +199,7 @@ const Film = (() => {
   const live = () => document.body.classList.contains('ui-film') && !document.body.classList.contains('still') && !document.hidden;
   function step(me) {
     if (on !== me) return; if (!me.el.isConnected) return stop(); const t0 = performance.now(), seen = me.el.getClientRects().length; if (seen && (live() || me.fresh)) { me.fresh = false;
-      if (me.away) lab.postMessage({ do: 'next', n: me.n }); else try { const c = next(me.reel); if (!c) return stop(); me.g.drawImage(c, 0, 0); me.cv.classList.add('ok'); } catch (e) { console.warn('film', e); return stop(); } }
+      if (me.away) { if (!me.asked) { me.asked = t0; lab.postMessage({ do: 'next', n: me.n }); } else if (t0 - me.asked > 9000) { me.no = true; return start(me); } } else try { const c = next(me.reel); if (!c) return stop(); me.g.drawImage(c, 0, 0); me.cv.classList.add('ok'); } catch (e) { console.warn('film', e); return stop(); } }
     const took = performance.now() - t0; me.timer = setTimeout(() => step(me), Math.max(seen && live() ? 28 : 400, 80 - took));
   }
   const maps = () => { const l = room(); if (l) l.postMessage({ do: 'maps' }); };

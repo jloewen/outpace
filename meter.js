@@ -51,7 +51,7 @@ const Meter = (() => {
   // The settings, on the trainers' own page
   let T = 0; function page(el, back) {
     const o = opt(), row = (k, l, h) => `<h3>${h}</h3><div class="row tight">${l.map(([v, n]) => `<button data-trm="${k}" data-v="${v}" aria-pressed="${String(o[k]) === v}">${n}</button>`).join('')}</div>`; el.innerHTML = `<div class="shotp trmp"><canvas></canvas></div>${row('look', LOOKS, 'Meter')}${o.look === 'off' ? '' : row('at', AT, 'Where it stands') + row('size', SIZES, 'Size') + row('words', [['true', 'On'], ['false', 'Off']], 'Say what to change')}${back}`;
-    clearInterval(T); const c = el.querySelector('canvas'); c.style.visibility = o.look === 'off' ? 'hidden' : ''; let t = 0; const go = () => { if (!c.isConnected) return clearInterval(T); if (!c.offsetParent) return; t += 0.08; const pos = 0.5 + 0.42 * Math.sin(t); paint(c, { pos, lo: 0.42, hi: 0.72, good: pos >= 0.42 && pos <= 0.72 }, o.look, null); }; go(); if (!S.still) T = setInterval(go, 80);
+    clearInterval(T); const c = el.querySelector('canvas'); c.style.visibility = o.look === 'off' ? 'hidden' : ''; let t = 0; const go = () => { if (!c.isConnected) return clearInterval(T); if (!c.offsetParent) return; t += 0.08; const pos = 0.5 + 0.42 * Math.sin(t); paint(c, { pos, lo: 0.42, hi: 0.72, good: pos >= 0.42 && pos <= 0.72 }, o.look, null); }; go(); if (S.manim !== false) T = setInterval(go, 80);
   }
   return { link: s => { S = s; }, LOOKS, AT, opt, set, begin, step, draw, page, READ, get now() { return now; }, get score() { return st && st.all ? st.in / st.all : 0; } };
 })();

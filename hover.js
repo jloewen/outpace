@@ -3,9 +3,12 @@ const Px = (() => {
   const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // the order in which the squares of a fade fill up
   function make(name, w, h, cell, f, col = '#000') {
     const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w * cell; c.height = h * cell; g.fillStyle = col;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (f(x, y) * 16 > B[(y & 3) * 4 + (x & 3)] + 0.5) g.fillRect(x * cell, y * cell, cell, cell); document.documentElement.style.setProperty('--px-' + name, `url(${c.toDataURL()})`);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (f(x, y) * 16 > B[(y & 3) * 4 + (x & 3)] + 0.5) g.fillRect(x * cell, y * cell, cell, cell); document.documentElement.style.setProperty('--px-' + name, `url(${c.toDataURL()})`); return c;
   }
   const far = (x, y, w, h) => Math.hypot((x + 0.5) / w * 2 - 1, (y + 0.5) / h * 2 - 1);
+  // Dots and waves for the backs of cards and menus
+  const disc = (x, y, w, h, r) => +(Math.hypot(x - (w - 1) / 2, y - (h - 1) / 2) < r); make('dots', 11, 11, 2, (x, y) => disc(x, y, 11, 11, 1.3)); make('spot', 9, 9, 2, (x, y) => disc(x, y, 9, 9, 1.3)); make('bead', 8, 8, 1, (x, y) => disc(x, y, 8, 8, 1.7), '#6fe0ff');
+  make('coal', 6, 13, 3, (x, y) => disc(x, y, 6, 13, 2.2), '#ffb04a'); make('coal2', 9, 13, 3, (x, y) => disc(x, y, 9, 13, 1.6), '#ff6f57'); const crest = x => [2, 1, 0, 0, 0, 0, 0, 1, 2][x]; make('crest', 9, 9, 4, (x, y) => +(y === crest(x)), '#c8f4ff'); make('sea', 9, 9, 4, (x, y) => +(y > crest(x)), '#3fb4e8');
   make('halo', 32, 32, 5, (x, y) => 1.02 - far(x, y, 32, 32) * 1.1); make('gloom', 96, 54, 1, (x, y) => (far(x, y, 96, 54) - 0.5) * 1.1, '#0a0418'); make('hush', 96, 54, 1, (x, y) => (far(x, y, 96, 54) - 0.45) * 1, '#0d122b');
   make('fade', 24, 8, 5, x => 1 - (x + 1) / 24); make('burst', 40, 40, 4, (x, y) => (far(x, y, 40, 40) - 0.35) * 4);
   // The ring of squares on the Goals page: v of it is lit
@@ -13,7 +16,11 @@ const Px = (() => {
     const N = 23, l = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = x - 11, b = y - 11, d = Math.hypot(a, b); if (d < 8.3 || d > 11.4) continue; const at = (Math.atan2(a, -b) / 6.28318 + 1) % 1, h = (x * 7 + y * 13 + x * y) % 11; l.push(`<rect x="${x}" y="${y}" width="${h === 3 ? 1 : 0.86}" height="0.86" class="${at < v || v >= 1 ? 'on' : ''} g${h}"/>`); }
     return `<div class="pring"><svg viewBox="-1 -1 25 25" aria-hidden="true"><g class="r1">${l.join('')}</g></svg><b data-t="${big}">${big}</b><span>${small}</span></div>`;
   }
-  return { ring };
+  // A round line made of squares, p wide
+  function oval(g, x, y, rx, ry, p) { const n = Math.ceil(8 * Math.max(rx, ry) / p) + 8, s = v => Math.round(v / p) * p; let was = ''; g.fillStyle = g.strokeStyle; for (let i = 0; i < n; i++) { const a = i / n * 6.28318, X = s(x + Math.cos(a) * rx), Y = s(y + Math.sin(a) * ry), k = X + ',' + Y; if (k !== was) g.fillRect(X - p / 2, Y - p / 2, p, p); was = k; } }
+  // The dots behind the pages, in the color of the menus
+  let was = ''; const field = c => { if (c !== was) { was = c; make('field', 11, 11, 2, (x, y) => disc(x, y, 11, 11, 1.3), c); } };
+  return { ring, oval, field };
 })();
 const Hover = (() => {
   const el = document.createElement('div'); el.id = 'hov'; el.hidden = true; el.setAttribute('role', 'tooltip'); document.body.append(el); let at = null; const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');

@@ -56,12 +56,14 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `howto.js` | How to play: small moving scenes and a practice strip |
 | `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
 | `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look. The one that swims past can be ridden |
+| `seat.js` | Sitting on furniture, in the house and the Casino |
 | `stuff.js` | Furniture, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |
 | `social.js` | Leaderboards, friends, ghosts and sharing. A run is sent as the keys that were pressed, and played back before it counts |
 | `net.js` | Playing together: the part a server will plug into. Two windows on one computer can already race (Settings, Dev mode, Test room) |
 | `feedback.js` | The feedback page and its file |
+| `find.js` | The search bar in the settings |
 | `presets.js`, `tune.js` | Settings in one go, keys laid out like other games, and "Optimize for this computer", which times the game and asks before it changes anything |
 | `tour.js` | The first-time tutorials: one list of words per page and place |
 | `clips.js` | Sounds from your own files for the music editor |

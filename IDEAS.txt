@@ -19,6 +19,7 @@ QUESTIONS FOR YOU
 6. Do hoops always land you right now?
 7. Is the new Casino spooky or just dark?
 8. Real name and icon for a store page?
+9. Do you sit in the right spot on every couch?
 
 
 ADD LATER (all AI)
@@ -45,6 +46,10 @@ ADD LATER (all AI)
 [ ] 14. The far train stops one day. A door opens
 [ ] 15. The big watcher moves closer each time you fall
 [ ] 16. Somebody else is living in your house
+[ ] 17. Sit still long enough and something sits down next to you
+[ ] 18. Fall asleep on a couch and dream
+[ ] 19. Order a drink at the empty Casino bar
+
 
 MAKE IT MORE ADDICTIVE (all AI)
 Quick wins

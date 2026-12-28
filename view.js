@@ -663,7 +663,8 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   }
 
   // ---------- timing ring, burst rings, dust ----------
-  const flat = (r0, r1) => new THREE.RingGeometry(r0, r1, 40).rotateX(-Math.PI / 2);
+  // Rings on the ground and in the air are built of squares, like everything else
+  const flat = (r0, r1) => { const c = 0.07, at = new Set(), P = [], I = []; for (let r = r0 + c / 2; r < r1; r += c) for (let i = 0; i < 180; i++) { const a = i / 90 * Math.PI; at.add(Math.round(Math.cos(a) * r / c) + ',' + Math.round(Math.sin(a) * r / c)); } for (const k of at) { const [x, z] = k.split(',').map(Number), n = P.length / 3; P.push((x - 0.5) * c, 0, (z - 0.5) * c, (x - 0.5) * c, 0, (z + 0.5) * c, (x + 0.5) * c, 0, (z + 0.5) * c, (x + 0.5) * c, 0, (z - 0.5) * c); I.push(n, n + 1, n + 2, n, n + 2, n + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; };
   const ringMat = o => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false });
   const goal = new THREE.Mesh(flat(0.8, 0.95), ringMat(0.9)), shrink = new THREE.Mesh(flat(0.93, 1), ringMat(0.9)); scene.add(goal, shrink);
   const bursts = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(flat(0.82, 1), ringMat(1)); m.userData.t = 1; m.visible = false; scene.add(m); return m; }); let bi = 0;
@@ -699,7 +700,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   // Three nested skirts, narrow in front and flaring to a hard edge behind. Local +y = the way you fly
   const vapor = new THREE.Group(); for (const [r0, r1, l, y] of [[0.5, 3.4, 2.6, 0.2], [0.35, 2.2, 1.7, 1.5], [0.2, 1.2, 1.1, 2.6]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, l, 40, 5, true), vaporM); m.position.y = y; m.frustumCulled = false; m.renderOrder = 3; vapor.add(m); } scene.add(vapor);
   const UP = V3(0, 1, 0); let boomT = 9, boomN = 0; const boomAt = V3(), boomQ = new THREE.Quaternion(), gone = V3();
-  const shock = [0, 1].map(k => { const m = new THREE.Mesh(new THREE.RingGeometry(k ? 0.93 : 0.8, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: k ? 0xffffff : 0x9fe8ff, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 3; m.visible = false; scene.add(m); return m; });
+  const shock = [0, 1].map(k => { const m = new THREE.Mesh(flat(k ? 0.93 : 0.8, 1), new THREE.MeshBasicMaterial({ color: k ? 0xffffff : 0x9fe8ff, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 3; m.visible = false; scene.add(m); return m; });
   // The print: copies of your exact pose, each falling behind a little faster than the last
   const PRINTS = 5, printM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { gone: { value: gone }, k: { value: 0 }, tint: { value: new THREE.Color(0x35c8ff) } },
     vertexShader: 'uniform vec3 gone;uniform float k;varying float n,z;void main(){n=float(gl_InstanceID)/4.;vec4 w=instanceMatrix*vec4(position,1.);w.xyz+=normalize(mat3(instanceMatrix)*normal)*(.02+.03*n+.08*k)+gone*(1.-(.16+.5*n));vec4 m=viewMatrix*w;z=-m.z;gl_Position=projectionMatrix*m;}',

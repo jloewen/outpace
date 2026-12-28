@@ -1,7 +1,7 @@
 // Build mode: one room fills the screen, everything you can put in it is on the shelf below. Click to add, drag to move, two buttons beside the thing you picked
 const Furnish = (() => {
   const S = Stuff.STEP, HALF = S / 2, LIM = 5.6; let A = null, on = false, room = '', held = null, over = null, cur = null, ghost = null, ring = null, grid = null, thumb = null, down = null, spin = null, note = '', tab = 'things', ask = '', past = [], map = false, direct = false, pickR = '', plot = -1, moving = false, box = null, off = 0;
-  const turnBox = ([x, y, z, w, t, e, c, o], q, cx, cz, dx, dz) => { const s = [0, 1, 0, -1][q], k = [1, 0, -1, 0][q], X = x - cx, Z = z - cz, mv = o && o.mv; return [cx + dx + X * k + Z * s, y, cz + dz - X * s + Z * k, q & 1 ? e : w, t, q & 1 ? w : e, c, mv ? { ...o, mv: T => { const [a, b, f, ...r] = mv(T); return [a * k + f * s, b, -a * s + f * k, ...r]; } } : o]; };
+  const turnBox = ([x, y, z, w, t, e, c, o], q, cx, cz, dx, dz) => { if (o && o.seat && q) o = { ...o, seat: [o.seat[0], o.seat[1] + q, ...o.seat.slice(2)] }; const s = [0, 1, 0, -1][q], k = [1, 0, -1, 0][q], X = x - cx, Z = z - cz, mv = o && o.mv; return [cx + dx + X * k + Z * s, y, cz + dz - X * s + Z * k, q & 1 ? e : w, t, q & 1 ? w : e, c, mv ? { ...o, mv: T => { const [a, b, f, ...r] = mv(T); return [a * k + f * s, b, -a * s + f * k, ...r]; } } : o]; };
   // What a room came with, taken apart: boxes that touch each other are one thing. A flat thing on the floor stays on its own
   const kept = new Map();
   function parts(r, build, d, sig) {
