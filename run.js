@@ -6,12 +6,19 @@ class Run {
     this.top = R.map((q, n) => { let y = q[1]; for (const s of [-1, 1]) for (let k = n + s, d = 0; k >= 0 && k < R.length && d < 90; k += s) { d += Math.hypot(R[k][0] - R[k - s][0], R[k][2] - R[k - s][2]); y = Math.max(y, R[k][1]); } return y; });
     this.reset();
   }
-  reset() { this.t = 0; this.going = false; this.done = false; this.at = 0; this.splits = [0]; this.falls = 0; this.misses = 0; this.miss = 0; this.streak = 0; this.tickN = 0; this.high = 0; this.got = new Set(); this.from = -1; this.tries = 0; World.lapTo(0); }
+  reset() { this.t = 0; this.going = false; this.done = false; this.at = 0; this.splits = [0]; this.falls = 0; this.misses = 0; this.miss = 0; this.streak = 0; this.tickN = 0; this.high = 0; this.got = new Set(); this.from = -1; this.tries = 0; this.snap = null; this.hold = 0; this.putT = -9; this.quick = 0; this.fell = false; World.lapTo(0); }
   get lap() { return (this.gates[this.at].lap || 0) + 1; }
   get next() { return this.gates[Math.min(this.at + 1, this.gates.length - 1)]; }
   get left() { return this.gates.length - 1 - this.at; }
-  // Where you stand if you come back to gate n
-  put(player, n = this.at) { const g = this.gates[n]; if (g.lap !== undefined) World.lapTo(g.lap); const [x, y, z] = g.stand; player.reset({ x, y, z }); player.spawn = { x, y, z }; player.safe = { x, y, z }; const s = Math.sin(g.yaw), c = Math.cos(g.yaw); player.dir = { x: -s, z: -c }; this.tries = this.from === n ? this.tries + 1 : 0; this.from = n; player.stam = Math.min(TUNE.stamina, this.t > 0 ? TUNE.backStam : TUNE.startStam); player.mercy = this.tries > 2; /* a level starts slowly, and a fall costs you whatever you had saved up. From the fourth try at one spot it recharges by itself up to the next checkpoint, so nobody gets stuck */ this.miss = 0; this.streak = 0; this.high = 0; return g.yaw; }
+  // Where you are if you come back to gate n: as you went through it, with the same speed, after a short countdown (hold) that the clock has already paid for.
+  // still = standing in front of it instead. So does a gate that sends you straight down again, the third time
+  put(player, n = this.at, still = false) {
+    if (still && this.hold > 0) this.t -= Run.WAIT; this.hold = 0; const k = this.snap && this.snap.n === n ? this.snap : null; if (this.fell) { this.quick = this.t - this.putT < 3 ? this.quick + 1 : 0; this.fell = false; } if (this.quick > 1) { this.quick = 0; still = true; }
+    const yaw = this.stand(player, n); if (!k || still) { this.putT = this.t; return yaw; }
+    player.p = { ...k.p }; player.v = { ...k.v }; player.dir = { ...k.dir }; player.ground = k.ground; player.state = k.ground ? 'run' : 'air'; player.stam = Math.max(player.stam, k.stam); player.ride = k.ride; player.carry = k.carry; player.loose = k.loose; this.t += Run.WAIT; this.hold = Run.WAIT; this.putT = this.t; return k.yaw === undefined ? yaw : k.yaw;
+  }
+  keep(player, n) { const p = player; this.snap = p.rag || p.crash || Math.hypot(p.v.x, p.v.y, p.v.z) < 5 ? null : { n, p: { ...p.p }, v: { ...p.v }, dir: { ...p.dir }, ground: p.ground, stam: p.stam, ride: p.ride, carry: p.carry, loose: p.loose }; }
+  stand(player, n) { const g = this.gates[n]; if (g.lap !== undefined) World.lapTo(g.lap); const [x, y, z] = g.stand; player.reset({ x, y, z }); player.spawn = { x, y, z }; player.safe = { x, y, z }; const s = Math.sin(g.yaw), c = Math.cos(g.yaw); player.dir = { x: -s, z: -c }; this.tries = this.from === n ? this.tries + 1 : 0; this.from = n; player.stam = Math.min(TUNE.stamina, this.t > 0 ? TUNE.backStam : TUNE.startStam); player.mercy = this.tries > 2; /* a level starts slowly, and a fall costs you whatever you had saved up. From the fourth try at one spot it recharges by itself up to the next checkpoint, so nobody gets stuck */ this.miss = 0; this.streak = 0; this.high = 0; return g.yaw; }
   // Did the step a -> b go through gate g? 1 = through it, -1 = past it on the outside, 0 = neither
   cross(g, a, b, player) {
     if (g.room) return b.x > g.room[0][0] && b.x < g.room[1][0] && b.y > g.room[0][1] && b.y < g.room[1][1] && b.z > g.room[0][2] && b.z < g.room[1][2] ? 1 : 0; // a finish you can reach from any side
@@ -22,14 +29,14 @@ class Run {
   }
   // a = where the player was a tick ago
   step(a, player, dt) {
-    if (this.done) return; const b = player.p; if (!this.going) { if (player.speed > 0.8 || !player.ground) this.going = true; else return; }
+    if (this.done) return; this.hold = 0; const b = player.p; if (!this.going) { if (player.speed > 0.8 || !player.ground) this.going = true; else return; }
     this.t += dt; const n = this.at + 1, g = this.gates[n], hit = this.cross(g, a, b, player);
-    if (hit > 0) { if (g.lap !== undefined && g.kind !== 'finish') World.lapTo(g.lap, this.t); this.at = n; this.miss = 0; this.splits[n] = this.t; player.give(TUNE.gateRefill); player.mercy = false; if (g.kind === 'finish') { this.done = true; player.heavy = 0; this.on('finish', this.t); } else this.on('gate', n); return; }
+    if (hit > 0) { if (g.lap !== undefined && g.kind !== 'finish') World.lapTo(g.lap, this.t); this.at = n; this.miss = 0; this.splits[n] = this.t; player.give(TUNE.gateRefill); player.mercy = false; if (g.kind === 'finish') { this.done = true; player.heavy = 0; this.on('finish', this.t); } else { this.keep(player, n); this.on('gate', n); } return; }
     // Gates count in order. Go past one on the outside and you have a moment to turn round before you're set down in front of it
     if (!this.miss && (hit < 0 || (n + 1 < this.gates.length && !g.home && !this.gates[n + 1].home && this.cross(this.gates[n + 1], a, b, player) > 0))) { this.miss = 2; this.on('miss', n); }
     if (this.miss > 0 && (this.miss -= dt) <= 0) { this.misses++; this.t += 3; this.on('missed', n); return; }
     this.line(a, player);
-    if (b.y < this.gates[this.at].dead) { this.falls++; this.on('fall', this.at); }
+    if (b.y < this.gates[this.at].dead) { this.falls++; this.fell = true; this.on('fall', this.at); }
   }
   // Lights along the line top your speed up. Far above or beside the line the air gets heavy and brings you back down to it
   line(a, player) {
@@ -45,7 +52,7 @@ class Run {
     this.high = b.y - top; const over = Math.max(0, this.high - (this.c.def.lid || Run.LID)) / 18, side = Math.max(0, best - 42) / 25; player.heavy = this.c.def.light || player.carry > 0 && player.airT < 3 ? 0 : Math.min(1, Math.max(over, side));
   }
 }
-Run.LID = 26;
+Run.LID = 26; Run.WAIT = 1.5; // seconds of countdown before you go on from a checkpoint
 // A launch point for practice, chosen by hand. s = { side: -1..1, fore: -1..1, up, back (metres), turn, tilt (degrees) }. Gives where you start, which way you fly, and if checkpoint n is already behind you
 Run.SPOT = { side: 0, fore: 0, up: 0, back: 0, turn: 0, tilt: 0 };
 Run.high = g => g.n[1] ? 0 : Math.max(4, Math.min(40, Math.floor(g.up + 1)));
@@ -65,13 +72,13 @@ Run.launch = (c, n, s) => {
 // Everything somebody pressed during one run, tick by tick. Played back through the same level it gives the same run again, so it is the proof that a
 // time was run and not typed. Where you push is rounded to 512 directions and 7 strengths, both here and in the game, so the two never differ
 class Tape {
-  constructor(tricks) { this.b = []; this.n = 0; this.run = 0; this.s = [0, 0, 0, 0]; this.face = 0; this.tricks = (tricks || []).slice(0, 3); this.back = false; }
+  constructor(tricks) { this.b = []; this.n = 0; this.run = 0; this.s = [0, 0, 0, 0]; this.face = 0; this.tricks = (tricks || []).slice(0, 3); this.back = 0; }
   static push(q, m, face) { const a = q * Math.PI / 256; return { x: m ? Math.sin(a) * m / 7 : 0, z: m ? Math.cos(a) * m / 7 : 0, face: face * Math.PI / 256 }; }
   // The player's wish this tick. Written down, and handed back rounded
   add(w, hold, press, face) {
     const m = Math.min(7, Math.round(Math.hypot(w.x, w.z) * 7)), q = m ? Math.round(Math.atan2(w.x, w.z) / Math.PI * 256) & 511 : this.s[0], t = press.trick || press.trick2 || press.trick3; if (t) this.face = Math.round(face / Math.PI * 256) & 511;
-    const btn = (hold.jump ? 1 : 0) | (hold.slide ? 2 : 0) | (press.jump ? 4 : 0) | (press.dash ? 8 : 0) | (press.slide ? 16 : 0) | (t ? 32 : 0) | (press.trick2 ? 64 : press.trick3 ? 128 : 0), s = [q, m | (this.back ? 8 : 0) | (w.side ? 16 : 0), btn, this.face]; this.back = false;
-    if (this.n && s.every((v, i) => v === this.s[i]) && this.run < 4000 && !(s[1] & 8)) this.run++; else { this.flush(); this.s = s; this.run = 1; } this.n++; return { ...Tape.push(q, m, this.face), side: !!w.side };
+    const btn = (hold.jump ? 1 : 0) | (hold.slide ? 2 : 0) | (press.jump ? 4 : 0) | (press.dash ? 8 : 0) | (press.slide ? 16 : 0) | (t ? 32 : 0) | (press.trick2 ? 64 : press.trick3 ? 128 : 0), s = [q, m | this.back | (w.side ? 16 : 0), btn, this.face]; this.back = 0; // back: 8 = put back at the checkpoint before this tick, 32 = and set down standing
+    if (this.n && s.every((v, i) => v === this.s[i]) && this.run < 4000 && !(s[1] & 40)) this.run++; else { this.flush(); this.s = s; this.run = 1; } this.n++; return { ...Tape.push(q, m, this.face), side: !!w.side };
   }
   // One state and how long it lasted: a first byte with what changed and a short length, then only the parts that changed
   flush() {
@@ -86,7 +93,7 @@ class Tape {
     run.on = (e, k) => { if (e === 'fall') run.put(p); else if (e === 'missed') run.put(p, k); }; run.reset(); p.light = !!(course.def && course.def.light); run.put(p);
     while (i < B.length) {
       const h = at(i++); let r = h >> 4; if (!r) { r = at(i) << 8 | at(i + 1); i += 2; } if (h & 1) s[0] = s[0] + at(i++) - 128 & 511; if (h & 2) { s[0] = (at(i) << 8 | at(i + 1)) & 511; i += 2; } if (h & 4) { s[1] = at(i++); s[2] = at(i++); } if (h & 8) { s[3] = (at(i) << 8 | at(i + 1)) & 511; i += 2; } if (!(r > 0) || (n += r) > 120 * 1200) return 0;
-      for (let k = 0; k < r; k++) { if (k === 0 && s[1] & 8) run.put(p); const b = s[2], prev = { ...p.p }; World.clock(run.t); p.step({ ...Tape.push(s[0], Math.min(7, s[1] & 7), s[3]), side: !!(s[1] & 16), jump: !!(b & 1), slide: !!(b & 2), jumpP: !!(b & 4), dashP: !!(b & 8), slideP: !!(b & 16), trickP: !!(b & 32), trickN: b & 64 ? 2 : b & 128 ? 3 : 0, tricks }, DT); run.step(prev, p, DT); if (seen) seen(p, run); if (run.done) return run.t; }
+      for (let k = 0; k < r; k++) { if (k === 0 && s[1] & 40) { if (s[1] & 8) run.put(p); if (s[1] & 32) run.put(p, undefined, true); } const b = s[2], prev = { ...p.p }; World.clock(run.t); p.step({ ...Tape.push(s[0], Math.min(7, s[1] & 7), s[3]), side: !!(s[1] & 16), jump: !!(b & 1), slide: !!(b & 2), jumpP: !!(b & 4), dashP: !!(b & 8), slideP: !!(b & 16), trickP: !!(b & 32), trickN: b & 64 ? 2 : b & 128 ? 3 : 0, tricks }, DT); run.step(prev, p, DT); if (seen) seen(p, run); if (run.done) return run.t; }
     }
     return 0;
   }

@@ -1,66 +1,38 @@
-// The first time you see a page or a place, it says what is on it. Things explained once are not explained again, wherever they turn up
+// The thing that explains. A stone with an eye in it that stands in the corner, says one short line, and goes away by itself. It never stops the game,
+// never takes the keys, and while you run it only speaks when you have been stuck in the same place for a while
 const Tour = (() => {
-  // key, what to point at, a name, and the words. No place to point at puts the words in the middle
+  // page -> key and words. One line for each, once
   const PAGES = {
-    home: [['play', '#go', 'Play', 'Starts whatever is shown here, or carries on where you left off.'], ['nav', '#tops', 'Pages', 'Everything in the game is under one of these.'], ['more', '#tops [data-part=more]', 'More', 'Casino, wardrobe, goals, the level designer and the rest.'], ['who', '#hWho button', 'Your name', 'Set a name and pick a title.']],
-    levels: [['lcat', '#nav', 'Kinds of level', 'Each kind asks for something different.'], ['llist', '.lcol', 'Levels', 'Finish one and more open up.'], ['ldet', '.ldet', 'The level you picked', 'Its times, medals, rivals and practice. Tick the rivals you want to race before you start.']],
-    sandbox: [['sgo', '#sandbox .hero', 'Sandbox', 'An endless world with no clock. Weather and rare events come and go.'], ['sjobs', '#sandbox .jobs', 'Things to do', 'Start a small job here, or just run about.']],
-    house: [['hplan', '#house .hplan', 'Floor plan', 'Pick a square, then choose the room to put there.'], ['hstars', '#house .stleft', 'Stars', 'Rooms and bigger houses cost stars. You get stars in levels.'], ['hstage', '#stage', 'Your house', 'Drag to look round it. It stands beside the start of the sandbox.']],
-    runs: [['rend', '#runs .htiles', 'Endless run', 'Each gate gives you more time. See how far you get.'], ['rmar', '#runs .htiles ~ .htiles', 'Marathons', 'Every level of one kind in a row, on one clock.']],
-    worlds: [['wlooks', '#worlds .looks', 'Worlds', 'Ready-made sandboxes. Picking one changes the colours, layout and rules.'], ['wcode', '#wCode', 'World code', 'Share your sandbox, or paste one from somebody else.']],
-    slot: [['cage', '#slot .cab', 'Casino', 'Spend coins from levels on prizes.'], ['odds', '#slot .odds', 'Chances', 'How likely each kind of prize is.']],
-    wear: [['wkind', '#wardrobe .tabs', 'Wardrobe', 'Pick a part of your runner.'], ['wtile', '#wardrobe .wscroll', 'What you have', 'Click one to wear it. Goals and the Casino give you more.'], ['wstage', '#stage', 'Your runner', 'Drag to turn it.']],
-    corner: [['cprev', '#corner .ascreen', 'Corner screen', 'A small screen in the corner while you play. This is how it looks now.'], ['ctile', '#corner .atiles', 'What it shows', 'Pick a picture, words or something that moves with you.']],
-    name: [['ntitle', '#names .ttl', 'Titles', 'The one you pick goes under your name. Some have to be earned.']],
-    about: [['habits', '#about .tabs', 'About me', 'What you do while you play, counted as you go. It stays on this computer.']],
-    goals: [['gshow', '#goals .pshow', 'Goals', 'What to do, and how far you are. Each one gives something to wear.']],
-    trophies: [['tcups', '#trophies .pcups', 'Trophies', 'One for each kind of level and each big thing you have done.']],
-    auto: [['aopts', '#autos .tabs', 'Auto generate', 'Choose what kind of level you want.'], ['anew', '#autos .go', 'Make one', 'Builds a new level. You can change it with sliders afterwards.']],
-    maker: [['mnew', '#maker .row.first', 'Level designer', 'Start with an empty level, a random one, or a copy of a built-in one.']],
-    making: [['mplan', '#maker .mboard', 'The plan', 'Your level from above. Drag to look round, scroll to zoom.'], ['mtray', '#maker .mtray', 'Blocks', 'Drag one onto the plan or into the picture. Drag it back down here to delete it.'], ['mpull', '.mview', 'The picture', 'Pull a block to move it. From above it goes along the ground, from the side it goes up and down.'], ['mdet', '#maker [data-det]', 'Tools', 'Shows every tool, or only the basic ones.']],
-    music: [['mlist', '#studio .songs', 'Songs', 'Choose which play in the game and which plays in the menus. Edit any of them, or make your own.']],
-    mixing: [['mxtab', '#studio .tabs', 'Parts of the song', 'Each part has its own sound, pattern and sliders.'], ['mxplay', '#studio .mtop .go', 'Play', 'Changes are heard while it plays.']],
-    presets: [['pset', '#presets .looks', 'Presets', 'Many settings at once. You can still change any of them afterwards.'], ['pkeys', '#presets [data-keys]', 'Keys', 'If your hands know another game, pick it here.']],
-    icon: [['icon', '#icons .bdg', 'Player icon', 'It stands beside your name on the leaderboards. More pictures and borders come from goals.']],
-    boards: [['bpick', '#boards .tabs', 'Leaderboards', 'You, your rivals and your friends. A run only counts if the game can play it back.']],
-    share: [['shin', '#shares .sbox', 'From a friend', 'Any code or file from OutPace goes in here.'], ['shout', '#shares [data-s]', 'Send yours', 'Save a file or copy a code, and send it any way you like.']],
-    feedback: [['fbk', '#fback .rates', 'Feedback', 'Say what you think, then save it as a file.']],
-    brief: [['brief', '#bGo', 'Before a run', 'What to know about the level. Press Space when you are ready.']],
-    replays: [['rep', '#replayTop', 'Replays', 'Nothing is saved by itself. Save the end of a run and it stands here.']],
-    controls: [['bind', '#binds', 'Controls', 'Click a box and press the new key. Every move has room for two.']],
-    's:menu': [['lookd', '#uiDet', 'How much is going on', 'From only what you need up to everything at once. Each part of the game can have its own below.'], ['lookc', '#themes', 'Colours', 'For the menus only.']],
-    done: [['rtime', '#rTime', 'Your time', 'The line beside it is the next medal.'], ['rbtn', '#result .rbtn', 'What next', 'Go on, try again, or open More for the replay and the comparison.']] };
-  const PLACES = {
-    sand: [['stam', '#meter', 'Speed and stamina', 'Dashes and second jumps use stamina. It fills up again by itself in the sandbox.'], ['art', '#art', 'Corner screen', 'Just to look at. You can change it under Runner.'], ['photo', '', 'Sandbox', 'Run anywhere. Press Esc for the menus.']],
-    run: [['clock', '#run', 'The clock', 'Your time, and how many gates are left. Take the gates in order.'], ['stam', '#meter', 'Speed and stamina', 'Dashes and second jumps use stamina. In levels it comes back from gates and wall jumps.']],
-    laps: [['laps', '#run', 'Laps', 'This course goes round more than once. Your lap is shown here.']],
-    shift: [['shift', '', 'Changing laps', 'The course is different on every lap.']],
-    endless: [['eclock', '#run', 'Time left', 'It counts down. Every gate adds to it.']],
-    hall: [['purse', '#purse', 'Coins', 'What you have to spend.'], ['hall', '', 'Casino', 'Walk up to a machine and pull its lever.']],
-    foes: [['foe', '#foe', 'Rivals', 'How far ahead or behind you are.']],
-    weather: [['omen', '#omen', 'Weather', 'The world has weather. What it does stands here for a moment. You can turn it down in the settings.']],
-    held: [['held', '#held', 'Something to use', 'You are carrying an item. This shows the key that uses it.']],
-    inside: [['inside', '', 'Your house', 'Walk through the doors to see your rooms. The lift goes up and down. Change rooms and colours on the page Your house.']] };
-  const $ = id => document.getElementById(id); let S = null, save = () => {}, list = null, i = 0, then = null, where = '';
-  const box = document.createElement('div'); box.id = 'guide'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Tutorial'); box.innerHTML = '<i id="tHole"></i><div class="tcard"><b></b><p></p><div class="row"><button class="go" id="tNext"></button><button id="tSkip">Skip this one</button><button id="tOff">Turn off all tutorials</button><small></small></div></div>';
-  const seen = k => S.told && S.told[k], spot = s => { if (!s) return null; for (const e of document.querySelectorAll(s)) { const r = e.getBoundingClientRect(); if (r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden') return e; } return null; };
-  const left = l => (l || []).filter(q => !seen(q[0]) && (!q[1] || spot(q[1]))), want = l => !list && S.tour !== false && !S.dev && left(l).length > 0;
-  function run(l, done) { list = left(l); i = 0; then = done; if (!list.length) return end(); box.hidden = false; document.body.classList.add('touring'); show(true); }
-  function show(first) {
-    const [k, s, name, words] = list[i], e = spot(s), hole = $('tHole'), card = box.querySelector('.tcard'); card.querySelector('b').textContent = name; card.querySelector('p').textContent = words; $('tNext').textContent = i < list.length - 1 ? 'Next' : 'Done'; card.querySelector('small').textContent = list.length > 1 ? `${i + 1} of ${list.length}` : ''; $('tSkip').hidden = list.length < 2;
-    if (e && !e.closest('.hud')) e.scrollIntoView({ block: 'nearest' }); put(e, hole, card); if (first !== false) $('tNext').focus({ preventScroll: true });
+    home: ['play', 'Play. That is most of it.'], levels: ['llist', 'Finish one, more open. Something is hidden in every level.'],
+    house: ['house', 'A house. Feed it stars. Take its coins.'], making: ['mtray', 'Drag blocks onto the plan. Drag them back down to destroy them.'],
+    mixing: ['mxtab', 'Click squares. It makes noise.'] };
+  const HMPH = ['Hmph. Fine.', 'Oh. Good. I had other plans anyway.', 'I was a cathedral once.', 'You will be back. They all walk into a wall eventually.', 'Rude. I have one eye and you hurt it.', 'Great. Back in the hole, then.', 'I hope your shoes are wet forever.', 'Nobody asked the last one either. Look where they are now.'];
+  const POKE = ['Ow.', 'That is my eye.', 'It is my only one.', 'Do you do this at home?', 'I am telling the moon.', 'Last warning.', 'Fine. Here are 77 coins. Never touch me again.'];
+  let S = null, save = () => {}, G = {}, wait = 0, ready = () => true, left = 0, words = '', shown = 0, sink = 0, poked = 0, T = 0, last = -1, look = [0, 0], gruntAt = 0, inPlay = false;
+  const box = document.createElement('div'); box.id = 'mono'; box.hidden = true; box.innerHTML = '<canvas width="44" height="60" title="Do not touch the eye"></canvas><div role="status"><p></p><button>No more of this</button></div>'; const cv = box.firstChild, g = cv.getContext('2d'), p = box.querySelector('p'), off = box.querySelector('button');
+  const seen = k => S.told && S.told[k], allowed = () => S.tour !== false && !S.dev;
+  function open(text, secs, play) { words = text; shown = 0; left = secs; sink = 0; inPlay = !!play; box.classList.toggle('play', inPlay); off.hidden = inPlay; p.innerHTML = ''; box.hidden = false; T = 0; gruntAt = 0; }
+  function shut() { left = 0; box.hidden = true; words = ''; }
+  function page(n) { clearTimeout(wait); if (!box.hidden && !sink && !inPlay) shut(); const q = PAGES[n]; if (!q || !allowed() || seen(q[0])) return; wait = setTimeout(() => { if (!allowed() || !ready(n) || !box.hidden) return; (S.told = S.told || {})[q[0]] = 1; save(); open(q[1], 9); }, 700); }
+  // While you run. The same line again and again would be no help, so it stays until you get past
+  function hint(html) { if (!html) { if (inPlay && !box.hidden) shut(); return; } if (allowed() && (box.hidden || words !== html)) open(html, 1e9, true); }
+  function no() { S.tour = false; save(); left = 1e9; open(HMPH[Math.floor(Math.random() * HMPH.length)], 3.4); off.hidden = true; sink = 1; G.off && G.off(); }
+  function draw(t) {
+    const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, s = Math.sin, talk = shown < words.length ? 1 : 0; g.clearRect(0, 0, 44, 60); const down = sink && left < 1.2 ? Math.round((1.2 - left) * 55) : 0, up = Math.min(0, Math.round((T - 0.35) * 170)); g.save(); g.translate(0, down - up);
+    for (let k = 0; k < 6; k++) { const y = 16 + k * 6, sd = k % 2 ? 1 : -1, n = 5 + Math.round(s(t * 2 + k * 1.7) * 2) + (k === 2 ? 3 : 0); for (let i = 0; i < n; i++) r(22 + sd * (10 + i), y + Math.round(s(t * 3 + i * 0.7 + k) * 2), 1, 3, i > n - 3 ? '#ffb0a0' : '#c8413f'); if (n > 6) r(22 + sd * (10 + n), y - 1, 2, 3, '#fffaf0'); } // what grows out of it
+    r(11, 9, 22, 51, '#15101f'); r(13, 5, 18, 4, '#15101f'); r(16, 2, 12, 3, '#15101f'); r(11, 9, 3, 51, '#3a2c55'); r(13, 5, 3, 4, '#3a2c55'); r(30, 9, 3, 51, '#0a0712'); for (let k = 0; k < 5; k++) r(17 + (k * 7 % 11), 44 + k * 3, 2 + k % 3, 1, '#3a2c55');
+    const blink = t % 4.3 < 0.16 || poked && left > 1e8 ? 1 : 0, dx = Math.round(look[0] * 3), dy = Math.round(look[1] * 2); if (blink) { r(14, 20, 16, 2, '#c8413f'); } else { r(14, 15, 16, 12, '#fffaf0'); r(12, 18, 20, 6, '#fffaf0'); r(13, 24, 3, 1, '#e8909a'); r(27, 17, 4, 1, '#e8909a'); r(29, 18, 1, 3, '#e8909a'); r(18 + dx, 17 + dy, 8, 8, '#ffc62b'); r(20 + dx, 18 + dy, 4, 6, '#15101f'); r(21 + dx, 18 + dy, 1, 1, '#ffffff'); } r(13, 14, 18, 1, '#c8413f'); r(13, 27, 18, 1, '#c8413f');
+    const drop = Math.floor(t * 14) % 34; r(16, 28, 2, Math.min(6, drop), '#c8413f'); if (drop > 6) r(16, 28 + drop, 2, 2, '#c8413f'); const m = talk ? 2 + Math.floor(Math.abs(s(t * 23)) * 5) : 1; r(17, 35, 11, m, '#7a1626'); if (m > 2) for (let k = 0; k < 4; k++) r(17 + k * 3, 35, 2, 1, '#fffaf0'); g.restore();
   }
-  function put(e, hole, card) {
-    const W = innerWidth, H = innerHeight, r = e && e.getBoundingClientRect(); box.classList.toggle('mid', !r); if (!r) { hole.style.cssText = ''; card.style.left = card.style.top = ''; return; }
-    const x0 = Math.max(4, r.left - 6), y0 = Math.max(4, r.top - 6), x1 = Math.min(W - 4, r.right + 6), y1 = Math.min(H - 4, r.bottom + 6); hole.style.cssText = `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px`;
-    const c = card.getBoundingClientRect(), w = c.width, h = c.height, mid = v => Math.max(12, Math.min(v, W - w - 12)), lowY = v => Math.max(12, Math.min(v, H - h - 12)); let x = mid((x0 + x1) / 2 - w / 2), y;
-    if (y1 + h + 20 < H) y = y1 + 12; else if (y0 - h - 12 > 8) y = y0 - h - 12; else if (x1 + w + 20 < W) { x = x1 + 12; y = lowY(y0 + 20); } else if (x0 - w - 12 > 8) { x = x0 - w - 12; y = lowY(y0 + 20); } else y = H - h - 24; card.style.left = x + 'px'; card.style.top = y + 'px';
+  function step(dt) {
+    if (box.hidden) return; T += dt; left -= dt; if (left <= 0) { if (sink) sink = 0; return shut(); } const f = Math.floor(T * 10); if (f === last) return; last = f; const q = S.still ? 0 : T;
+    if (shown < words.length) { shown = S.still || inPlay ? words.length : Math.min(words.length, shown + 3); while (words[shown - 1] === '<' || /<[^>]*$/.test(words.slice(0, shown))) shown++; p.innerHTML = words.slice(0, shown); if (!inPlay && T > gruntAt && G.tone) { gruntAt = T + 0.11 + Math.random() * 0.12; const h = 58 + Math.random() * 46; G.tone(h, h * (0.7 + Math.random() * 0.5), 0.09, 0.13, 'square'); } }
+    draw(q); if (!S.still && !inPlay) box.style.transform = `translateY(${Math.round(Math.sin(T * 1.9) * 2) * 2}px)`; else box.style.transform = '';
   }
-  function end() { box.hidden = true; document.body.classList.remove('touring'); const f = then; list = then = null; save(); if (f) f(); }
-  const mark = k => { (S.told = S.told || {})[k] = 1; }, next = () => { mark(list[i][0]); if (++i >= list.length) end(); else show(); }, skip = () => { for (const q of list) mark(q[0]); end(); }, off = () => { S.tour = false; end(); };
-  function link(s, f) { S = s; save = f; document.body.append(box); $('tNext').onclick = next; $('tSkip').onclick = skip; $('tOff').onclick = off; addEventListener('resize', () => { if (list) show(false); });
-    addEventListener('keydown', e => { if (!list) return; if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); skip(); } else if (e.code === 'Tab' || e.code === 'Enter' || e.code === 'Space') { const l = [...box.querySelectorAll('button')].filter(b => !b.hidden), at = l.indexOf(document.activeElement); if (e.code === 'Tab') { e.preventDefault(); l[(at + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); } else if (at < 0) { e.preventDefault(); $('tNext').focus(); } e.stopImmediatePropagation(); } else e.stopImmediatePropagation(); }, true); }
-  let wait = 0; function page(n) { clearTimeout(wait); if (!PAGES[n]) return; wait = setTimeout(() => { if (ready(n) && want(PAGES[n])) run(PAGES[n]); }, 260); } let ready = () => true;
-  const place = l => l.flatMap(k => PLACES[k] || []);
-  return { PAGES, PLACES, link, page, place, want, run, skip, box, get on() { return !!list; }, set ready(f) { ready = f; } };
+  function link(s, f, more) {
+    S = s; save = f; G = more || {}; document.body.append(box); off.onclick = no;
+    cv.onclick = () => { if (inPlay) return; const k = Math.min(poked++, POKE.length - 1), all = k === POKE.length - 1, paid = seen('eye'); if (all && !paid) { (S.told = S.told || {}).eye = 1; G.coins && G.coins(77); save(); } const was = sink; open(all && paid ? 'No.' : POKE[k], 4); sink = was; off.hidden = S.tour === false; if (all) poked = 0; };
+    addEventListener('mousemove', e => { if (box.hidden) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height * 0.35, l = Math.hypot(x, y) || 1; look = [x / l * Math.min(1, l / 90), y / l * Math.min(1, l / 90)]; });
+  }
+  return { PAGES, link, page, hint, step, box, no, shut, get on() { return false; }, get open() { return !box.hidden; }, set ready(f) { ready = f; } };
 })();

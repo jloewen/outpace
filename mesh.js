@@ -14,9 +14,16 @@ const Mesher = (() => {
     for (let k = 0; k < 4; k++) { VP[q + k * 3 + ax] = at; VP[q + k * 3 + u] = c[k * 2]; VP[q + k * 3 + v] = c[k * 2 + 1]; VN[n + k * 4] = VN[n + k * 4 + 1] = VN[n + k * 4 + 2] = 0; VN[n + k * 4 + ax] = s * 127; if (hiNow) { const f = swing(VP[q + k * 3 + 1] + cyNow); for (let m = 0; m < 3; m++) VK[n + k * 4 + m] = col[m] + (hiNow[m] - col[m]) * f; } else for (let m = 0; m < 3; m++) VK[n + k * 4 + m] = col[m]; VK[n + k * 4 + 3] = patNow; }
     nq++;
   }
+  function quadP(P, col) {
+    grow(); const q = nq * 12, n = nq * 16, u = P[1].map((v, k) => v - P[0][k]), w = P[2].map((v, k) => v - P[0][k]), N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...N) || 1;
+    for (let k = 0; k < 4; k++) { for (let m = 0; m < 3; m++) { VP[q + k * 3 + m] = P[k][m]; VN[n + k * 4 + m] = Math.round(N[m] / l * 127); VK[n + k * 4 + m] = col[m]; } VK[n + k * 4 + 3] = patNow; } nq++;
+  }
   // Every face of a block, as [axis, side, plane, span, span, block]. x, y, z = where the mesh is centred
   function facesOf(b, cx, cy, cz, out) {
     if (b.hid) return; // solid, but something else is drawn there
+    if (b.quad) { // a piece of a smooth curve: its four corners, and as thick as it is
+      const q = b.quad.map(p => [p[0] - cx, p[1] - cy, p[2] - cz]), n = b.A[1], t = b.h[1] * 2, d = q.map(p => p.map((v, k) => v - n[k] * t)), put = P => out.push({ b, home: true, P, ax: 1, s: 1, at: 1e9 }); put(q); put([d[3], d[2], d[1], d[0]]); for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; if (b.rim & 1 << k) put([q[m], q[k], d[k], d[m]]); } return;
+    }
     const side = (ax, s, at, a0, a1, b0, b1) => out.push({ ax, s, at, a0, a1, b0, b1, b, home: true }), x = b.x - cx, y = b.y - cy, z = b.z - cz;
     if (!b.step) { const [p, q, r] = b.h; side(0, 1, x + p, y - q, y + q, z - r, z + r); side(0, -1, x - p, y - q, y + q, z - r, z + r); side(1, 1, y + q, z - r, z + r, x - p, x + p); side(1, -1, y - q, z - r, z + r, x - p, x + p); side(2, 1, z + r, x - p, x + p, y - q, y + q); side(2, -1, z - r, x - p, x + p, y - q, y + q); return; }
     // Slopes are smooth to run on but drawn as half-metre steps
@@ -60,7 +67,7 @@ const Mesher = (() => {
     nq = 0; let big = -1, huge = -1, last = null, col; const { F, at } = planes(c, cx, cy, cz, near);
     for (const f of F) {
       const b = f.b; if (b !== last) { last = b; if (huge < 0 && b.r < 6.5) huge = nq; if (big < 0 && b.r < SMALL) big = nq; patNow = (b.pat || 0) * 16 + 8; hiNow = b.col2 === undefined ? null : lin(b.col2); cyNow = cy; col = lin(b.col); }
-      const left = visible(f, at); if (!left) quad4(f.ax, f.s, f.at, f.a0, f.a1, f.b0, f.b1, col); else for (const q of left) quad4(f.ax, f.s, f.at, q[0], q[1], q[2], q[3], col);
+      if (f.P) { quadP(f.P, col); continue; } const left = visible(f, at); if (!left) quad4(f.ax, f.s, f.at, f.a0, f.a1, f.b0, f.b1, col); else for (const q of left) quad4(f.ax, f.s, f.at, q[0], q[1], q[2], q[3], col);
     }
     const q = Math.min(nq, QUADS); return { P: VP.slice(0, q * 12), N: VN.slice(0, q * 16), K: VK.slice(0, q * 16), lo: c.lo, hi: c.hi, all: q * 6, big: Math.min(q, big < 0 ? q : big) * 6, huge: Math.min(q, huge < 0 ? q : huge) * 6 };
   }

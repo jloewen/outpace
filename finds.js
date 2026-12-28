@@ -1,0 +1,14 @@
+// The thing hidden in each level: it stands turning in its spot until you walk into it
+const Finds = (() => {
+  let S = {}, G = null, on = '', tell = () => {}, t = 0; const idOf = d => (d.base || d).id, item = d => { const q = d && Feats.HIDE[idOf(d)]; return q ? { kind: q.split(' ')[0], what: q.slice(q.indexOf(' ') + 1) } : null; }, got = d => !!(S.finds && S.finds[idOf(d)]);
+  const count = () => Object.keys(S.finds || {}).length, all = () => Object.keys(Feats.HIDE).length;
+  function build(d) {
+    if (G) { View.scene.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); }); G = null; } on = ''; const c = World.course; if (!d || !c || !c.find || !item(d)) return; const it = item(d); G = new THREE.Group(); const mat = new THREE.MeshBasicMaterial({ vertexColors: true }), P = [], C = [], col = new THREE.Color(), was = got(d);
+    const box = (x, y, z, w, h, e, hex) => { const g = new THREE.BoxGeometry(w, h, e).toNonIndexed().translate(x, y, z), N = g.attributes.normal; for (let i = 0; i < g.attributes.position.count; i++) { P.push(g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i)); col.setHex(hex); const k = N.getY(i) > 0.5 ? 1.15 : Math.abs(N.getX(i)) > 0.5 ? 0.78 : 0.95; C.push(col.r * k, col.g * k, col.b * k); } g.dispose(); };
+    let B = []; try { const L = { hat: Wear.HATS, face: Wear.FACES, back: Wear.BACKS }[it.kind]; if (L) B = [...Wear.boxes(it.what, 0xffc62b, 0xe0566b, L, 0), ...Wear.boxes(it.what, 0xffc62b, 0xe0566b, L, 1)]; } catch {}
+    if (B.length) for (const [x, y, z, a, h, e, c] of B) box(x * 0.11, y * 0.11, z * 0.11, a * 0.11, h * 0.11, e * 0.11, c % 0x1000000); else { box(0, 0.6, 0, 1.3, 1.3, 1.3, 0xf2f4fa); box(0, 0.6, 0.66, 0.8, 0.8, 0.1, 0x3df0ff); box(0, 0.6, 0.73, 0.4, 0.4, 0.1, 0x10142e); for (const s of [-1, 1]) box(s * 0.75, 0.2, 0, 0.3, 0.3, 0.3, 0xe0566b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = new THREE.Mesh(g, mat); if (was) { mat.transparent = true; mat.opacity = 0.25; } G.add(m); G.position.set(...c.find); G.item = m; View.scene.add(G); on = d.id;
+  }
+  function step(dt, p, d, live) { if (!d) { if (G) build(null); return; } if (on !== d.id || !G) { if (World.course && World.course.find && World.course.def.id === d.id && View.scene) build(d); if (!G) return; } t += dt; const q = Math.floor(t * 12) / 12; G.item.rotation.y = q * 1.6; G.item.position.y = 0.9 + Math.sin(q * 2.2) * 0.18; const f = World.course.find; if (!live || got(d) || Math.hypot(p.x - f[0], p.y - f[1], p.z - f[2]) > 2.6) return; const it = item(d), had = Feats.mine(it.kind, it.what); (S.finds = S.finds || {})[idOf(d)] = 1; if (!had) Feats.won(it.kind, it.what); on = ''; tell(d, it, had); }
+  return { link: (s, f) => { S = s; tell = f; }, step, item, got, count, all, clear: () => { on = ''; } };
+})();

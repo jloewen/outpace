@@ -35,8 +35,8 @@ const TUNE = {
   trickTime: 0.6,                          // seconds a trick takes. Touch anything before it is over and you fall
   drift: 9, driftFrom: 50, driftFull: 115, // a slide that keeps turning: the most it pays, and how many metres of it before it pays anything, and before it pays all
   push: 1, thin: 1.5, thinFrom: 25, lights: 0.4, strip: 0.75, hoopLow: 0.75,             // how much every boost pays: dashes, wall jumps, landings, drifts and hoops, then speed strips, then the least a hoop leaves you with
-  strafe: 1.5, strafeAcc: 100, strafeCap: 95,  // air strafing: hold left or right alone and turn with it. The first number is what a turn pays, the second how sharp it may be, the third where it stops paying
-  surfAcc: 62, surfRise: 2,                 // surf ramps: how hard you can push into the slope to stay up on it
+  strafe: 1.5, strafeAcc: 50, sideTurn: 0.5, strafeCap: 95,  // air strafing: hold left or right alone and turn with it. The first number is what a turn pays, the second how sharp it may be, the third where it stops paying
+  surfAcc: 170, surfRise: 9, surfPush: 40,  // surf ramps: grip, how fast you climb or drop when you press into or away from the slope, and the speed they bring you up to by themselves
   rubber: 0,                               // sandbox only: how much of a fall the ground gives back
   airLoss: 0.12,                           // how fast speed past `soft` bleeds off in the air
   combo: 0.6, comboTime: 5                 // how much a combo speeds you up (1 = twice as fast at level 10), and seconds to find your next move
@@ -80,7 +80,7 @@ class Player {
     this.dashT = -1; this.dashAir = false; this.dashSpd = 0; this.dir = { x: 0, z: -1 }; this.dashCd = 0;
     this.slide = false; this.slideCd = 0; this.slideMin = 0;
     this.wall = null; this.wallT = 0; this.wallAge = 9; this.wallRun = 0; this.wallLock = 0; this.wallHops = 0; this.lastWall = null; this.fat = 1; this.pre = { x: 0, z: 0 };
-    this.ice = this.mag = this.charge = this.bumpT = this.surf = 0; this.surfN = null; this.rope = null; this.ropeLock = 0; this.bal = {}; this.strafed = 0; this.surfOn = 0; this.loose = 0; this.man = null; this.hang = null; this.lead = 0; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.rail = null; this.railLock = 0; this.lastRail = null; this.trick = null; this.trickBuf = 0; this.tricks = 0; this.lastTrick = ''; this.ceil = 0; this.ceilKey = null; this.drift = 0; this.driftWay = 0; this.driftN = 0; this.driftGap = 0; this.head = this.bend = 0; this.plunge = 0; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
+    this.ice = this.mag = this.charge = this.bumpT = this.surf = 0; this.surfN = this.surfI = null; this.rope = null; this.ropeLock = 0; this.bal = {}; this.strafed = 0; this.surfOn = 0; this.loose = 0; this.man = null; this.hang = null; this.lead = 0; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.rail = null; this.railLock = 0; this.lastRail = null; this.trick = null; this.trickBuf = 0; this.tricks = 0; this.lastTrick = ''; this.ceil = 0; this.ceilKey = null; this.drift = 0; this.driftWay = 0; this.driftN = 0; this.driftGap = 0; this.head = this.bend = 0; this.plunge = 0; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get dashFrac() { return this.dashT < 0 ? -1 : this.dashT / (this.dashAir ? TUNE.airDashTime : TUNE.dashTime); }
@@ -214,7 +214,7 @@ class Player {
     this.solid = this.ground ? this.solid + dt : 0; if (this.solid > 1) this.padN = 0;
     if (this.ground && this.speed < this.top + 1 && this.dashT < 0) this.chain = 0;
     // Remember the last solid, level spot
-    this.still = this.ground && this.n.y > 0.99 ? this.still + dt : 0; if (this.still > 0.25) { this.safe = { ...this.p }; this.still = 0; }
+    this.still = this.ground && this.n.y > 0.99 ? this.still + dt : 0; if (this.still > 0.25) { this.safe = { ...this.p, v: { ...this.v }, dir: { ...this.dir } }; this.still = 0; }
     if (!this.man && !this.crash && !this.hang && !this.rag) this.state = this.dashT >= 0 ? 'dash' : this.ground ? (this.slide ? 'slide' : 'run') : this.wallRun > 0 ? 'wall' : this.surf > 0 ? 'surf' : this.ceil > 0 ? 'ceil' : 'air';
   }
 
@@ -426,7 +426,7 @@ class Player {
   hoopAim(h, sg) {
     const T = TUNE, b = this.p, v = this.v, n = h.tier - 1, to = sg > 0 ? h.next : h.prev, w = to ? [to[0] - b.x, to[1] - b.y - 0.9, to[2] - b.z] : h.d.map(v => v * sg), l = Math.hypot(...w) || 1, dir = w.map(v => v / l), R = this.roof;
     const s = Math.min((h.cap || 105) * R, (105 - 35 * Math.max(0, dir[1])) * R, Math.max(Math.hypot(v.x, v.y, v.z) + T.hoopAdd[n] * T.hoop * T.push * this.mult, T.hoopMin[n] * T.hoopLow * T.hoop * this.mult));
-    return { dir, to, s, ride: to ? l / s * 1.03 : [0.18, 0.28, 0.4][n] };
+    return { dir, to, s, ride: to ? l / s * 1.03 : [0.55, 0.65, 0.75][n] }; // the last one of a string holds you up a moment longer, so there is time to pick a landing
   }
   hoops(a, dt) {
     this.hoopT -= dt; const b = this.p, T = TUNE;
@@ -462,10 +462,10 @@ class Player {
     }
     if (s > top * 1.02 && wl) {
       const dot = (v.x * wx + v.z * wz) / s;
-      if (dot > -0.3) { this.steer(wx, wz, this.ice > 0 ? 1.4 : 5, dt); this.setH(v.x, v.z, Math.max(top, s - T.overDecay * (this.ice > 0 ? 0 : this.corner ? 0.1 : 1) * dt)); } // corners barely cost you speed
+      if (dot > -0.3) { this.steer(wx, wz, (this.ice > 0 ? 1.4 : 5) * (this.inp.side ? T.sideTurn : 1), dt); this.setH(v.x, v.z, Math.max(top, s - T.overDecay * (this.ice > 0 ? 0 : this.corner ? 0.1 : 1) * dt)); } // corners barely cost you speed
       else this.setH(v.x, v.z, s - T.stop * (this.ice > 0 ? 0.08 : 1) * dt);
     } else {
-      const dx = wx * top * wl - v.x, dz = wz * top * wl - v.z, d = Math.hypot(dx, dz), m = (wl ? T.accel * (this.ice > 0 ? 0.3 : 1) : T.stop * (this.ice > 0 ? 0.03 : 1)) * dt;
+      const dx = wx * top * wl - v.x, dz = wz * top * wl - v.z, d = Math.hypot(dx, dz), m = (wl ? T.accel * (this.ice > 0 ? 0.3 : 1) * (this.inp.side && s > 6 ? T.sideTurn : 1) : T.stop * (this.ice > 0 ? 0.03 : 1)) * dt;
       const k = d > m ? m / d : 1; v.x += dx * k; v.z += dz * k;
     }
     v.y = -(v.x * n.x + v.z * n.z) / n.y; // hug the slope
@@ -502,13 +502,16 @@ class Player {
     const back = Math.min(0, (v.x * wx + v.z * wz) / s); if (back < 0) { wx -= v.x / s * back; wz -= v.z / s * back; } // turn too sharply and you only turn: it pays nothing, but it does not brake you either
     const a = Math.min(acc * dt, room); v.x += wx * a; v.z += wz * a;
   }
-  // On a surf ramp: too steep to stand on, and it takes nothing from you. Push into the slope to hold your line or climb, let go to drop and pick up speed
+  // On a surf ramp. It holds you by itself: do nothing and you ride along at the height you are. Press into the slope to climb, away from it to drop.
+  // However hard you come down on it, the fall is caught and part of it goes into your speed along the ramp
   surfMove(wx, wz, wl, dt) {
-    const T = TUNE, v = this.v, n = this.surfN, s = this.speed, k0 = s > 4 ? (n.x * v.x + n.z * v.z) / s / s : 0, nx = n.x - v.x * k0, nz = n.z - v.z * k0, h = Math.hypot(nx, nz) || 1, ix = -nx / h, iz = -nz / h, into = wl ? wx * ix + wz * iz : 0; this.surfOn += dt; this.airT = 0; this.plunge = 0;
-    if (wl && this.speed > 4 && !this.inp.side) { const tx = -iz, tz = ix, w = v.x * tx + v.z * tz, k = Math.sign(w) || 1; this.steer(tx * k, tz * k, 0.6, dt); } // looking along it with W held only keeps you straight
-    if (into > 0.1) { const now = v.x * ix + v.z * iz, room = T.surfRise * into - now, a = Math.min(T.surfAcc * into * dt, room); if (a > 0) { v.x += ix * a; v.z += iz * a; } }
-    else if (into < -0.3) { v.x += ix * into * 20 * dt; v.z += iz * into * 20 * dt; }
-    if (this.surfOn > 0.35 && this.surfOn - dt <= 0.35) this.emit('surf');
+    const T = TUNE, v = this.v, n = this.surfN, h = Math.hypot(n.x, n.z); this.surfOn += dt; this.airT = 0; this.plunge = 0; if (this.surfOn > 0.35 && this.surfOn - dt <= 0.35) this.emit('surf');
+    // tx, tz = forward along the ramp, I = square to that, towards the slope. Near the flat bottom the slope has no clear side, so the last one counts
+    const F = this.surfF, fl = Math.hypot(F[0], F[2]) || 1, tx = F[0] / fl, tz = F[2] / fl, side = -(n.x * -tz + n.z * tx); if (Math.abs(side) > 0.1 || !this.surfI) { const k = Math.sign(side) || 1; this.surfI = { x: -tz * k, z: tx * k }; } else { const k = this.surfI.x * -tz + this.surfI.z * tx < 0 ? -1 : 1; this.surfI = { x: -tz * k, z: tx * k }; }
+    const I = this.surfI; let into = wl ? wx * I.x + wz * I.z : 0, lat = v.x * I.x + v.z * I.z, along = v.x * tx + v.z * tz; if (this.surfTop && into > 0) into = 0; // you cannot climb off the top by accident
+    const want = this.surfTop ? Math.min(-3, T.surfRise * 1.4 * into) : into > 0.12 ? T.surfRise * into : into < -0.3 ? T.surfRise * 1.4 * into : h > 0.3 ? -0.5 : 0, d = Math.max(-T.surfAcc * dt, Math.min(T.surfAcc * dt, want - lat)); lat += d; if (d * lat < 0 && Math.abs(lat) > 10) along += Math.abs(d) * 0.35;
+    const g = -(n.x * tx + n.z * tz) / Math.max(0.3, n.y); along += Math.max(-10, Math.min(24, -g * 30)) * dt; if (along < T.surfPush && (wl ? wx * tx + wz * tz > -0.5 : true)) along += 16 * dt; if (along > T.soft * this.mult) along -= (along - T.soft * this.mult) * T.airLoss * dt;
+    v.x = I.x * lat + tx * along; v.z = I.z * lat + tz * along; const y = -(v.x * n.x + v.z * n.z) / Math.max(0.3, n.y); if (v.y < y + 6) v.y = Math.min(v.y, y) + (y - Math.min(v.y, y)); // it holds on to you over small bumps
   }
   wallMove(wx, wz, wl, dt) {
     const T = TUNE, v = this.v, w = this.wall;
@@ -670,7 +673,8 @@ class Player {
         if (b.kind === 'bump') { if (!bump) bump = { x, y, z }; p.x += x * dep; p.y += y * dep; p.z += z * dep; return; }
         if (trick && this.trick && !this.rag && b.kind !== 'tree') { if (y > 0.62 && trick.t < 0.5 && !SPRING[b.kind]) { this.spill({ x, y, z }, V); return; } if (y <= 0.62) this.trick = null; } if (this.rag) return;
         if (y < -0.9 && !was) roof = b.id;
-        if (b.kind === 'surf' && y > 0.25) { if (this.surf <= -0.25) this.surfOn = 0; this.surf = 0.07; this.surfN = { x, y, z }; p.x += x * dep; p.y += y * dep; p.z += z * dep; const d = v.x * x + v.y * y + v.z * z; if (d < 0) { v.x -= x * d; v.y -= y * d; v.z -= z * d; } return; }
+        if (b.quad) { const u = b.A[1], k = x * u[0] + y * u[1] + z * u[2]; if (k > -0.3 && k < 0.6) return; } // the edges of the pieces a curve is made of are nothing to bump into
+        if (b.kind === 'surf' && y > 0.25) { if (this.surf <= -0.25) this.surfOn = 0; this.surf = 0.07; this.surfN = { x, y, z }; this.surfF = b.A[2]; this.surfTop = !!b.top; p.x += x * dep; p.y += y * dep; p.z += z * dep; const d = v.x * x + v.y * y + v.z * z; if (d < 0) { v.x -= x * d; v.y -= y * d; v.z -= z * d; } return; }
         if (y > 0.62) {
           if (jumped && v.y > 0) return;
           p.y += dep / y;

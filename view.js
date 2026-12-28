@@ -81,7 +81,9 @@ const View = (() => {
   const tint = [new THREE.Color(), new THREE.Color(), new THREE.Color()]; let clear = 1, tintK = 0, tintTo = 0, tintNew = true;
   // Each region leans the sky toward its own colours
   // The sandbox may have a time of day and weather of its own. C.mood = { time, clear, clouds, fall, many }
-  function region(z, now) { C.zoneNow = z; const o = !World.course && C.mood; if (o) z = { sky: Worlds.SKY[o.time] || z.sky, pal: z.pal, haze: z.haze, weather: o.time || z.weather, clear: Math.min(1, (z.clear || 1) * o.clear) };
+  // What comes down decides the sky too, unless an hour was picked
+  const SKYOF = { rain: 'storm', snow: 'mist', petals: 'dawn', leaves: 'gold', embers: 'dusk', sparks: 'neon' };
+  function region(z, now) { C.zoneNow = z; const o = !World.course && C.mood; const hour = o && (o.time || SKYOF[o.fall]); if (o) z = { sky: Worlds.SKY[hour] || z.sky, pal: z.pal, haze: z.haze, weather: hour || z.weather, clear: Math.min(1, (z.clear || 1) * o.clear) };
     // How much of a level's haze and dark is shown is up to the player: E = { haze, dark, drops, path }, 0 to 1
     const E = C.eff, B = z.base; let L = LAMPS[z.weather] || LAMPS.day, sky = z.sky, thick = z.clear || 1; if (thick < 1) thick = 1 - (1 - thick) * E.haze; dusky = (z.weather === 'dark' ? 1 : z.weather === 'night' ? 0.55 : 0) * E.dark;
     if (B && E.dark < 1) { const mixC = (a, b) => tmpC.setHex(a).lerp(litC.setHex(b), E.dark).getHex(), A = LAMPS[B[1]] || LAMPS.day; sky = sky.map((c, n) => mixC(B[0][n], c)); L = [mixC(A[0], L[0]), A[1] + (L[1] - A[1]) * E.dark, A[2] + (L[2] - A[2]) * E.dark, mixC(A[3] || 0xa9a3c4, L[3] || 0xa9a3c4)]; }
@@ -298,9 +300,9 @@ const View = (() => {
     embers: [[0.12, 0.12, 0.12], [0xff9a2e, 0xff5a2e, 0xffd45e], -3.6, 1.6, 0], confetti: [[0.24, 0.04, 0.16], [0xff4d8d, 0x3df0ff, 0xffd23f, 0x6fe08a, 0x9a6bff], 3.2, 1.4, 4], sparks: [[0.16, 0.16, 0.16], [0xd8ff6a, 0xfff2a0], 0.25, 2.8, 0] };
   const fallM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), DROPS); fallM.frustumCulled = false; fallM.count = 0; scene.add(fallM); let fallIs = ''; const fallQ = new THREE.Quaternion(), fallE = new THREE.Euler(), fallP = new THREE.Vector3(), fallS = new THREE.Vector3();
   function weather(clock) {
-    const o = World.course ? { fall: C.eff.drops > 0 && World.course.zone.fall, many: C.eff.drops } : C.mood, f = o && FALL[o.fall]; if (!f) { fallM.count = 0; fallIs = ''; return; } const [size, cols, down, sway, turn] = f, W = 46, T = 32, n = fallM.count = Math.min(DROPS, Math.round((o.fall === "rain" ? 900 : 650) * o.many)), at = cam.position, w = (a, c, l) => c + ((((a - c) % l) + l * 1.5) % l) - l / 2;
+    const o = World.course ? { fall: C.eff.drops > 0 && World.course.zone.fall, many: C.eff.drops } : C.mood, f = o && FALL[o.fall]; if (!f) { fallM.count = 0; fallIs = ''; return; } const [size, cols, down, sway, turn] = f, W = 64, T = 40, n = fallM.count = Math.min(DROPS, Math.round((o.fall === "rain" ? 420 : 260) * o.many)), at = cam.position, w = (a, c, l) => c + ((((a - c) % l) + l * 1.5) % l) - l / 2;
     if (fallIs !== o.fall) { fallIs = o.fall; for (let i = 0; i < DROPS; i++) fallM.setColorAt(i, tmpC.set(cols[i % cols.length])); fallM.instanceColor.needsUpdate = true; }
-    for (let i = 0; i < n; i++) { const a = i * 0.618 % 1, b = i * 0.7548 % 1, c = i * 0.5698 % 1, q = clock * (0.7 + a * 0.6) + i, x = w(a * W + Math.sin(q) * sway, at.x, W), y = w(b * T - clock * down * (0.8 + c * 0.4), at.y, T), z = w(c * W + Math.cos(q * 0.8) * sway, at.z, W), d = Math.hypot(x - at.x, y - at.y, z - at.z), k = Math.max(0.0001, Math.min(1, (d - 2.5) / 3) * (fallIs === 'sparks' ? 0.6 + 0.6 * Math.sin(q * 3) : 1));
+    for (let i = 0; i < n; i++) { const a = i * 0.618 % 1, b = i * 0.7548 % 1, c = i * 0.5698 % 1, q = clock * (0.7 + a * 0.6) + i, x = w(a * W + Math.sin(q) * sway, at.x, W), y = w(b * T - clock * down * (0.8 + c * 0.4), at.y, T), z = w(c * W + Math.cos(q * 0.8) * sway, at.z, W), d = Math.hypot(x - at.x, y - at.y, z - at.z), k = Math.max(0.0001, 0.85 * Math.min(1, (d - 8) / 9) * (fallIs === 'sparks' ? 0.6 + 0.6 * Math.sin(q * 3) : 1));
       if (turn) fallQ.setFromEuler(fallE.set(q * turn, q * turn * 0.7, 0)); else fallQ.identity(); M.compose(fallP.set(x, y, z), fallQ, fallS.set(size[0] * k, size[1] * k, size[2] * k)); fallM.setMatrixAt(i, M); } fallM.instanceMatrix.needsUpdate = true;
   }
 
@@ -361,7 +363,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     if (B.length) { const g = join(B.map(([x, y, z, a, h, d]) => cut(a, h, d).translate(x, y, z))), c = new Float32Array(B.length * 108), k = new THREE.Color(); B.forEach((b, i) => { k.setHex(b[6]); for (let v = 0; v < 36; v++) c.set([k.r, k.g, k.b], (i * 36 + v) * 3); }); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('fin', new THREE.BufferAttribute(new Float32Array(B.length * 36).map((_, v) => Wear.finOf(B[v / 36 | 0][6])), 1)); o.geometry = g; }
   }
   function wear(w) {
-    outfit = w = Wear.clean(w); coat(ink, w.body); coat(coral, w.trim); coat(white, w.eye); [['h1', 'h2'], ['f1', 'f2'], ['b1', 'b2']].forEach(([a, b], n) => { const { o, m, k, list } = extra[n]; put(o, Wear.boxes(w[k], w[a], w[b], list, 0)); put(m, Wear.boxes(w[k], w[a], w[b], list, 1)); m.rotation.set(0, 0, 0); m.position.set(0, 0, 0); m.scale.setScalar(1); }); for (const { o, m } of shoes) { put(o, Wear.boxes(w.shoe, w.g1, w.g2, Wear.SHOES, 0)); put(m, Wear.boxes(w.shoe, w.g1, w.g2, Wear.SHOES, 1)); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); } kitOn = Gear.setOf(w); fidget(0); wake.set(w);
+    outfit = w = Wear.clean(w); coat(ink, w.body); coat(coral, w.trim); coat(white, w.eye); [['h1', 'h2'], ['f1', 'f2'], ['b1', 'b2']].forEach(([a, b], n) => { const { o, m, k, list } = extra[n]; const near = k === 'face' ? Wear.boxes(w.hat, w.h1, w.h2) : null; put(o, Wear.boxes(w[k], w[a], w[b], list, 0, near)); put(m, Wear.boxes(w[k], w[a], w[b], list, 1, near)); m.rotation.set(0, 0, 0); m.position.set(0, 0, 0); m.scale.setScalar(1); }); for (const { o, m } of shoes) { put(o, Wear.boxes(w.shoe, w.g1, w.g2, Wear.SHOES, 0)); put(m, Wear.boxes(w.shoe, w.g1, w.g2, Wear.SHOES, 1)); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); } kitOn = Gear.setOf(w); fidget(0); wake.set(w);
     scarf.cut(w);
   }
   // Two square bars per limb, overlapping at the joint
@@ -461,16 +463,22 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const s = pl.speed; stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt;
     flip = pl.ground || pl.trick || pl.hang || pl.man || pl.rag || pl.crash ? 0 : Math.max(0, flip - dt / 0.5);
     held += dt; if (pl.rag) tumble(pl); else low = 0; if (!pl.rag) root.position.copy(pos); scarf.mesh.position.copy(pos);
-    if (held < 1 / (C.fps * (pl.trick || tween ? 1.6 : 1))) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / C.fps); beat++; fidget(step);
+    const rate = C.fps * (pl.rag ? 0.6 : C.build !== null && C.build !== undefined ? 1.8 : pl.trick || tween ? 1.6 : 1); if (held < 1 / rate) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / rate); beat++; fidget(step);
     if (pl.state !== lastSt) { lastSt = pl.state; stateB = 0; } else stateB++;
     const wide = pl.crash || pl.rag ? 1.5 : 1, shut = !pl.rag && beat % 41 < 2 ? 0.12 : 1; for (const e of eyes) e.scale.set(wide, (wide > 1 ? 1.4 : 1) * shut, 1);
     if (pl.rag) { flop(pl.rag); tumble(pl); }
     else {
-      if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (C.act && C.act.face !== undefined) face = C.act.face; else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
+      chest.position.x = head.position.x = 0; if (pl.hang || pl.crash) face = Math.atan2(-pl.wall.x, -pl.wall.z); else if (C.act && C.act.face !== undefined) face = C.act.face; else if (s > 0.6) face = Math.atan2(pl.v.x, pl.v.z);
       strike(ease(choose(pl), pl), pl, true); actB++; if (C.giant) root.scale.multiplyScalar(C.giant);
     }
     if (bob || bobV) { bobV -= (bob * 190 + bobV * 11) * step; bob = Math.max(-0.05, Math.min(0.3, bob + bobV * step)); if (Math.abs(bob) + Math.abs(bobV) < 0.004) bob = bobV = 0; } hat.position.y = 0.5575 + Math.max(0, bob); // a hat hops when you land
-    root.updateMatrixWorld(true); scarf.update(step, pl); ghost();
+    piece(); root.updateMatrixWorld(true); scarf.update(step, pl); ghost();
+  }
+  // Coming back at a checkpoint: arms, legs, head and body fly in from all round and click into place one after the other
+  const PIECES = () => [[chest, 0, 1.1, -0.6, 0], [LL.u, 2.4, -0.4, 0.8, 0.12], [LR.u, -2.4, -0.4, 0.8, 0.24], [AL.u, 2.6, 1.4, 0, 0.36], [AR.u, -2.6, 1.4, 0, 0.48], [head, 0, 3, 0.4, 0.58]]; let home = null;
+  function piece() {
+    if (home) { for (const [o, p] of home) o.position.copy(p); home = null; } const k = C.build; if (k === null || k === undefined) return;
+    home = []; for (const [o, x, y, z, at] of PIECES()) { home.push([o, o.position.clone()]); const t = Math.max(0, 1 - Math.max(0, (k - at) / 0.32)), q = t * t; if (!q) continue; o.position.x += x * q; o.position.y += y * q; o.position.z += z * q; o.rotation.x += q * 5; o.rotation.z += q * 4 * Math.sign(x || 1); }
   }
   // Put the figure in a pose
   // Frames in between, so one thing runs into the next: two out of a trick, one between most other moves. From where the body was, the short way round
@@ -491,17 +499,17 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
       for (const [L, h, k, o, sd] of [[LL, t.Lh, t.Lk, t.Ls, 1], [LR, t.Rh, t.Rk, t.Rs, -1]]) { L.u.rotation.set(-(h + t.lean) * D, 0, o * sd * D); L.l.rotation.set(k * D, 0, 0); L.e.rotation.set((h - k) * 0.55 * D, 0, 0); }
   }
   // Your best run, racing you: the same figure posed a second time, copied, and drawn as a see-through chequer
-  const rivalM = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(0x4dbdff) } }, transparent: true, depthWrite: false, vertexShader: 'varying float z,s;varying vec3 k;\n#ifdef OWN\nattribute vec3 color;\n#endif\nuniform vec3 uC;void main(){k=uC;\n#ifdef OWN\nk=color;\n#endif\nvec4 m=modelViewMatrix*vec4(position,1.);z=-m.z;vec3 n=normalize(mat3(modelMatrix)*normal);s=n.y>.6?1.:abs(n.x)>.6?.66:.84;gl_Position=projectionMatrix*m;}',
-    fragmentShader: 'varying float z,s;varying vec3 k;void main(){ivec2 p=ivec2(gl_FragCoord.xy);if(z<16.&&((p.x+p.y)&1)==0)discard;gl_FragColor=vec4(k*s*mix(1.,1.25,smoothstep(10.,40.,z)),smoothstep(1.5,5.,z)*.95);}' });
+  const rivalM = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(0x4dbdff) }, uG: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: 'varying float z,s;varying vec3 k;\n#ifdef OWN\nattribute vec3 color;\n#endif\nuniform vec3 uC;void main(){k=uC;\n#ifdef OWN\nk=color;\n#endif\nvec4 m=modelViewMatrix*vec4(position,1.);z=-m.z;vec3 n=normalize(mat3(modelMatrix)*normal);s=n.y>.6?1.:abs(n.x)>.6?.66:.84;gl_Position=projectionMatrix*m;}',
+    fragmentShader: 'uniform float uG;varying float z,s;varying vec3 k;void main(){ivec2 p=ivec2(gl_FragCoord.xy);if(z<16.&&((p.x+p.y)&1)==0)discard;gl_FragColor=vec4(k*s*mix(1.,1.25,smoothstep(10.,40.,z)),smoothstep(1.5,5.,z)*.95*uG);}' });
   const bones = []; root.traverse(o => { if (o.isGroup) bones.push([o, V3(), new THREE.Quaternion(), V3()]); });
   // As many of them as you like at once. Each has a body, a colour and a stride of its own
   function racer() {
   const own = rivalM.clone(), rivalG = new THREE.Group(), rivals = parts.map(o => { const m = new THREE.Mesh(o.geometry, own); m.matrixAutoUpdate = false; m.renderOrder = 1; rivalG.add(m); return m; }), RV = { stride: 0, face: Math.PI, stateB: 0, last: '', held: Math.random() * 0.08 }; rivalG.visible = false; scene.add(rivalG);
   // One of the four rivals has a colour and things of their own on. Your own best run is plain blue
   const rivalK = rivalM.clone(); rivalK.defines = { OWN: 1 }; const rivalX = [hat, facing_, pack].map(o => { const m = new THREE.Mesh(new THREE.BufferGeometry(), rivalK); m.matrixAutoUpdate = false; m.renderOrder = 1; m.visible = false; rivalG.add(m); return { o, m }; }); let rivalW = 0;
-  function rivalWear(who) { rivalW = who; own.uniforms.uC.value.setHex(who ? who.tint : 0x4dbdff).multiplyScalar(who ? 0.8 : 1); const w = who && Wear.clean(who.look); [['hat', 'h1', 'h2', Wear.HATS], ['face', 'f1', 'f2', Wear.FACES], ['back', 'b1', 'b2', Wear.BACKS]].forEach(([k, a, b, l], n) => put(rivalX[n].m, w ? Wear.boxes(w[k], w[a], w[b], l) : [])); }
+  function rivalWear(who) { rivalW = who; own.uniforms.uC.value.setHex(who ? who.tint : 0x4dbdff).multiplyScalar(who ? 0.8 : 1); const w = who && Wear.clean(who.look); [['hat', 'h1', 'h2', Wear.HATS], ['face', 'f1', 'f2', Wear.FACES], ['back', 'b1', 'b2', Wear.BACKS]].forEach(([k, a, b, l], n) => put(rivalX[n].m, w ? Wear.boxes(w[k], w[a], w[b], l, undefined, k === 'face' ? Wear.boxes(w.hat, w.h1, w.h2) : null) : [])); }
   function rival(g, dt) {
-    rivalG.visible = !!g; if (!g) return; if ((g.who || null) !== rivalW) rivalWear(g.who || null); const s = g.speed; RV.stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt; rivalG.position.set(g.p.x, g.p.y, g.p.z); if ((RV.held += dt) < 1 / C.fps) return; RV.held = 0;
+    rivalG.visible = !!g; if (!g) return; own.uniforms.uG.value = rivalK.uniforms.uG.value = C.ghostN || 1; if ((g.who || null) !== rivalW) rivalWear(g.who || null); const s = g.speed; RV.stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt; rivalG.position.set(g.p.x, g.p.y, g.p.z); if ((RV.held += dt) < 1 / C.fps) return; RV.held = 0;
     const keep = [stride, face, flip, act, stateB]; for (const [o, p, q, k] of bones) { p.copy(o.position); q.copy(o.quaternion); k.copy(o.scale); }
     RV.stateB = g.state === RV.last ? RV.stateB + 1 : 0; RV.last = g.state; stride = RV.stride; face = RV.face; flip = 0; act = ''; stateB = RV.stateB; if (s > 0.6) face = RV.face = Math.atan2(g.v.x, g.v.z);
     strike(choose(g), g); root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { rivals[i].matrix.copy(o.matrixWorld); rivals[i].matrixWorldNeedsUpdate = true; }); for (const { o, m } of rivalX) if (m.visible) { m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate = true; }
@@ -526,7 +534,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     else if(kind<3.5)m=fract(gl_FragCoord.x/sz.x*9.)*.55+n.x*.45;else if(kind<4.5)m=(1.-n.y)*.6+rn(vec2(g.x,7.))*.4;else m=1.-(length((n-.5)*vec2(sz.x/sz.y,1.))/(.5*length(vec2(sz.x/sz.y,1.)))*.85+r*.15);
     float e=k*1.12-m;if(k>0.&&e>.06)discard;vec2 q=(gl_FragCoord.xy-.5*sz)/(1.+zoom)+.5*sz;vec3 c=first>.5?vec3(.05,.07,.17):texelFetch(t,ivec2(q),0).rgb;if(k>0.&&e>0.)c=vec3(.1,.95,.76);gl_FragColor=vec4(c,1.);}` }), wipeFS = new THREE.Mesh(quad.geometry, wipeQ); wipeFS.frustumCulled = false;
   const HO = { t: 0, k: 'run', end: 2.4, n: 0, held: 1, stride: 0, stateB: 0, beat: 0, last: '', shown: null, tween: 0, kind: '', turned: [0, 0, 0], y: 0, dir: 1, clock: 0, trick: '' }, holoPl = { speed: 14, state: 'run', v: { x: 0, y: 0, z: 14 }, inp: { x: 0, z: 1 }, ground: true, trick: null, drift: 0, getup: 0, wall: null };
-  function holoWear(w) { w = Wear.clean(w); [['hat', 'h1', 'h2', Wear.HATS], ['face', 'f1', 'f2', Wear.FACES], ['back', 'b1', 'b2', Wear.BACKS]].forEach(([k, a, b, l], n) => put(holoX[n].m, Wear.boxes(w[k], w[a], w[b], l))); }
+  function holoWear(w) { w = Wear.clean(w); [['hat', 'h1', 'h2', Wear.HATS], ['face', 'f1', 'f2', Wear.FACES], ['back', 'b1', 'b2', Wear.BACKS]].forEach(([k, a, b, l], n) => put(holoX[n].m, Wear.boxes(w[k], w[a], w[b], l, undefined, k === 'face' ? Wear.boxes(w.hat, w.h1, w.h2) : null))); }
   // Running in between, and something else each time: tricks from the whole list, slides, dashes, a wall run, a grind
   const HMOVES = ['trick', 'slide', 'trick', 'dash', 'trick', 'wall', 'trick', 'slide', 'grind'];
   function holoStep(dt) {
@@ -551,7 +559,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     renderer.autoClear = false; if (Q.wipe) { Q.zoom = (Q.zoom || 0) + dt * 0.02; const u = wipeQ.uniforms; u.t.value = snapT.texture; u.k.value = Q.k; u.kind.value = Q.kind; u.first.value = Q.first ? 1 : 0; u.zoom.value = Q.zoom; renderer.render(wipeFS, flatCam); }
     const u = holoQ.uniforms; u.t.value = holoT.texture; u.tm.value = HO.clock; u.calm.value = Q.still ? 1 : 0; renderer.render(holoFS, flatCam); renderer.autoClear = true;
   }
-  const DOWN = V3(0, -1, 0), bx = V3(), by = V3(), bz = V3(), qi = new THREE.Quaternion();
+  const DOWN = V3(0, -1, 0), bx = V3(), by = V3(), bz = V3(), qi = new THREE.Quaternion(), turnE = new THREE.Euler();
   // The body glides with the world on every frame, as it does in a run. Only the pose waits for its turn
   let low = 0; function tumble(pl) {
     const a = pl.rag.q[5], b = pl.rag.q[6], x = pos.x - pl.p.x, y = pos.y - pl.p.y, z = pos.z - pl.p.z, k = pl.rag.t < 0.01 ? 0 : 1, R = root.position; // pos runs a moment behind the physics, except right after the crash
@@ -561,11 +569,12 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const q = r.q, mid = (a, b) => V3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), hip = mid(q[5], q[6]);
     low = Math.min(...q.map(p => p.y)) - hip.y; root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1); spin.position.y = 0; spin.rotation.set(0, 0, 0); pelvis.position.y = 0; chest.rotation.set(0, 0, 0); head.rotation.set(0.3, 0, 0);
     by.copy(mid(q[1], q[2])).sub(hip).normalize(); bx.set(q[1].x - q[2].x, q[1].y - q[2].y, q[1].z - q[2].z); bz.crossVectors(bx, by).normalize(); bx.crossVectors(by, bz);
-    pelvis.quaternion.setFromRotationMatrix(M.makeBasis(bx, by, bz));
-    const aim = (a, b, inv) => tmp.set(q[b].x - q[a].x, q[b].y - q[a].y, q[b].z - q[a].z).normalize().applyQuaternion(inv);
+    turnE.setFromRotationMatrix(M.makeBasis(bx, by, bz)); const snap = v => Math.round(v / 0.436) * 0.436; pelvis.rotation.set(snap(turnE.x), snap(turnE.y), snap(turnE.z)); // held for a few frames and turned in steps, like the rest of the figure
+    if (r.t > 0.1 && Math.random() < 0.3 && !C.calm) { const g = () => (Math.random() < 0.5 ? -1 : 1) * 0.09; chest.position.x = g(); head.position.x = g(); } else chest.position.x = head.position.x = 0;
+    const aim = (a, b, inv) => tmp.set(q[b].x - q[a].x, q[b].y - q[a].y, q[b].z - q[a].z).normalize().applyQuaternion(inv), stiff = v => { v.set(Math.round(v.x * 2.5), Math.round(v.y * 2.5), Math.round(v.z * 2.5)); if (!v.lengthSq()) v.y = -1; return v.normalize(); };
     for (const [L, a, k, b] of [[AL, 1, 9, 3], [AR, 2, 10, 4], [LL, 5, 11, 7], [LR, 6, 12, 8]]) {
-      qi.copy(pelvis.quaternion).invert(); L.u.quaternion.setFromUnitVectors(DOWN, aim(a, k, qi));
-      qi.copy(pelvis.quaternion).multiply(L.u.quaternion).invert(); L.l.quaternion.setFromUnitVectors(DOWN, aim(k, b, qi)); L.e.rotation.set(0, 0, 0);
+      qi.copy(pelvis.quaternion).invert(); L.u.quaternion.setFromUnitVectors(DOWN, stiff(aim(a, k, qi)));
+      qi.copy(pelvis.quaternion).multiply(L.u.quaternion).invert(); L.l.quaternion.setFromUnitVectors(DOWN, stiff(aim(k, b, qi))); L.e.rotation.set(0, 0, 0);
     }
   }
   // The runner's own trail: a line of blocks let go behind them, so many a second however fast they go

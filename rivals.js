@@ -3,10 +3,10 @@ const Rivals = (() => {
   const C = (body, trim, o) => ({ body, trim, eye: 0xffffff, cut: 0, trail: 0, ...o });
   // In the order of the medals: Prism, Gold, Silver, Bronze
   const WHO = [
-    { name: 'Iris', medal: 'Prism', tint: 0xc77bff, look: C(0x3b2a7a, 0xff8ae2, { hat: 'halo', h1: 0xc77bff, h2: 0xffffff, back: 'wings', b1: 0xc77bff, b2: 0x6fe0ff, cut: 6, s1: 0xc77bff, s2: 0x6fe0ff, pat: 6 }) },
-    { name: 'Midas', medal: 'Gold', tint: 0xffc62b, look: C(0x5a3a10, 0xffc62b, { hat: 'crown', h1: 0xffc62b, h2: 0xe23b3b, cut: 8, s1: 0xe23b3b, s2: 0xffc62b, pat: 4 }) },
-    { name: 'Sterling', medal: 'Silver', tint: 0xc9d1dc, look: C(0x4d5872, 0xc9d1dc, { hat: 'top', h1: 0xc9d1dc, h2: 0x2f8dff, cut: 1, s1: 0xc9d1dc, s2: 0x2f8dff, pat: 1 }) },
-    { name: 'Rusty', medal: 'Bronze', tint: 0xd0824a, look: C(0x6b4630, 0xd0824a, { hat: 'cap', h1: 0xc4532b, h2: 0xe0c08a, cut: 2, s1: 0xc4532b, s2: 0xe0c08a }) }
+    { name: 'Mother', medal: 'Prism', tint: 0xc77bff, look: C(0x3b2a7a, 0xff8ae2, { hat: 'council', h1: 0xc77bff, h2: 0xffffff, face: 'more', back: 'god', b1: 0xc77bff, b2: 0x6fe0ff, cut: 6, s1: 0xc77bff, s2: 0x6fe0ff, pat: 6 }) },
+    { name: 'Gilded Gary', medal: 'Gold', tint: 0xffc62b, look: C(0x5a3a10, 0xffc62b, { hat: 'crown', face: 'drawer', f1: 0xffc62b, f2: 0xe23b3b, h1: 0xffc62b, h2: 0xe23b3b, cut: 8, s1: 0xe23b3b, s2: 0xffc62b, pat: 4 }) },
+    { name: 'Uncle Fork', medal: 'Silver', tint: 0xc9d1dc, look: C(0x4d5872, 0xc9d1dc, { hat: 'top', face: 'apple', h1: 0xc9d1dc, h2: 0x2f8dff, cut: 1, s1: 0xc9d1dc, s2: 0x2f8dff, pat: 1 }) },
+    { name: 'Damp Kevin', medal: 'Bronze', tint: 0xd0824a, look: C(0x6b4630, 0xd0824a, { hat: 'tap', back: 'fount', h1: 0xc4532b, h2: 0xe0c08a, cut: 2, s1: 0xc4532b, s2: 0xe0c08a }) }
   ];
   const RATE = 5, OUT = 10, N = 22, FINE = 10, kept = new Map();
   // The line that needs the least speeding up or slowing down

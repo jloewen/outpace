@@ -153,21 +153,21 @@
   L('monkeybars', 'Monkey Bars', 'garden', 'under n2 | posts n4 | under n3 z24 > | ysplit n2 | climber H30 | under n4 g70 z30 x14 < | posts n8 g34 | limbo n5 | under n5 z36 g80 D50', { pal: 'Lagoon', scenes: ['mills', 'balloons'], lamp: 'gold' });
   // Laps. Three rounds of the same track, or three rounds that are never the same
   const lap = (id, name, look, seq, over, laps = 3) => Levels.add(Kit.make({ id, name, cat: 'laps', look, seq, over, laps, seed: 11 + id.length, par: PAR[id] || 60 }));
-  lap('oval', 'Oval', 'meadow', 'run L70 k1 >58 gaps n3 g10 >58 | slide L110 D30 | hills n2', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'day' });
-  lap('figure', 'Figure Eight', 'neon', 'strip L40 | leap n2 >60 walls n3 >84 | slide L120 D36 x8 >60 ringrail n2 <70 | domino n6', { pal: 'Flamingo', scenes: ['signs', 'city'], lamp: 'dusk' });
+  lap('oval', 'Oval', 'meadow', 'run L70 k1 >58 gaps n3 g10 >58 | slide L170 D46 | hills n2', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'day' });
+  lap('figure', 'Figure Eight', 'neon', 'strip L40 | leap n2 >60 walls n3 >84 | slide L180 D54 x8 >60 ringrail n2 <70 | domino n6', { pal: 'Flamingo', scenes: ['signs', 'city'], lamp: 'dusk' });
   lap('speedbowl', 'Speedbowl', 'desert', 'luge L160 D44 n2 >70 | runway >70 | posts n4 | raildive D50 >60 | stones n5 g18', { pal: 'Saffron', scenes: ['mesas', 'mills'], lamp: 'gold' });
   lap('grandprix', 'Grand Prix', 'retro', 'strip L50 >60 | gauntlet L100 | ysplit n1 >60 | under n2 | leap n2 g28 >60 slalom L120 D40 n5', { pal: 'Miami', scenes: ['city', 'town'], lamp: 'dawn' }, 3);
-  lap('reshuffle', 'Reshuffle', 'blocks', 'steps4 n4 | doors n2 >58 shift L90 | slide L100 D28 >58 steps4 n5', { pal: 'Cassette', scenes: ['cargo', 'signs'], lamp: 'day' });
+  lap('reshuffle', 'Reshuffle', 'blocks', 'steps4 n4 | doors n2 >58 shift L90 | slide L150 D42 >58 steps4 n5', { pal: 'Cassette', scenes: ['cargo', 'signs'], lamp: 'day' });
   lap('turntable', 'Turntable', 'candy', 'shift L80 | swapyard c2 >60 doors n2 >60 steps4 n4 y4', { pal: 'Bubblegum', scenes: ['sweets', 'balloons'], lamp: 'dawn' }, 4);
   lap('shapeshift', 'Shapeshifter', 'circuit', 'swapyard c2 g52 D24 | doors n3 g36 >60 shift L90 | steps4 n4 g12 y4 >60', { pal: 'Noir', scenes: ['gears', 'neon'], lamp: 'odd' }, 4);
   // A rail or two among other things
   L('expresslane', 'Express Lane', 'neon', 'gaps n4 L16 g11 | runway | domino n9 > | run L70 k3 | ringrail n2 | stones n5 g18 < | strip L40 | sling n2', { pal: 'Flamingo', scenes: ['signs', 'city'], lamp: 'dusk' });
-  L('bobsled', 'Bobsled', 'snow', 'slide L120 D36 | raildive D60 | slide L160 D50 x12 w10 > | hills n3 | slalom L140 D44 n6 < | raildive D90 y18 | luge L180 D56 n3', { pal: 'Glacier', scenes: ['pines', 'peaks'], lamp: 'dawn' });
+  L('bobsled', 'Bobsled', 'snow', 'slide L180 D54 | raildive D60 | slide L240 D76 x12 w10 > | hills n3 | slalom L140 D44 n6 < | raildive D90 y18 | luge L180 D56 n3', { pal: 'Glacier', scenes: ['pines', 'peaks'], lamp: 'dawn' });
   L('funicular', 'Funicular', 'desert', 'walls n3 | climber H30 | terrace n3 r9 k0 > | cliffs n2 g38 | climber L160 H54 x16 < | split n2 | leapwall n2 | climber L200 H70', { pal: 'Terracotta', scenes: ['mesas', 'mills'], lamp: 'gold' });
   L('skyhook', 'Skyhook', 'candy', 'hoops k0 n6 L40 | sling n1 r10 | pads n4 g17 > | ringrail n3 | toss n2 r14 < | leap n2 g30 | sling n2 g100 r14 | hoops k0 n6 L40', { pal: 'Lagoon', scenes: ['balloons', 'isles'], lamp: 'day' });
   // Things that move
-  L('baggage', 'Baggage Claim', 'blocks', 'belts n4 | gaps n4 g12 | belts n5 g12 > | hop n8 | belts n6 L40 v20 | slide L90 D26 < | sway n4 | belts n7 L30 g14 v22', { pal: 'Cassette', scenes: ['cargo', 'signs'], lamp: 'dawn' });
+  L('baggage', 'Baggage Claim', 'blocks', 'belts n4 | gaps n4 g12 | belts n5 g12 > | hop n8 | belts n6 L40 v20 | slide L140 D40 < | sway n4 | belts n7 L30 g14 v22', { pal: 'Cassette', scenes: ['cargo', 'signs'], lamp: 'dawn' });
   L('rushhour', 'Rush Hour', 'retro', 'crossing n4 | express L130 | crossing n6 v32 g32 > | belts n3 | express L170 v30 | crawl n4 < | crossing n8 v40 g30 | rail L140 D30 | express L150 v34', { pal: 'Miami', scenes: ['city', 'town'], lamp: 'dusk' });
   L('swingshift', 'Swing Shift', 'amber', 'sway n5 | lifts n1 | sway n7 r1 > | ferry n2 | lifts n2 H12 | sway n9 g16 r1.5 < | ferry n2 g46 | belts n3 | lifts n2 H14', { scenes: ['gears', 'mills'], lamp: 'gold' });
-  L('upsidedown', 'Upside Down', 'candy', 'ceiling n1 | leap n2 g26 | ceiling n2 g75 > | walls n4 | ceiling n3 g80 < | slide L120 D36 x8 | ceiling n3 g90 v70', { pal: 'Bubblegum', scenes: ['sweets', 'balloons'], lamp: 'dawn' });
+  L('upsidedown', 'Upside Down', 'candy', 'ceiling n1 | leap n2 g26 | ceiling n2 g75 > | walls n4 | ceiling n3 g80 < | slide L180 D54 x8 | ceiling n3 g90 v70', { pal: 'Bubblegum', scenes: ['sweets', 'balloons'], lamp: 'dawn' });
 })();

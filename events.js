@@ -66,7 +66,7 @@ const Events = (() => {
   }
   const bend = T => { if (now && now.e.bend && moves()) now.e.bend(T); if (using && using.e.bend) using.e.bend(T); };
   // What the sky looks like with the weather on top of what you chose for your sandbox
-  const mood = m => { if (!now) return m; const l = now.e.look || {}; return { ...m, time: l.time || m.time, clear: m.clear * (l.air || 1), clouds: m.clouds * (l.clouds || 1), fall: l.fall || m.fall, many: l.fall ? l.many || 1 : m.many }; };
+  const mood = m => { if (!now) return m; const l = now.e.look || {}; return { ...m, time: l.time || m.time, clear: m.clear * (l.air > 0 && l.air < 1 ? 1 - (1 - l.air) * 0.55 : l.air || 1), clouds: m.clouds * (l.clouds || 1), fall: l.fall || m.fall, many: l.fall ? l.many || 1 : m.many }; };
   const show = on => { if (on) init(); if (G) G.visible = on; };
   function clear() { now = rare = held = using = null; shake = 0; wait = 45; rareWait = 80; hide(); }
 
