@@ -47,6 +47,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `courses.js` | Races you lay out yourself in the sandbox |
 | `train.js` | The train in the sandbox |
 | `odd.js` | The dread: what moves behind the menus, the lines on the pages, and when it notices you. One switch in Dev mode |
+| `dread.js` | The dread in the world: watchers, the big visits, the eye over the next gate, the hand under a fall, what grows on you in a combo |
+| `cosm.js` | The dread round the in-game displays: night sky behind the numbers, limbs and an eye outside |
 | `stuff.js` | Furniture, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |

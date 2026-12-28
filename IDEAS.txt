@@ -13,7 +13,7 @@ AI   Online boards and races (after that)
 QUESTIONS FOR YOU
 1. Is surfing smooth now?
 2. Is the flood too slow or too fast?
-3. Too much horror, too little, or right?
+3. Which horror is best? Which is annoying?
 4. Is the train too hard to catch?
 5. Real name and icon for a store page?
 
@@ -29,6 +29,9 @@ ADD LATER (all AI)
 [ ] 8. Get inside the train
 [ ] 9. Feed the cats, or do not
 [ ] 10. Flood tower with other floods: sand, teeth, light
+[ ] 11. Hide from a watcher for a prize
+[ ] 12. Ride the thing that swims past
+[ ] 13. Go in one of the floating doors
 
 MAYBE REMOVE
 [ ] 1. Menu shapes nobody picks (there are 6)
