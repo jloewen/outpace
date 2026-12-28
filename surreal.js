@@ -78,5 +78,5 @@ self.Surreal = (() => {
     const K = KINDS[now], m = o.pal && o.pal.mat || {}, h = [hex(m.body), hex(m.accent), hex(m.leaf), hex(m.glow), o.look ? o.look.body : INK, o.look ? o.look.trim : RED]; n = 0; yaw = (o.at !== undefined ? o.at : (seed % 628) / 100) + (o.still ? 0 : K[1] * T); up = 0; K[2](T, h, o.p); mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
   const hide = () => { if (mesh) mesh.visible = false; };
-  return { KINDS, LEVELS, POOL, pick, draw, hide, set dread(v) { dread = v; }, set near(v) { near = v; }, DREAD, get now() { return now; }, get boxes() { return n; } };
+  return { get yaw() { return yaw; }, yawOf: (k, w) => hash(k + (w || '')) % 628 / 100 + (KINDS[k] ? KINDS[k][1] * T : 0), KINDS, LEVELS, POOL, pick, draw, hide, set dread(v) { dread = v; }, set near(v) { near = v; }, DREAD, get now() { return now; }, get boxes() { return n; } };
 })();

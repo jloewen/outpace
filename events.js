@@ -4,11 +4,11 @@ const Events = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // look: what the sky does. time = its colors, air = how clear, fall = what comes down, many = how much of it
   const WEATHER = {
-    rain: { name: 'Rain', text: 'Slides keep more speed', look: { fall: 'rain', many: 1.2, air: 0.8 }, bend: T => { T.slideFric *= 0.3; T.slideDrag *= 0.5; } },
-    snow: { name: 'Snow', text: 'Clean landings pay more. Running is slower', look: { fall: 'snow', many: 1.4, air: 0.75 }, bend: T => { T.run *= 0.9; T.landPay *= 1.7; T.landWin *= 1.4; T.splat *= 1.6; } },
+    rain: { name: 'Rain', text: 'Slides keep more speed', look: { fall: 'rain', many: 1.2 }, bend: T => { T.slideFric *= 0.3; T.slideDrag *= 0.5; } },
+    snow: { name: 'Snow', text: 'Clean landings pay more. Running is slower', look: { fall: 'snow', many: 1.4 }, bend: T => { T.run *= 0.9; T.landPay *= 1.7; T.landWin *= 1.4; T.splat *= 1.6; } },
     wind: { name: 'Strong wind', text: 'It pushes you one way. Go with it for speed', look: { fall: 'leaves', many: 1.3, clouds: 1.8 }, start: o => { const a = rnd(0, 6.283); o.dir = [Math.cos(a), Math.sin(a)]; }, step: (o, p, dt) => { if (p.hang || p.man || p.rag || p.rail) return; const along = p.v.x * o.dir[0] + p.v.z * o.dir[1], k = (p.ground ? 7 : 15) * clamp((62 - along) / 30, 0, 1) * dt; p.v.x += o.dir[0] * k; p.v.z += o.dir[1] * k; } },
     fog: { name: 'Fog', text: 'Perfect dash jumps give more speed', look: { time: 'mist', air: 0.42 }, bend: T => { T.boost *= 1.5; } },
-    heat: { name: 'Heat wave', text: 'Stamina comes back twice as fast', look: { time: 'gold', air: 0.85 }, bend: T => { T.stamRegen *= 2; T.stamRegenAir *= 0.5; } },
+    heat: { name: 'Heat wave', text: 'Stamina comes back twice as fast', look: { time: 'gold' }, bend: T => { T.stamRegen *= 2; T.stamRegenAir *= 0.5; } },
     thin: { name: 'Thin air', text: 'Less gravity', look: { time: 'dawn', air: 1.2, clouds: 0.3 }, bend: T => { T.gravUp *= 0.62; T.gravDown *= 0.62; } },
     sand: { name: 'Sandstorm', text: 'A higher top speed', look: { time: 'gold', air: 0.45, fall: 'embers', many: 1.2 }, bend: T => { T.maxSpeed *= 1.35; T.soft *= 1.5; } },
     aurora: { name: 'Northern lights', text: 'Wall jumps give more speed', look: { time: 'neon', air: 1.1, fall: 'sparks', many: 0.8 }, bend: T => { T.wallBoost *= 1.8; T.wallTime *= 1.5; } },
@@ -16,14 +16,14 @@ const Events = (() => {
   };
   const DISASTER = {
     storm: { name: 'Thunderstorm', text: 'Each lightning strike fills your stamina', look: { time: 'storm', fall: 'rain', many: 2, air: 0.55, clouds: 2 }, start: o => { o.next = 4; }, step: (o, p, dt) => { if ((o.next -= dt) > 0) return; o.next = rnd(4, 9); const a = rnd(0, 6.283), d = rnd(20, 90); bolt([p.p.x + Math.cos(a) * d, p.p.y - 6, p.p.z + Math.sin(a) * d]); p.stam = Math.max(p.stam, TUNE.stamina); say('thunder', d); } },
-    quake: { name: 'Earthquake', text: 'Jumps go higher. Jolts throw you up', look: { air: 0.85 }, secs: 40, bend: T => { T.jump *= 1.3; T.launch *= 1.25; T.wallUp *= 1.2; }, start: o => { o.next = 3; }, step: (o, p, dt) => { if ((o.next -= dt) > 0) return; o.next = rnd(4, 7); shake = 1; say('jolt'); if (p.ground && !p.rag && !p.hang && !p.man) { p.v.y = Math.max(p.v.y, 17); p.ground = false; p.airT = 0; p.state = 'air'; } } },
-    tornado: { name: 'Tornado', text: 'Get close and it carries you up', look: { time: 'storm', air: 0.7, fall: 'leaves', many: 1.6, clouds: 2 }, start: (o, p) => { const a = rnd(0, 6.283); o.at = [p.p.x + Math.cos(a) * 130, p.p.y - 14, p.p.z + Math.sin(a) * 130]; }, step: (o, p, dt) => {
+    quake: { name: 'Earthquake', text: 'Jumps go higher. Jolts throw you up', look: {}, secs: 40, bend: T => { T.jump *= 1.3; T.launch *= 1.25; T.wallUp *= 1.2; }, start: o => { o.next = 3; }, step: (o, p, dt) => { if ((o.next -= dt) > 0) return; o.next = rnd(4, 7); shake = 1; say('jolt'); if (p.ground && !p.rag && !p.hang && !p.man) { p.v.y = Math.max(p.v.y, 17); p.ground = false; p.airT = 0; p.state = 'air'; } } },
+    tornado: { name: 'Tornado', text: 'Get close and it carries you up', look: { time: 'storm', fall: 'leaves', many: 1.6, clouds: 2 }, start: (o, p) => { const a = rnd(0, 6.283); o.at = [p.p.x + Math.cos(a) * 130, p.p.y - 14, p.p.z + Math.sin(a) * 130]; }, step: (o, p, dt) => {
       const dx = p.p.x - o.at[0], dz = p.p.z - o.at[2], d = Math.hypot(dx, dz) || 1, v = d > 260 ? 60 : 11; o.at[0] += dx / d * v * dt; o.at[2] += dz / d * v * dt; o.at[1] += (p.p.y - 26 - o.at[1]) * Math.min(1, dt * 0.4);
       if (d < 17 && !p.rag && !p.hang && !p.man && !p.rail) { const k = 1 - d / 22; if (p.ground) { p.ground = false; p.state = 'air'; p.airT = 0; } p.v.y = Math.min(46, p.v.y + 95 * k * dt + 20 * dt); p.v.x += (-dz / d * 52 - dx / d * 12) * k * dt; p.v.z += (dx / d * 52 - dz / d * 12) * k * dt; } } },
-    meteors: { name: 'Meteor shower', text: 'Each impact throws you. Use the blast', look: { time: 'dusk', air: 0.9, fall: 'embers', many: 0.7 }, start: o => { o.next = 1.5; o.l = []; }, step: (o, p, dt) => {
+    meteors: { name: 'Meteor shower', text: 'Each impact throws you. Use the blast', look: { time: 'dusk', fall: 'embers', many: 0.7 }, start: o => { o.next = 1.5; o.l = []; }, step: (o, p, dt) => {
       if ((o.next -= dt) <= 0) { o.next = rnd(0.9, 1.8); const x = p.p.x + p.v.x * 1.5 + rnd(-34, 34), z = p.p.z + p.v.z * 1.5 + rnd(-34, 34), h = World.below(x, p.p.y + 40, z, 120), y = h ? h.h : p.p.y - 20; o.l.push({ to: [x, y, z], t: 1.5 }); }
       for (const m of o.l) { m.t -= dt; if (m.t > 0 || m.hit) continue; m.hit = true; blast(m.to); const dx = p.p.x - m.to[0], dy = p.p.y + 1 - m.to[1], dz = p.p.z - m.to[2], d = Math.hypot(dx, dy, dz) || 1; say('hit', d); if (d < 60) shake = Math.max(shake, 0.9 * (1 - d / 60)); if (d < 13 && !p.hang && !p.man && !p.rail && !p.rag) { const h = Math.hypot(dx, dz) || 1, k = 1 - d / 20; p.ground = false; p.state = 'air'; p.airT = 0; p.v.y = Math.max(p.v.y, 24 * k + 6); p.v.x += dx / h * 34 * k; p.v.z += dz / h * 34 * k; } } o.l = o.l.filter(m => m.t > -0.2); } },
-    vents: { name: 'Hot vents', text: 'Hot air rises. You fall much slower', look: { time: 'dusk', fall: 'embers', many: 1.8, air: 0.7 }, bend: T => { T.gravDown *= 0.4; T.fall *= 0.45; T.crash *= 1.2; } }
+    vents: { name: 'Hot vents', text: 'Hot air rises. You fall much slower', look: { time: 'dusk', fall: 'embers', many: 1.8 }, bend: T => { T.gravDown *= 0.4; T.fall *= 0.45; T.crash *= 1.2; } }
   };
   // Power you can carry, one at a time, used with a button. use() starts it, step() runs while it lasts
   const facing = p => { const l = Math.hypot(p.v.x, p.v.z); return l > 2 ? [p.v.x / l, p.v.z / l] : [p.dir.x, p.dir.z]; };
@@ -52,28 +52,30 @@ const Events = (() => {
   const link = api => { A = api; say = api.sound; };
   const rate = k => (A.S[k] ?? 100) / 100, moves = () => A.S.wxMove !== false;
   function begin(id, p) { const e = WEATHER[id] || DISASTER[id]; if (!e) return false; end(true); const o = { id, e, t: 0, left: (e.secs || rnd(55, 85)), bad: !!DISASTER[id] }; if (e.start) e.start(o, p); now = o; last = id; A.changed(); A.tell(e.name, moves() ? e.text : '', o.bad ? 'bad' : ''); return true; }
-  function end(quiet) { if (!now) return; now = null; wait = rnd(50, 110); if (!quiet) A.changed(); }
+  function end(quiet) { if (!now) return; now = null; wait = rnd(110, 220); if (!quiet) A.changed(); }
   function beginRare(id, p) { const e = RARE[id], o = { id, e, t: 0, left: e.secs }; if (e.start(o, p) === false) return false; rare = o; lastRare = id; A.tell(e.name, e.text, 'rare'); return true; }
   function give(id) { held = { id, e: ITEMS[id], left: ITEMS[id].uses || 1 }; A.tell(held.e.name, held.e.text + '. Press ' + A.key(), 'rare'); say('item'); }
   function use(p) { if (!held) return false; const h = held; if (p.rag) return true; say('use'); if (h.e.fire) { h.e.fire(p); if (--h.left <= 0) held = null; } else { using = { ...h, t: h.e.secs }; held = null; A.changed(); } return true; }
+  // Out of time, it still waits until it has been off the screen for half a second
+  const unseen = (o, r, h, dt) => { const l = o.l && o.id === 'meteors' ? [] : o.at ? [o.at] : []; o.lost = l.some(q => [0, h].some(y => View.sees(q[0], q[1] + y, q[2], r))) ? 0 : (o.lost || 0) + dt; return !l.length || o.lost > 0.5; };
   function step(p, dt, inp) {
     const W = rate('wxN'), D = rate('disN'), R = rate('rareN'); shake = Math.max(0, shake - dt * 1.6);
-    if (now) { now.t += dt; now.left -= dt; if (now.e.step && moves()) now.e.step(now, p, dt); if (now.left <= 0) end(); }
-    else if (W + D > 0) { wait -= dt * Math.max(W, D * 0.4); if (wait <= 0) { const bad = Math.random() * (W + D * 0.4) > W, l = Object.keys(bad ? DISASTER : WEATHER).filter(k => k !== last); begin(pick(l), p); } }
-    if (rare) { rare.t += dt; rare.left -= dt; if (rare.e.step(rare, p, dt)) { const r = rare, g = r.e.gives(r); rare = null; rareWait = rnd(110, 220); ring(r.at, 0xffe45e); say('got'); A.won(r.id, r.e.coins || 0); if (g) give(g); } else if (rare.left <= 0) { rare = null; rareWait = rnd(90, 180); } }
+    if (now) { now.t += dt; now.left -= dt; if (now.e.step && moves()) now.e.step(now, p, dt); if (now.left <= 0 && unseen(now, 20, 55, dt)) end(); }
+    else if (W + D > 0) { wait -= dt * Math.max(W, D * 0.4); if (wait <= 0) { const bad = Math.random() * (W + D * 0.12) > W, l = Object.keys(bad ? DISASTER : WEATHER).filter(k => k !== last && (bad || !THICK.includes(k) || Math.random() < 0.2)); begin(pick(l), p); } }
+    if (rare) { rare.t += dt; rare.left -= dt; if (rare.e.step(rare, p, dt)) { const r = rare, g = r.e.gives(r); rare = null; rareWait = rnd(110, 220); ring(r.at, 0xffe45e); say('got'); A.won(r.id, r.e.coins || 0); if (g) give(g); } else if (rare.left <= 0 && unseen(rare, 9, 40, dt)) { rare = null; rareWait = rnd(90, 180); } }
     else if (R > 0 && !A.busy()) { rareWait -= dt * R; if (rareWait <= 0) { rareWait = 25; beginRare(pick(Object.keys(RARE).filter(k => k !== lastRare)), p); } }
     if (using) { using.t -= dt; if (using.e.step) using.e.step(p, dt, using, inp); if (using.t <= 0) { using = null; A.changed(); } }
   }
   const bend = T => { if (now && now.e.bend && moves()) now.e.bend(T); if (using && using.e.bend) using.e.bend(T); };
   // What the sky looks like with the weather on top of what you chose for your sandbox
-  const mood = m => { if (!now) return m; const l = now.e.look || {}; return { ...m, time: l.time || m.time, clear: m.clear * (l.air > 0 && l.air < 1 ? 1 - (1 - l.air) * 0.55 : l.air || 1), clouds: m.clouds * (l.clouds || 1), fall: l.fall || m.fall, many: l.fall ? l.many || 1 : m.many }; };
+  const THICK = ['fog', 'sand'], mood = m => { if (!now) return m; const l = now.e.look || {}; return { ...m, time: l.time || m.time, clear: m.clear * (l.air > 0 && l.air < 1 ? 1 - (1 - l.air) * 0.55 : l.air || 1), clouds: m.clouds * (l.clouds || 1), fall: l.fall || m.fall, many: l.fall ? l.many || 1 : m.many }; };
   const show = on => { if (on) init(); if (G) G.visible = on; };
-  function clear() { now = rare = held = using = null; shake = 0; wait = 45; rareWait = 80; hide(); }
+  function clear() { now = rare = held = using = null; shake = 0; wait = 90; rareWait = 80; hide(); }
 
   // ---------- how it looks: plain blocks of light, in steps like everything else ----------
   let G = null, box, bits = [], pops = [], flash = 0; const GLOW = {};
   function make(col, o) { const m = new THREE.Mesh(box, GLOW[col + '/' + (o || 1)] || (GLOW[col + '/' + (o || 1)] = new THREE.MeshBasicMaterial({ color: col, transparent: !!o, opacity: o || 1, depthWrite: !o }))); m.frustumCulled = false; G.add(m); return m; }
-  function init() { if (G) return; G = new THREE.Group(); box = new THREE.BoxGeometry(1, 1, 1); View.scene.add(G); }
+  function init() { if (G) return; G = new THREE.Group(); box = new THREE.BoxGeometry(1, 1, 1); View.scene.add(G); for (const o of [0, 0.5]) { const m = make(0xffffff, o); m.scale.set(0.001, 0.001, 0.001); pops.push({ m, v: [0, 0, 0], t: 0.6, T: 0.6, s: 0, bolt: true }); } }
   const hide = () => { if (G) { for (const m of G.children.slice()) G.remove(m); } bits = []; pops = []; };
   function pop(at, col, n, v, life) { if (!G || A.S.still && n > 12) n = Math.min(n, 12); if (!G) return; for (let k = 0; k < n; k++) { const m = make(col), a = rnd(0, 6.283), u = rnd(0.1, 1); m.position.set(...at); pops.push({ m, v: [Math.cos(a) * v * rnd(0.4, 1), u * v, Math.sin(a) * v * rnd(0.4, 1)], t: life, T: life, s: rnd(0.3, 0.9) }); } }
   const blast = at => { pop(at, 0xffb03d, 18, 26, 0.7); pop(at, 0xff5a2e, 10, 14, 0.9); }, ring = (at, col) => pop(at, col, 16, 16, 0.6);
@@ -82,7 +84,7 @@ const Events = (() => {
   function draw(dt, p, clock) {
     if (!G) return; const T = Math.floor(clock * 12) / 12; flash = Math.max(0, flash - dt * 5); for (const b of bits) b.on = false; let n = 0;
     const put = (col, x, y, z, sx, sy, sz, ry = 0, o = 0) => { let b = bits[n]; if (!b || b.col !== col || b.o !== o) { if (b) G.remove(b.m); b = bits[n] = { m: make(col, o), col, o }; } n++; b.on = true; b.m.position.set(x, y, z); b.m.scale.set(sx, sy, sz); b.m.rotation.set(0, ry, 0); };
-    if (rare) { const [x, y, z] = rare.at, blink = rare.left < 10 && Math.floor(clock * 4) % 2; if (!blink) {
+    if (rare) { const [x, y, z] = rare.at, blink = false; if (!blink) {
       if (rare.id === 'star') { for (let k = 0; k < 3; k++) put(k ? 0xfff6c0 : 0xffd23f, x, y, z, 2.6 - k * 0.7, 2.6 - k * 0.7, 2.6 - k * 0.7, T * (2 + k) + k); if (rare.fall > 0) for (let k = 1; k < 9; k++) { const d = rare.from.map((v, i) => v - rare.to[i]), l = Math.hypot(...d); put(0xffe9a0, x + d[0] / l * k * 7, y + d[1] / l * k * 7, z + d[2] / l * k * 7, 2 - k * 0.2, 2 - k * 0.2, 2 - k * 0.2, T * 3); } else put(0xffe45e, x, y + 130, z, 1.6, 260, 1.6, T * 0.5, 0.4); }
       else if (rare.id === 'crate') { put(0x9a6236, x, y, z, 2.4, 2.4, 2.4, T * 0.4); put(0xffc62b, x, y, z, 2.5, 0.5, 2.5, T * 0.4); for (let k = 0; k < 4; k++) put([0xff6f57, 0xffffff, 0xff6f57, 0xffffff][k], x, y + 7 + k * 1.3, z, [3.4, 5.4, 5.4, 3.4][k], 1.3, [3.4, 5.4, 5.4, 3.4][k], T * 0.4); put(0x6b4630, x, y + 3.8, z, 0.2, 5, 0.2); }
       else if (rare.id === 'drone') { put(0xffc62b, x, y, z, 1.8, 0.8, 1.8, T * 2); put(0xfff2a0, x, y + 0.6, z, 0.8, 0.6, 0.8, -T * 3); for (let k = 0; k < 4; k++) { const a = k * 1.571 + T * 2; put(0xffffff, x + Math.cos(a) * 1.7, y + 0.3, z + Math.sin(a) * 1.7, 1.2, 0.12, 0.3, -T * 20 + k); } put(0xffc62b, x, y + 40, z, 0.5, 74, 0.5, 0, 0.3); }

@@ -80,7 +80,7 @@ class Player {
     this.dashT = -1; this.dashAir = false; this.dashSpd = 0; this.dir = { x: 0, z: -1 }; this.dashCd = 0;
     this.slide = false; this.slideCd = 0; this.slideMin = 0;
     this.wall = null; this.wallT = 0; this.wallAge = 9; this.wallRun = 0; this.wallLock = 0; this.wallHops = 0; this.lastWall = null; this.fat = 1; this.pre = { x: 0, z: 0 };
-    this.ice = this.mag = this.charge = this.bumpT = this.surf = 0; this.surfN = this.surfI = null; this.rope = null; this.ropeLock = 0; this.bal = {}; this.strafed = 0; this.sway = this.lookV = 0; this.lookA = null; this.surfOn = 0; this.loose = 0; this.man = null; this.hang = null; this.lead = 0; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.rail = null; this.railLock = 0; this.lastRail = null; this.trick = null; this.trickBuf = 0; this.tricks = 0; this.lastTrick = ''; this.ceil = 0; this.ceilKey = null; this.drift = 0; this.driftWay = 0; this.driftN = 0; this.driftGap = 0; this.head = this.bend = 0; this.plunge = 0; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
+    this.arc = null; this.late = false; this.ice = this.mag = this.charge = this.bumpT = this.surf = 0; this.surfN = this.surfI = null; this.rope = null; this.ropeLock = 0; this.bal = {}; this.strafed = 0; this.sway = this.lookV = 0; this.lookA = null; this.surfOn = 0; this.loose = 0; this.man = null; this.hang = null; this.lead = 0; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.rail = null; this.railLock = 0; this.lastRail = null; this.trick = null; this.trickBuf = 0; this.tricks = 0; this.lastTrick = ''; this.ceil = 0; this.ceilKey = null; this.drift = 0; this.driftWay = 0; this.driftN = 0; this.driftGap = 0; this.head = this.bend = 0; this.plunge = 0; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get dashFrac() { return this.dashT < 0 ? -1 : this.dashT / (this.dashAir ? TUNE.airDashTime : TUNE.dashTime); }
@@ -101,6 +101,8 @@ class Player {
     if (this.stam > stam + 1e-3) this.emit('won', this.stam - stam); this.comboLog.push(kind); if (this.comboLog.length > 4) this.comboLog.shift();
     this.combo = Math.min(10, this.combo + pts / (1 + 0.5 * seen) / (1 + 0.15 * was)); const full = TUNE.comboTime - was * 0.15;
     this.comboT = pts >= 0.5 ? full : Math.min(full, Math.max(0, this.comboT) + 1.4); const now = Math.floor(this.combo); this.comboTop = Math.max(this.comboTop, now);
+    // The top of the combo gives a shove, the way you are already going
+    if (now === 10 && was < 10 && TUNE.combo > 0 && this.ride <= 0 && !this.rag && !this.rail && !this.hang && !this.man && this.speed > 6) this.setH(this.v.x, this.v.z, this.speed + Math.max(9, this.gain(18)));
     this.on("combo", { name, up: now > was, level: now });
   }
   comboStep(dt) {
@@ -122,6 +124,8 @@ class Player {
   // i: {x,z} world-space wish direction (length 0..1), jumpP/dashP/slideP = pressed this tick, jump/slide = held
   step(i, dt) {
     const T = TUNE, v = this.v, len = Math.hypot(i.x, i.z); let wl = Math.min(1, len), wx = wl ? i.x / len : 0, wz = wl ? i.z / len : 0;
+    // In a level hoops carry you all the way. A jump pressed just before you come down waits until you do
+    if (World.course && this.hoopStr && this.ride > dt && !this.ground) { if (i.jumpP) this.late = this.ride < 0.25; i = { ...i, jump: false, slide: false, jumpP: false, dashP: false, slideP: false }; } else if (this.late) { this.late = false; i = { ...i, jumpP: true }; }
     this.inp = i; this.drop = false;
     { const b = this.deck; if (b && this.ground && b.m) { this.p.x += b.m[0]; this.p.y += b.m[1]; this.p.z += b.m[2]; } } // standing on something that moves
     this.buf = i.jumpP ? T.buffer : this.buf - dt;
@@ -169,7 +173,7 @@ class Player {
     }
 
     this.pour(wx, wz, wl, dt); this.bring(dt);
-    this.ride -= dt; this.shield -= dt; if (this.ground || i.jumpP || i.dashP || i.slideP) this.ride = 0; const riding = this.ride > 0; this.dropStep(i, riding);
+    this.ride -= dt; this.shield -= dt; if (this.ground || i.jumpP || i.dashP || i.slideP) this.ride = 0; const riding = this.ride > 0; if (this.arc && this.ground) { const a = this.arc, d = Math.hypot(a.w[0], a.w[2]); this.setH(a.w[0], a.w[2], d); } if (!riding) this.arc = null; else if (this.arc) this.hoopArc(dt); this.dropStep(i, riding);
 
     // ---- ground / air control ----
     if (this.ground && i.slideP && this.ledgeT > 0) this.ledgeBoost(wl ? wx : v.x, wl ? wz : v.z);
@@ -411,7 +415,7 @@ class Player {
 
   // Wind carries you toward its own speed; you can still steer against it
   air(dt) {
-    this.inWind = null; const p = this.p, v = this.v; if (World.course && this.jetStep(dt)) return;
+    this.inWind = null; const p = this.p, v = this.v; if (World.course && this.ride > 0) return; if (World.course && this.jetStep(dt)) return; // a hoop's throw goes where it aims
     for (const w of World.vols(p.x, p.y, p.z)) if (w.type === 'wind' && p.x > w.lo[0] && p.x < w.hi[0] && p.y > w.lo[1] - 1 && p.y < w.hi[1] && p.z > w.lo[2] && p.z < w.hi[2]) {
       this.inWind = w; const k = Math.min(1, (w.v[1] > 0 ? 1.6 : 3.2) * dt); // rising air only ever lifts you: what you came in with is yours
        if (w.v[1]) { v.y += (w.v[1] - v.y) * k + (this.ground ? 0 : 30 * dt); if (w.v[1] > 0 && this.ground && !this.slide) { v.y = Math.max(v.y, 7); this.ground = false; this.jumped = true; } if (w.v[1] > 0) this.rising = false; }
@@ -436,21 +440,49 @@ class Player {
     }
     return false;
   }
-  // Flying through a hoop shoots you along the way it faces. Hoops on a string carry you straight to the next one; jump, dash or slide to bail out
+  // Flying through a hoop shoots you along the way it faces. Hoops on a string carry you straight to the next one. In the sandbox a jump, dash or slide lets go
   // What a hoop would do to you going through it one way (sg 1) or the other (-1). The arrows on screen are drawn from this too
+  // In a level a hoop only ever sends you on: to the next hoop, and from the last one onto the platform that comes after it
+  hoopLand(h) {
+    if (h.land !== undefined) return h.land; h.land = null; const R = World.course && World.course.route; if (!R || !h.str) return null; const D = h.d, f = Math.hypot(D[0], D[2]) || 1, seen = r => { const x = r[0] - h.x, z = r[2] - h.z, l = Math.hypot(x, z); return { l, k: (x * D[0] + z * D[2]) / (l * f || 1) }; };
+    let i = R.findIndex(r => Math.hypot(r[0] - h.x, r[1] + 0.9 - h.y, r[2] - h.z) < 2.5), near = 1e9; if (i < 0) { R.forEach((r, n) => { const q = seen(r); if (q.k > 0.5 && q.l > 9 && q.l < 90 && Math.abs(r[1] - h.y) < 45 && q.l < near && World.below(r[0], r[1] + 1, r[2], 4)) { near = q.l; i = n - 1; } }); }
+    // A hoop beside the line: a floor straight ahead of it, or a little to either side. Else the next point of the line
+    if (!h.next && i < 0 || i >= 0 && near < 1e9) { for (const a of [0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4]) { const X = (D[0] * Math.cos(a) - D[2] * Math.sin(a)) / f, Z = (D[2] * Math.cos(a) + D[0] * Math.sin(a)) / f; for (let m = 12; m <= 44; m += 4) { const w = World.below(h.x + X * m, h.y + 2, h.z + Z * m, 22), e = w && World.below(h.x + X * (m + 6), h.y + 2, h.z + Z * (m + 6), 22); if (w && e && Math.abs(w.h - e.h) < 1.5 && w.h < h.y - 1) return h.land = [h.x + X * (m + 3), w.h, h.z + Z * (m + 3)]; } }
+      let best = null, d = 1e9; for (const r of R) { const q = seen(r); if (q.k > 0.6 && q.l > 14 && q.l < 60 && Math.abs(r[1] - h.y) < 24 && q.l < d) { d = q.l; best = r; } } return h.land = best && [best[0], best[1] + 1, best[2]]; }
+    // The first place on the way that has a floor, then on along it, to a third of the way or 34 m out
+    for (let n = i + 1; n < Math.min(R.length, i + 6); n++) { const a = R[n], u = World.below(a[0], a[1] + 1.5, a[2], 5); if (!u || Math.hypot(a[0] - h.x, a[2] - h.z) < 5) continue; let to = [a[0], u.h, a[2]]; const b = R[n + 1]; if (b) { const L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; for (let m = 3; m <= Math.min(24, L * 0.6); m += 3) { const x = a[0] + (b[0] - a[0]) * m / L, z = a[2] + (b[2] - a[2]) * m / L; if (Math.hypot(x - h.x, z - h.z) > 36) break; const w = World.below(x, a[1] + 1.5, z, 5); if (!w || Math.abs(w.h - to[1]) > 1.5) break; to = [x, w.h, z]; } } return h.land = to; }
+    return null;
+  }
+  // Where exactly to come down there, which way to face, and how fast: along the way on, near the start of the floor, and never faster than the floor is long
+  hoopRun(h, on) {
+    if (h.run) return h.run; const R = World.course.route, fl = (x, y, z) => World.below(x, y + 1.6, z, 4.5); let k = 0, near = 1e9; if (!h.next) { let c = null, m = 13; for (const r of R) { const q = Math.hypot(r[0] - on[0], r[2] - on[2]), w = q < m && Math.abs(r[1] - on[1]) < 4 && Math.hypot(r[0] - h.x, r[2] - h.z) > 13 && fl(...r); if (w) { m = q; c = [r[0], w.h, r[2]]; } } if (c) on = c; } R.forEach((r, n) => { const d = Math.hypot(r[0] - on[0], (r[1] - on[1]) * 2, r[2] - on[2]); if (d < near) { near = d; k = n; } });
+    let d = [on[0] - h.x, on[2] - h.z], l = Math.hypot(...d) || 1; const A = R[k], Z = R.slice(k + 1).find(r => Math.hypot(r[0] - A[0], r[2] - A[2]) > 5); if (near < 14 && Z) { d = [Z[0] - A[0], Z[2] - A[2]]; l = Math.hypot(...d); const s = ((on[0] - A[0]) * d[0] + (on[2] - A[2]) * d[1]) / l / l, x = A[0] + d[0] * s, z = A[2] + d[1] * s, u = Math.hypot(x - h.x, z - h.z) > 11 && fl(x, on[1] + 1, z); if (u) on = [x, u.h, z]; } else for (let n = k; n < Math.min(R.length, k + 4); n++) { const e = [R[n][0] - on[0], R[n][2] - on[2]], m = Math.hypot(...e); if (m > 7 && (e[0] * d[0] + e[1] * d[1]) / (m * l) > -0.3) { d = e; l = m; break; } } d = d.map(v => v / l);
+    // A ramp or a bouncer sends you its own way, so come in along that. And keep to the middle of whatever it is
+    { const w = fl(...on), b = w && w.box, g = b && b.dir; if (g && b.pow) { const v = Array.isArray(g) ? [g[0], g[g.length - 1]] : [g.x, g.z], m = Math.hypot(...v); if (m > 0.2) d = v.map(q => q / m); } if (b && b.h && b.x !== undefined) { const e = (b.x - on[0]) * -d[1] + (b.z - on[2]) * d[0], q = [on[0] - d[1] * e, on[2] + d[0] * e]; if (Math.abs(e) < 12 && Math.min(b.h[0], b.h[2]) < 16) { const u = fl(q[0], on[1] + 1.5, q[1]); if (u) on = [q[0], u.h, q[1]]; } } }
+    const reach = (x, y, z, s, far) => { let m = 0; for (; m < far; m += 1.5) { const w = fl(x + d[0] * s * (m + 1.5), y, z + d[1] * s * (m + 1.5)); if (!w || Math.abs(w.h - y) > 1.6) break; y = w.h; } return m; };
+    let [x, y, z] = on; for (let back = Math.max(0, reach(x, y, z, -1, 24) - 3); back >= 1.5; back -= 1.5) { const X = x - d[0] * back, Z = z - d[1] * back, w = World.below(X, y + 4, Z, 9); if (w && Math.hypot(X - h.x, Z - h.z) > 13 && h.y - w.h > 1) { x = X; y = w.h; z = Z; break; } }
+    return h.run = { to: [x, y, z], d, len: reach(x, y, z, 1, 60) };
+  }
+  // Carried in one smooth curve from the last hoop down onto the floor
+  hoopArc(dt) {
+    const a = this.arc, p = this.p, v = this.v; a.t = Math.min(1, a.t + dt / a.T); const t = a.t, q = t * t, c = q * t; for (const [n, k] of [[0, 'x'], [1, 'y'], [2, 'z']]) { const at = (2 * c - 3 * q + 1) * a.a[n] + (c - 2 * q + t) * a.u[n] * a.T + (3 * q - 2 * c) * a.b[n] + (c - q) * a.w[n] * a.T, go = ((6 * q - 6 * t) * (a.a[n] - a.b[n])) / a.T + (3 * q - 4 * t + 1) * a.u[n] + (3 * q - 2 * t) * a.w[n]; v[k] = go + (at - p[k]) * 8; }
+    if (t >= 1) this.arc = null;
+  }
   hoopAim(h, sg) {
+    if (World.course && h.str) sg = 1; const on = !h.next && this.hoopLand(h); if (on && sg > 0 && this.hoopRun(h, on).len < 3) { const b = this.p, v = this.v, n = h.tier - 1, w = [on[0] - b.x, on[1] + 1.4 - b.y, on[2] - b.z], l = Math.hypot(...w) || 1, s = Math.min((h.cap || 105) * this.roof, l / 0.42, Math.max(Math.hypot(v.x, v.y, v.z), TUNE.hoopMin[n] * TUNE.hoopLow * TUNE.hoop * this.mult)); return { dir: w.map(v => v / l), to: null, s, ride: l / s, sg }; }
+    if (on && sg > 0) { const T = TUNE, b = this.p, v = this.v, n = h.tier - 1, w = [on[0] - b.x, on[1] + 1.4 - b.y, on[2] - b.z], l = Math.hypot(...w) || 1, s = Math.min((h.cap || 105) * this.roof, l / 0.42, Math.max(Math.hypot(v.x, v.y, v.z) + T.hoopAdd[n] * T.hoop * T.push * this.mult, T.hoopMin[n] * T.hoopLow * T.hoop * this.mult)); const r = this.hoopRun(h, on), e = Math.max(14, Math.min(s, r.len / 0.8)), go = [r.to[0] - b.x, r.to[1] - b.y, r.to[2] - b.z], L = Math.hypot(...go) || 1, D = h.d.map((v, k) => v * 0.6 + go[k] / L + (k === 1 ? 0.2 : 0)), m = Math.hypot(...D) || 1, T2 = L * 1.06 / ((s + e) / 2), dir = D.map(v => v / m); return { dir, to: null, s, ride: T2 + 0.05, sg, arc: { t: 0, T: T2, a: [b.x, b.y, b.z], b: r.to, u: dir.map(v => v * s), w: [r.d[0] * e, -5, r.d[1] * e] } }; }
     const T = TUNE, b = this.p, v = this.v, n = h.tier - 1, to = sg > 0 ? h.next : h.prev, w = to ? [to[0] - b.x, to[1] - b.y - 0.9, to[2] - b.z] : h.d.map(v => v * sg), l = Math.hypot(...w) || 1, dir = w.map(v => v / l), R = this.roof;
     const s = Math.min((h.cap || 105) * R, (105 - 35 * Math.max(0, dir[1])) * R, Math.max(Math.hypot(v.x, v.y, v.z) + T.hoopAdd[n] * T.hoop * T.push * this.mult, T.hoopMin[n] * T.hoopLow * T.hoop * this.mult));
-    return { dir, to, s, ride: to ? l / s * 1.03 : [0.55, 0.65, 0.75][n] }; // the last one of a string holds you up a moment longer, so there is time to pick a landing
+    return { dir, to, s, sg, ride: to ? l / s * 1.03 : [0.55, 0.65, 0.75][n] }; // the last one of a string holds you up a moment longer, so there is time to pick a landing
   }
   hoops(a, dt) {
     this.hoopT -= dt; const b = this.p, T = TUNE;
     for (const h of World.vols(b.x, b.y, b.z)) {
       if (h.type !== 'hoop' || (h.id === this.hoopId && this.hoopT > 0)) continue; const d = h.d, A = [a.x - h.x, a.y + 0.9 - h.y, a.z - h.z], B = [b.x - h.x, b.y + 0.9 - h.y, b.z - h.z], s0 = A[0] * d[0] + A[1] * d[1] + A[2] * d[2], s1 = B[0] * d[0] + B[1] * d[1] + B[2] * d[2]; if (s0 * s1 > 0 || s0 === s1) continue;
       const t = s0 / (s0 - s1); if (Math.hypot(...A.map((v, n) => v + (B[n] - v) * t)) > h.rad + 0.5) continue;
-      const sg = s1 > s0 ? 1 : -1, { dir: [x, y, z], to, s, ride } = this.hoopAim(h, sg), v = this.v; this.hoopSg = sg; this.hoopStr = h.str || null; if (World.course) this.carry = Math.max(this.carry, this.speed);
+      const { dir: [x, y, z], to, s, ride, sg, arc } = this.hoopAim(h, s1 > s0 ? 1 : -1), v = this.v; this.arc = arc || null; this.hoopSg = sg; this.hoopStr = h.str || null; if (World.course) this.carry = Math.max(this.carry, this.speed);
       this.hoopId = h.id; this.hoopT = 1.5; this.chain++; this.rail = null; this.endDash();
-      v.x = x * s; v.z = z * s; if (!this.ground || to || y > 0.2) { v.y = y * s; this.dropLock = true; this.ground = false; this.jumped = true; this.slide = false; this.coy = 0; this.rising = false; this.wallRun = 0; this.wallT = 0; this.airT = 0; this.ride = ride; }
+      v.x = x * s; v.z = z * s; if (!this.ground || to || arc || y > 0.2) { v.y = y * s; this.dropLock = true; this.ground = false; this.jumped = true; this.slide = false; this.coy = 0; this.rising = false; this.wallRun = 0; this.wallT = 0; this.airT = 0; this.ride = ride; }
       this.shield = Math.max(0, this.ride) + 2; this.emit('hoop', h.tier); return;
     }
   }
@@ -506,7 +538,7 @@ class Player {
     this.carve(wx, wz, wl, dt);
     const T = TUNE, v = this.v, s = this.speed;
     // Long falls drift gently toward the next island, so you never drop forever
-    if (v.y < -34 && this.airT > 1 && this.dashT < 0 && !this.drop) {
+    if (!wl && v.y < -34 && this.airT > 1 && this.dashT < 0 && !this.drop) { // only while you press nothing: with a direction held you go where you look
       const c = World.catcher(this.p, -v.y, wx * wl, wz * wl); // leans toward wherever you're pushing
       if (c) { const d = Math.hypot(c.x, c.z), w = Math.min(34, d / Math.max(0.2, c.t * 0.75)), X = d > 0.5 ? c.x / d * w : wx * 8, Z = d > 0.5 ? c.z / d * w : wz * 8, k = Math.min(1, 55 * dt / (Math.hypot(X - v.x, Z - v.z) || 1)); v.x += (X - v.x) * k; v.z += (Z - v.z) * k; return; }
     }
@@ -612,6 +644,7 @@ class Player {
     const p = this.p, reach = 0.95 + Math.min(1.2, this.speed * 0.03), g = World.below(p.x + wx * reach, p.y + 3, p.z + wz * reach, 2.3);
     if (!g || !g.box || g.y < 0.85 || g.box.kind) return false;
     if (World.ray(p.x, p.y + 0.6, p.z, 0, 1, 0, g.h - p.y)) return false;               // something overhead
+    if (World.ray(p.x, g.h + 0.4, p.z, wx, 0, wz, reach)) return false;                    // a wall between you and it
     const r = World.ray(p.x, g.h - 0.15, p.z, wx, 0, wz, reach + 0.6);
     if (!r || Math.abs(r.y) > 0.3 || r.x * wx + r.z * wz > -0.4) return false;
     const l = Math.hypot(r.x, r.z), n = { x: r.x / l, z: r.z / l }, ex = p.x + wx * r.t, ez = p.z + wz * r.t;
@@ -640,7 +673,7 @@ class Player {
   // Low walls get vaulted without breaking stride
   vaultTry(w, wx, wz, wl, pre) {
     const p = this.p; if (!wl || wx * w.x + wz * w.z > -0.4 || this.v.y > 7 || this.wallLock > 0) return false;
-    const x = p.x - w.x * 0.9, z = p.z - w.z * 0.9, g = World.below(x, p.y + 1.9, z, 1.7); if (!g || g.y < 0.8 || (g.box && g.box.kind)) return false;
+    const x = p.x - w.x * 0.9, z = p.z - w.z * 0.9, g = World.below(x, p.y + 1.9, z, 1.7); if (!g || g.y < 0.8 || (g.box && g.box.kind)) return false; for (const y of [0.4, 1.3]) if (World.ray(p.x, g.h + y, p.z, -w.x, 0, -w.z, 1.35)) return false; // what stands over it is in the way: never through a wall to something behind it
     const up = g.h - p.y, s = Math.hypot(pre.x, pre.z); if (up < 0.2 || up > (this.ground ? 1.45 : 0.7)) return false;
     this.man = { t: 0, d: Math.min(0.12 + up * 0.05, 1.8 / Math.max(1, s)), a: { ...p }, b: { x, y: g.h + 0.01, z }, s: Math.max(8, s * 0.97), dir: { x: pre.x || wx, z: pre.z || wz } };
     this.endDash(); this.slide = false; this.wallRun = 0; this.state = 'mantle'; this.emit('mantle'); return true;

@@ -178,6 +178,8 @@ const Levels = (() => {
       if (def.open) gates.forEach(g => { g.dead = -8; }); else
       // Falling this far below the stretch you're on sends you back to the last gate
       gates.forEach((g, n) => { const e = gates[Math.min(n + 1, gates.length - 1)]; let lo = Infinity; for (let k = Math.max(0, g.route - 1); k <= Math.min(route.length - 1, e.route + 1); k++) lo = Math.min(lo, route[k][1]); for (const w of alts) if (w.at >= g.route - 1 && w.at <= e.route) for (const p of w.r) lo = Math.min(lo, p[1]); g.dead = Math.max(lo - (def.fall || 42), def.sea !== undefined ? def.sea + 1.2 : -1e9); });
+      // The last hoop of a string turns halfway toward the platform it throws you at
+      for (const v of all.vols) if (v.type === 'hoop' && v.str && !v.next && v.prev && Math.abs(v.d[1]) < 0.8) { const i = route.findIndex(r => Math.hypot(r[0] - v.x, r[1] + 0.9 - v.y, r[2] - v.z) < 2), r = route[i + 1]; if (i < 0 || !r) continue; const e = [r[0] - v.x, 0, r[2] - v.z], l = Math.hypot(...e); if (l < 4) continue; const q = v.d.map((x, n) => x + e[n] / l), m = Math.hypot(...q); if (m > 0.5) v.d = q.map(x => x / m); }
       let len = 0; for (let n = 1; n < route.length; n++) len += Math.hypot(...route[n].map((v, k) => v - route[n - 1][k]));
       if (Levels.monument) Levels.monument(S, def, dense, keep); const find = def.dry || !Levels.nook ? null : Levels.nook(def, K, all, dense);
       // Lights along the line, wherever the level isn't already leading you by the hand

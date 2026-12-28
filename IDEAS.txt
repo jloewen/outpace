@@ -16,7 +16,9 @@ QUESTIONS FOR YOU
 3. The big things watching in levels: scary or annoying?
 4. Does the slide sound nice now?
 5. Is turning with A or D and the mouse good now?
-6. Real name and icon for a store page?
+6. Do hoops always land you right now?
+7. Is the new Casino spooky or just dark?
+8. Real name and icon for a store page?
 
 
 ADD LATER (all AI)
@@ -38,6 +40,8 @@ ADD LATER (all AI)
 [ ] 9. A radio in the house
 [ ] 10. A dream you fall into in the sandbox at night. Rare
 [ ] 11. More dreams, one for each bed
+[ ] 12. A lost guest far out in the Casino. Bring it back for a prize
+[ ] 13. Hoops you can put in your own house
 [ ] 12. The far train stops one day. A door opens
 [ ] 13. The big watcher moves closer each time you fall
 [ ] 14. Somebody else is living in your house

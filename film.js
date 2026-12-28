@@ -88,7 +88,7 @@ const Film = (() => {
   }
   function ready(s, seed) {
     const lum = c => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1, sky = s.sky.map((c, n) => { const q = rgb(c), k = [0.3, 0.1, 0.22][n] || 0; return q.map((v, i) => Math.round(v + ([20, 12, 52][i] - v) * k)); }), dark = lum(sky[0]) + lum(sky[1]) < 210;
-    M = { boxes: s.boxes, pats: s.pats ?? 1, wind: s.vols.filter(v => v.type === 'wind' || v.type === 'stream'), rails: (s.rails || []).map(q => q.P), sky, dark, glow: rgb(s.mat.glow[0]), rim: dark ? [28, 30, 58] : [255, 255, 255], skin: dark ? [246, 241, 228] : [28, 34, 64], seed, lights: (s.lights || []).map(l => [[l.x, l.y, l.z], l.route]), free: !s.route, path: null, R: s.R, mid: s.mid };
+    M = { boxes: s.boxes, pats: s.pats ?? 1, wind: s.vols.filter(v => v.type === 'wind' || v.type === 'stream'), rails: (s.rails || []).map(q => q.P), sky, dark, glow: rgb(s.mat.glow[0]), rim: dark ? [28, 30, 58] : [255, 255, 255], skin: dark ? [246, 241, 228] : [28, 34, 64], seed, lights: (s.lights || []).map(l => [[l.x, l.y, l.z], l.route]), free: !s.route, path: null, R: s.R, mid: s.mid, show: s.show };
     for (const b of M.boxes) { b.rgb = rgb(b.col); b.hi = b.col2 === undefined ? null : rgb(b.col2); }
     if (s.route && s.route.length > 1) { const P = [], R = s.route; for (let i = 1; i < R.length; i++) { const l = Math.hypot(...sub(R[i], R[i - 1])), n = Math.max(1, Math.round(l)); for (let k = 0; k < n; k++) P.push(add(R[i - 1], sub(R[i], R[i - 1]), k / n)); } P.push(R[R.length - 1]); M.path = P; }
     return M;
@@ -169,8 +169,21 @@ const Film = (() => {
   // ---------- the moving one. It draws itself into el for as long as el is on the page and its picture is switched on ----------
   let on = null, count = 0; const W = 176, H = 99;
   function movie(def, pal, scene, was) { return { def, pal, t: was ? was.t : 0, s: 0, n: 0, k: 0, hid: 0, cam: null, shot: null, M: scene ? scene.model || (scene.model = ready({ vols: [], mat: { glow: [scene.glow] }, ...scene }, 9)) : null }; }
+  // The runner at the one-armed bandit: pulls, waits, gives it a slap, and it pays
+  function slots(t) {
+    const u = t % 5.6, pull = u < 0.9 ? Math.sin(Math.min(1, u / 0.7) * Math.PI) : 0, slap = u > 2 && u < 2.7 ? Math.sin((u - 2) / 0.7 * Math.PI) : 0, won = u > 2.8, hop = won ? Math.abs(Math.sin((u - 2.8) * 5)) * 0.9 : 0, SY = [[255, 111, 87], [255, 210, 63], [111, 224, 255], [127, 224, 160], [199, 123, 255]];
+    return (stroke, face) => {
+      const L = (a, b, w, col, who = 0) => stroke(a, b, w, col, who), skin = [28, 34, 64], red = [255, 92, 72], gold = [255, 210, 63];
+      for (let k = 0; k < 3; k++) { const spin = u > 0.5 && u < 1.3 + k * 0.5, s = won ? SY[1] : SY[spin ? Math.floor(t * 14 + k * 2) % 5 : (Math.floor(t / 5.6) + k * 2) % 5]; const x = -0.95 + k * 0.95, y = 4.1 + (spin ? (t * 9 + k) % 1 * 0.5 - 0.25 : 0); L([x, y, 1.12], [x, y, 1.12], 0.62, s); }
+      const top = [2.15, 5.1 - pull * 2.2, 0.4 + pull * 1.2]; L([2.05, 3, 0.2], top, 0.22, [200, 200, 215]); L(top, top, 0.6, red);
+      const B = [1.1, 2.1 + hop, 3.1], N = [1.1, 3.55 + hop, 2.95 - slap * 0.4], hd = [1.1, 4.35 + hop, 2.9 - slap * 0.5], arm = (s, h) => { const e = [N[0] + s * 0.6, (N[1] + h[1]) / 2, (N[2] + h[2]) / 2 + 0.1]; L(N, e, 0.34, skin, 1); L(e, h, 0.32, skin, 1); };
+      L(B, N, 0.62, skin, 1); L(hd, hd, 1.15, skin, 1); for (const s of [-1, 1]) { const f = [B[0] + s * 0.5, hop ? hop * 0.7 : 0.1, 3.2 + (hop ? s * 0.3 : 0)], k = [B[0] + s * 0.42, 1.15 + hop, 2.8]; L(B, k, 0.42, skin, 1); L(k, f, 0.38, skin, 1); L(f, add(f, [0, 0, -0.4]), 0.42, red, 1); }
+      arm(1, won ? [1.9, 5.4 + hop, 2.9] : pull ? top : [1.8, 2.3, 2.8]); arm(-1, won ? [0.3, 5.4 + hop, 2.9] : slap ? [0.4, 3.6, 2.9 - slap * 1.6] : [0.5, 2.3, 2.8]); L(add(N, [0, 0.1, 0.1]), [1.3 + Math.sin(t * 6) * 0.2, 3.3 + hop, 4.1], 0.36, red, 1);
+      if (won) for (let k = 0; k < 16; k++) { const a = u - 2.8 - k * 0.09; if (a < 0 || a > 1.5) continue; const x = Math.sin(k * 2.4) * a * 2.6, y = Math.max(0.15, 2 + a * 5 - a * a * 6), z = 1.3 + a * (1.5 + k % 3); L([x, y, z], [x, y, z], 0.4, k % 4 ? gold : [255, 246, 190]); }
+      void face; };
+  }
   function next(me) {
-    const M = me.M || (me.M = model(me.def, me.pal)); if (!M) return null; if (!M.path) { me.t += 0.08; return draw(M, round(M, 0.9 + me.t * 0.12), W, H, me.t, null); }
+    const M = me.M || (me.M = model(me.def, me.pal)); if (!M) return null; if (!M.path && M.show) { me.t += 0.08; return draw(M, round(M, 1.35 + Math.sin(me.t * 0.35) * 0.75), W, H, me.t, slots(me.t)); } if (!M.path) { me.t += 0.08; return draw(M, round(M, 0.9 + me.t * 0.12), W, H, me.t, null); }
     if (!me.shot) { me.shot = M.first || (M.first = first(M, me.def)); me.s = STILL; me.at = me.shot.s; me.cam = null; }
     else { me.s += PACE * 0.08; me.t += 0.08; if (me.s > LEN || me.hid > 5 || me.at + me.s > M.path.length + 4) { me.k++; const T = Math.max(1, M.path.length - LEN * 0.7); me.at = Math.round((me.at + T * 0.2 + 30) % T); me.shot = best(M, me.at, me.k); me.s = 2; me.cam = null; me.hid = 0; } }
     const cam = me.cam = camera(me.shot, me.s, me.cam), r = runner(M, me.shot.O, me.s, me.shot.F); if (blocked(M, cam.p, add(r.p, [0, 2.2, 0]))) me.hid++; else me.hid = 0; return draw(M, cam, W, H, me.t, r.body);

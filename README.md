@@ -75,11 +75,13 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `shop.js` | Coins, prizes, and the odds page |
 | `prizes.js` | The Goals page and the trophy room |
 | `casino.js` | The Casino: an endless dark hall, drawn by its own shader, that repeats without you noticing |
+| `hall.js` | The Casino's rooms, signs and paths, your lit corner, and the rare endless rooms behind it |
 | `tables.js` | The games in the Casino, and its four floors |
 | `prove.js`, `bot.js` | The designer's "Can it be finished?" check, and playing a run back to see if its time is real |
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
 | `replay.js` | Recording, packing and playing back runs, and what a ghost does after the finish |
 | `wear.js` | Everything to wear, and the wardrobe page |
+| `hover.js` | What the small windows over numbers and buttons say |
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |

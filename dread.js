@@ -14,9 +14,9 @@ const Dread = (() => {
 
   const KINDS = {
     // Taller than any tower. It lifts one foot, and puts it down
-    walker: (t, e) => { const k = Math.min(1, t / 6), f = sin(k * PI) * 34; put(BONE, 0, 268, 0, 15, 26, 14); put(INK, 0, 266, 7.4, 7, 13, 0.6); bone(GREY, [0, 252, 0], [0, 150, -4], 13); for (const s of [-1, 1]) { const u = s > 0 ? f : 0; bone(GREY, [s * 7, 150, 0], [s * 22, 78 + u, 14 + u * 0.5], 9); bone(DARK, [s * 22, 78 + u, 14 + u * 0.5], [s * 17, -70 + u, 0], 7); bone(GREY, [s * 8, 236, 0], [s * 30, 160, 8], 6); bone(DARK, [s * 30, 160, 8], [s * 26, 70 + 4 * sin(t), 14], 5); } },
+    walker: (t, e) => { const k = t / 6 % 1, foot = Math.floor(t / 6) % 2 ? -1 : 1, f = sin(k * PI) * 34; put(BONE, 0, 268, 0, 15, 26, 14); put(INK, 0, 266, 7.4, 7, 13, 0.6); bone(GREY, [0, 252, 0], [0, 150, -4], 13); for (const s of [-1, 1]) { const u = s === foot ? f : 0; bone(GREY, [s * 7, 150, 0], [s * 22, 78 + u, 14 + u * 0.5], 9); bone(DARK, [s * 22, 78 + u, 14 + u * 0.5], [s * 17, -70 + u, 0], 7); bone(GREY, [s * 8, 236, 0], [s * 30, 160, 8], 6); bone(DARK, [s * 30, 160, 8], [s * 26, 70 + 4 * sin(t), 14], 5); } },
     // A back that goes by, and goes on going by. It is solid, and it does not mind being ridden
-    back: () => { const t = now.sw || 0; for (let k = 0; k < SEG; k++) { const u = k * 17 - 760 + t * 45, h = 26 * Math.sin((k + 1) / (SEG + 1) * PI) , sk = Math.max(0, t - 80) * 9; put(k % 2 ? 0x3a4658 : 0x2e384a, u, 12 + h * 0.6 + 7 * sin(u * 0.012) - sk, 0, 18, 16 + h, 26 + h); if (k % 4 === 2) put(0x55627a, u, 30 + h * 1.5 + 7 * sin(u * 0.012) - sk, 0, 5, 20, 3, 0, -0.35); } },
+    back: () => { const t = now.sw || 0; for (let k = 0; k < SEG; k++) { const u = k * 17 - 760 + t * 45, h = 26 * Math.sin((k + 1) / (SEG + 1) * PI) , sk = 0; put(k % 2 ? 0x3a4658 : 0x2e384a, u, 12 + h * 0.6 + 7 * sin(u * 0.012) - sk, 0, 18, 16 + h, 26 + h); if (k % 4 === 2) put(0x55627a, u, 30 + h * 1.5 + 7 * sin(u * 0.012) - sk, 0, 5, 20, 3, 0, -0.35); } },
     // The hand of somebody who is about to look over the edge of the world
     hand: t => { const e = Math.min(1, t / 3), y = -96 + 96 * e; for (let k = 0; k < 4; k++) { const x = (k - 1.5) * 34, L = 58 + (k === 1 || k === 2 ? 14 : 0); bone(GREY, [x, y - 30, -30], [x, y + L, -8], 22); bone(0x625c78, [x, y + L, -8], [x + 2, y + L * 0.62, 34], 19); put(BONE, x + 2, y + L * 0.6 - 6, 42, 14, 17, 3); } },
     // A door with a lit room behind it, as high as the sky. It is only just open
@@ -36,18 +36,20 @@ const Dread = (() => {
   }
   // The one that swims, moved with every step of the movement, so that you can stand on it
   function swim(dt, pl) {
-    if (!now || !now.boxes) return; if (Train.on) return over(); now.sw += dt; const U = now.u; now.boxes.forEach((b, k) => { const u = k * 17 - 760 + now.sw * 45, h = 26 * sin(Math.max(0, Math.min(1, (k + 1) / (SEG + 1))) * PI), sink = Math.max(0, now.sw - 80) * 9, x = now.x + u * now.c * U, y = now.y + (12 + h * 0.6 + 7 * sin(u * 0.012) - sink) * U, z = now.z - u * now.s * U; b.m = dt && b.y > -9e3 ? [x - b.x, y - b.y, z - b.z] : [0, 0, 0]; b.x = x; b.y = y; b.z = z; b.h = [9 * U, (16 + h) / 2 * U, (26 + h) / 2 * U]; b.r = Math.hypot(...b.h); }); World.roam = now.boxes;
-    const on = pl && pl.ground && now.boxes.includes(pl.deck); if (on && !now.rode) { now.rode = true; A.whisper('It lets you stay'); } now.on = on; if (now.sw > 92 || (now.sw > 36 && !on)) over();
+    if (!now || !now.boxes) return; if (Train.on) return over(); now.sw += dt; const U = now.u; now.boxes.forEach((b, k) => { const u = k * 17 - 760 + now.sw * 45, h = 26 * sin(Math.max(0, Math.min(1, (k + 1) / (SEG + 1))) * PI), sink = 0, x = now.x + u * now.c * U, y = now.y + (12 + h * 0.6 + 7 * sin(u * 0.012) - sink) * U, z = now.z - u * now.s * U; b.m = dt && b.y > -9e3 ? [x - b.x, y - b.y, z - b.z] : [0, 0, 0]; b.x = x; b.y = y; b.z = z; b.h = [9 * U, (16 + h) / 2 * U, (26 + h) / 2 * U]; b.r = Math.hypot(...b.h); }); World.roam = now.boxes;
+    const on = pl && pl.ground && now.boxes.includes(pl.deck); if (on && !now.rode) { now.rode = true; A.whisper('It lets you stay'); } now.on = on; if (now.sw > 5 && !on && lost(dt)) over();
   }
   function over() { if (now && now.boxes && !Train.on) World.roam = null; now = null; next = wait(); if (m) m.visible = false; }
   // How far from the middle of the view it stands, in radians
   const off = () => { const C = View.cam.position, d = View.cam.getWorldDirection(b1), x = now.x - C.x, z = now.z - C.z, l = Math.hypot(x, z) || 1, k = Math.hypot(d.x, d.z) || 1; return Math.acos(Math.max(-1, Math.min(1, (x * d.x + z * d.z) / l / k))); };
-  function step(dt, pl, live) {
-    shake = Math.max(0, shake - dt); if (!Odd.on || !live || S.still) { if (m) m.visible = false; if (now) over(); return; } if (!now && (next -= dt) < 0) begin('', pl.p); if (!now) { if (m) m.visible = false; return; } if (!m) make();
-    now.t += dt; T += dt; if (now.boxes) { draw(); return; } if (off() < 0.3 && now.t > 0.4) now.gone += dt; if (now.gone > 0.35 || now.t > 9 || Math.hypot(now.x - pl.p.x, now.z - pl.p.z) < now.D * 0.55) { now = null; next = wait(); m.visible = false; return; }
+  // True once none of it has been on the screen for half a second. All of them go like this: only while you are not looking
+  function lost(dt) { const seen = now.boxes ? now.boxes.some(b => View.sees(b.x, b.y, b.z, b.r)) : [30, 120, 210].some(h => View.sees(now.x, now.y + h * now.u, now.z, 95 * now.u)); if (seen) now.seen = true; now.gone = seen ? 0 : now.gone + dt; return now.gone > 0.5 && (now.seen || now.t > 12); }
+  function step(dt, pl, live, stay) {
+    shake = Math.max(0, shake - dt); if (now && stay && !live && Odd.on && !S.still) return; if (!Odd.on || !live || S.still) { if (m) m.visible = false; if (now) over(); return; } if (!now && (next -= dt) < 0) begin('', pl.p); if (!now) { if (m) m.visible = false; return; } if (!m) make();
+    now.t += dt; T += dt; if (now.boxes) { draw(); return; } { const x = now.x - pl.p.x, z = now.z - pl.p.z, l = Math.hypot(x, z) || 1, most = now.D * 0.55; if (l < most) { now.x += x / l * (most - l); now.z += z / l * (most - l); } } if (lost(dt)) {  now = null; next = wait(); m.visible = false; return; }
     const t = Math.floor(T * 12) / 12; if (t === drawT) return; drawT = t; draw();
   }
   function draw() { n = 0; O = now; air = (air || new THREE.Color()).set(Wear.hex(View.C.sky && View.C.sky[1] || 0x556070)); m.visible = true; KINDS[now.k](now.t); m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
-  return { link, step, swim, begin: (k, pl) => begin(k, pl.p), KINDS, get now() { return now; }, get shake() { return S && !S.still ? shake * 0.08 : 0; }, get count() { return m && m.visible ? n : 0; } };
+  return { link, clear: () => { if (now) over(); }, step, swim, begin: (k, pl) => begin(k, pl.p), KINDS, get now() { return now; }, get shake() { return S && !S.still ? shake * 0.08 : 0; }, get count() { return m && m.visible ? n : 0; } };
 })();

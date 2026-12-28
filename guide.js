@@ -22,7 +22,7 @@ const Guide = (() => {
   }
   function hide() { if (at) { at = null; box.hidden = true; } }
   function show(b) {
-    if (b === at) return; const q = b && tell(b); if (!q || !q.how) return hide(); at = b; b.removeAttribute('title'); const pic = b.querySelector('img'), done = q.of ? Math.min(1, q.now / q.of) : -1;
+    if (b === at) return; const q = b && !b.dataset.hov && tell(b); if (!q || !q.how) return hide(); at = b; b.removeAttribute('title'); const pic = b.querySelector('img'), done = q.of ? Math.min(1, q.now / q.of) : -1;
     box.innerHTML = `<i class="${pic && pic.getAttribute('src') ? 'shot' : ''}">${pic && pic.getAttribute('src') ? `<img alt="" src="${pic.src}">` : ''}${EYE}</i><div><b></b>${q.does ? '<p></p>' : ''}<span></span>${done >= 0 ? `<u><s style="width:${done * 100}%"></s></u><small>${Math.min(q.now, q.of).toLocaleString('en-US')} of ${q.of.toLocaleString('en-US')}</small>` : ''}</div>`;
     box.querySelector('b').textContent = q.name; if (q.does) box.querySelector('p').textContent = q.does; box.querySelector('span').textContent = q.how.replace(/\.$/, ''); box.hidden = false;
     // Under what you point at, or over it when there is no room. Never on top of it
