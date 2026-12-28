@@ -3,6 +3,7 @@
 const Film = (() => {
   const SKYDOT = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], hash = (a, b, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const paper = (W, H) => { if (typeof document === 'undefined') return new OffscreenCanvas(W, H); const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const SUN = unit([0.45, 0.8, 0.32]), NEAR = 0.4, FAR = 460;
 
   // ---------- surfaces ----------
@@ -59,7 +60,7 @@ const Film = (() => {
     for (const v of M.wind) { const m = [0, 1, 2].map(k => (v.lo[k] + v.hi[k]) / 2); if (!nearTo(m, 280)) continue; const V = v.v, S = Math.hypot(...V) || 1, d = V.map(q => q / S), n = Math.min(60, 10 + Math.round(Math.hypot(...sub(v.hi, v.lo)) / 3)); for (let i = 0; i < n; i++) { const q = [0, 1, 2].map(k => { const L = v.hi[k] - v.lo[k]; let t = hash(i, k, 3) * L + V[k] * time * 0.7; t = ((t % L) + L) % L; return v.lo[k] + t; }); stroke(q, add(q, d, 4), 0.16, [255, 255, 255]); } }
     if (actor) actor(stroke);
     // Sky, then a dark edge where something near stands before something far, then few enough shades that it looks painted by hand
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), I = g.createImageData(W, H), D = I.data, [s0, s1, s2] = M.sky, sun = toCam(SUN), sx = sun[2] > 0 ? cx + sun[0] / sun[2] * K : -99, sy = sun[2] > 0 ? cy - sun[1] / sun[2] * K : -99, SR = W * 0.05;
+    const cv = paper(W, H), g = cv.getContext('2d'), I = g.createImageData(W, H), D = I.data, [s0, s1, s2] = M.sky, sun = toCam(SUN), sx = sun[2] > 0 ? cx + sun[0] / sun[2] * K : -99, sy = sun[2] > 0 ? cy - sun[1] / sun[2] * K : -99, SR = W * 0.05;
     for (let Y = 0, at = 0; Y < H; Y++) for (let X = 0; X < W; X++, at++) {
       const di = (SKYDOT[(Y & 3) * 4 + (X & 3)] / 16 - 0.47); let cr, cg, cb;
       if (!Z[at]) {
@@ -86,8 +87,8 @@ const Film = (() => {
     const s = World.sketch(def, pal); if (!s) return null; M = ready(s, key.length + (def ? def.seed | 0 : 3)); kept.set(key, M); if (kept.size > 3) kept.delete(kept.keys().next().value); return M;
   }
   function ready(s, seed) {
-    const lum = c => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1, sky = s.sky.map(rgb), dark = lum(sky[0]) + lum(sky[1]) < 210;
-    M = { boxes: s.boxes, pats: s.pats ?? 1, wind: s.vols.filter(v => v.type === 'wind' || v.type === 'stream'), rails: (s.rails || []).map(q => q.P), sky, dark, glow: rgb(s.mat.glow[0]), rim: dark ? [28, 30, 58] : [255, 255, 255], skin: dark ? [246, 241, 228] : [28, 34, 64], seed, lights: (s.lights || []).map(l => [[l.x, l.y, l.z], l.route]), free: !s.route, path: null };
+    const lum = c => c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1, sky = s.sky.map((c, n) => { const q = rgb(c), k = [0.3, 0.1, 0.22][n] || 0; return q.map((v, i) => Math.round(v + ([20, 12, 52][i] - v) * k)); }), dark = lum(sky[0]) + lum(sky[1]) < 210;
+    M = { boxes: s.boxes, pats: s.pats ?? 1, wind: s.vols.filter(v => v.type === 'wind' || v.type === 'stream'), rails: (s.rails || []).map(q => q.P), sky, dark, glow: rgb(s.mat.glow[0]), rim: dark ? [28, 30, 58] : [255, 255, 255], skin: dark ? [246, 241, 228] : [28, 34, 64], seed, lights: (s.lights || []).map(l => [[l.x, l.y, l.z], l.route]), free: !s.route, path: null, R: s.R, mid: s.mid };
     for (const b of M.boxes) { b.rgb = rgb(b.col); b.hi = b.col2 === undefined ? null : rgb(b.col2); }
     if (s.route && s.route.length > 1) { const P = [], R = s.route; for (let i = 1; i < R.length; i++) { const l = Math.hypot(...sub(R[i], R[i - 1])), n = Math.max(1, Math.round(l)); for (let k = 0; k < n; k++) P.push(add(R[i - 1], sub(R[i], R[i - 1]), k / n)); } P.push(R[R.length - 1]); M.path = P; }
     return M;
@@ -138,47 +139,56 @@ const Film = (() => {
   // The spot for the still picture: found by trying a dozen, or written down for the levels that come with the game
   const PICK = { first: [1212, 4, 1], dunes: [1738, 0, 1], rooftops: [894, 0, -1], domino: [245, 2, -1], overdrive: [2053, 0, 1], piano: [1868, 2, 1], baggage: [50, 4, -1], harbour: [1984, 2, -1], checkmate: [1667, 2, -1], train: [1332, 4, 1], morning: [230, 0, 1], bridge: [1876, 0, 1], rushhour: [2103, 0, 1], upsidedown: [883, 2, 1], stones: [926, 4, -1], snake: [1492, 4, -1], redline: [379, 3, -1], coaster: [1977, 0, 1], leaves: [1658, 2, -1], drain: [1224, 3, 1], haul: [3059, 0, 1], pinball: [993, 4, -1], falls: [228, 3, -1], hourglass: [1342, 0, 1], well: [1061, 3, -1], meteor: [934, 3, -1], sugar: [1907, 1, -1], whiteout: [1293, 4, -1], drop: [521, 3, -1], luge: [240, 3, -1], bean: [249, 0, 1], clock: [141, 3, -1], steps: [1224, 2, -1], swingshift: [504, 2, 1], abbey: [960, 2, -1], aqueduct: [801, 4, 1], crane: [1029, 2, -1], shelves: [2197, 0, 1], pipeline: [235, 0, 1], canyon: [584, 4, 1], meltdown: [4125, 2, 1], bamboo: [182, 0, -1], kites: [225, 2, 1], flight: [1510, 1, 1], drums: [1889, 2, -1], toadstools: [416, 2, 1], stunt: [744, 4, -1], orbit: [1032, 0, 1], corkscrew: [1175, 4, -1], firefly: [1985, 4, 1], bounce: [1217, 4, -1], popcorn: [380, 2, -1], moonwalk: [1227, 4, -1], halo: [1112, 2, 1], jelly: [972, 0, -1], railhead: [365, 2, -1], drillbit: [543, 2, -1], skyline: [73, 0, -1], switchyard: [1339, 4, -1], livewire: [1198, 2, 1], dragon: [975, 4, -1], playhouse: [1426, 4, -1], crossroads: [851, 2, 1], works: [2450, 0, -1] };
   function first(M, def) { const k = def && !def.mine && PICK[def.id.split('~')[0]]; if (k && !def.mirror) return shotAt(M, k[0], k[1], k[2]); const T = Math.max(1, M.path.length - LEN * 0.6), n = Math.min(12, Math.ceil(T / 40)); let b = null; for (let i = 0; i < n; i++) { const q = best(M, Math.round(T * (i + 0.3) / n), i); if (!b || q.v > b.v) b = q; } return b; }
-  const round = (M, a) => { let q = M.mid; if (!q) { const l = M.boxes.filter(b => !b.dec); q = M.mid = l.length ? [0, 1, 2].map(k => l.reduce((s, b) => s + [b.x, b.y, b.z][k], 0) / l.length) : [0, 0, 0]; } const R = 175, o = look([q[0] + Math.cos(a) * R, q[1] + R * 0.45, q[2] + Math.sin(a) * R], q, 0.8); o.skip = 85; return o; };
+  const round = (M, a) => { let q = M.mid; if (!q) { const l = M.boxes.filter(b => !b.dec); q = M.mid = l.length ? [0, 1, 2].map(k => l.reduce((s, b) => s + [b.x, b.y, b.z][k], 0) / l.length) : [0, 0, 0]; } const R = M.R || 175, o = look([q[0] + Math.cos(a) * R, q[1] + R * 0.45, q[2] + Math.sin(a) * R], q, 0.8); o.skip = M.R ? 0 : 85; return o; };
   const STILL = 18;
   function still(def, pal, W, H) { const M = model(def, pal); if (!M) return null; if (!M.path) return draw(M, round(M, 0.9), W, H, 0, null); const q = M.first || (M.first = first(M, def)), cam = camera(q, STILL); return draw(M, cam, W, H, 0, runner(M, q.O, STILL, q.F).body); }
 
   // ---------- pictures for the menu ----------
-  // Pictures are drawn one at a time while nothing else happens. Until then the place holds a tiny stand-in that ends in #its name, which is how it is found again
-  const done = new Map(), queue = []; let busy = 0; const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAACYuTAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
-  function pic(def, pal, W = 100, H = 56) { const key = keyOf(def, pal) + '|' + W, u = done.get(key); if (u) return u; const name = 'p' + key.replace(/[^\w]/g, '_'); if (!queue.some(q => q.key === key)) queue.push({ key, name, def, pal, W, H }); if (!busy) busy = setTimeout(work, 8); const s = W > 100 && done.get(key.replace(/\|\d+$/, '|100')); return (s || BLANK) + '#' + name; } // the small picture stands in for the big one
+  // A thread of its own draws them (darkroom.js). Until a picture is there, its place holds a tiny stand-in that ends in #its name, which is how it is found again
+  const done = new Map(), queue = [], out = new Map(); let busy = 0, lab, bad = false; const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAACYuTAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
+  const room = () => { if (lab !== undefined) return lab; try { lab = new Worker('darkroom.js'); lab.onmessage = e => heard(e.data); lab.onerror = () => { lab = null; for (const q of out.values()) queue.push(q); out.clear(); kick(); if (on && on.away) { const me = on; on = null; start(me); } }; } catch { lab = null; } return lab; };
+  // What the thread needs to know to find a level by itself: its id, or the whole of it for one the player made
+  const order = (def, pal) => ({ id: def && !def.mine ? def.id : '', own: def && def.mine ? JSON.parse(JSON.stringify({ ...def, make: undefined, build: undefined })) : null, pal: pal || null, world: def ? null : { opt: World.opt, seed: World.seed } });
+  const kick = () => { if (!busy) busy = setTimeout(work, 8); };
+  function pic(def, pal, W = 100, H = 56) { const key = keyOf(def, pal) + '|' + W, u = done.get(key); if (u) return u; const name = 'p' + key.replace(/[^\w]/g, '_'); if (!queue.some(q => q.key === key) && !out.has(key)) queue.push({ key, name, def, pal, W, H }); kick(); const s = W > 100 && done.get(key.replace(/\|\d+$/, '|100')); return (s || BLANK) + '#' + name; } // the small picture stands in for the big one
   // A new picture comes in as a few big blocks, then smaller ones, then whole
-  function arrive(els, c, u) {
-    const set = v => { for (const e of els) if (e.tagName === 'IMG') e.src = v; else e.style.backgroundImage = `url(${v})`; }; if (document.body.classList.contains('still')) return set(u);
-    const cv = document.createElement('canvas'), g = cv.getContext('2d'), at = w => { cv.width = w; cv.height = Math.round(w * c.height / c.width); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, cv.width, cv.height); return cv.toDataURL(); }, L = c.width > 100 ? [22, 48, 88] : [6, 14, 34]; let k = 0;
-    const next = () => { if (k < L.length) { set(at(L[k++])); setTimeout(next, 55); } else set(u); }; next();
+  function arrive(q, all) {
+    const els = shown(q), u = all[all.length - 1], set = v => { for (const e of els) if (e.tagName === 'IMG') e.src = v; else e.style.backgroundImage = `url(${v})`; }; done.set(q.key, u); if (done.size > 260) done.delete(done.keys().next().value); if (!els.length) return; if (document.body.classList.contains('still')) return set(u); let k = 0; const next = () => { set(all[k++]); if (k < all.length) setTimeout(next, 55); }; next();
   }
   const shown = q => [...document.querySelectorAll(`[style*="#${q.name}"],img[src$="#${q.name}"]`)];
+  function heard(m) {
+    if (m.do === 'map') { if (m.id) Previews.fill(m.id, m.map); else for (const f of Previews.heard) f(); return; }
+    if (m.do === 'pic') { const q = out.get(m.key); out.delete(m.key); if (q) if (m.no) here(q); else arrive(q, m.all); return kick(); }
+    if (!on || on.n !== m.n) { if (m.b) m.b.close(); return; } if (m.no) { const me = on; on = null; me.away = false; me.no = true; return start(me); } on.g.drawImage(m.b, 0, 0); m.b.close(); on.cv.classList.add('ok');
+  }
+  // Without the thread: here, one at a time
+  function here(q) { try { const c = still(q.def, q.pal, q.W, q.H); if (c) arrive(q, [c.toDataURL()]); } catch (e) { console.warn('picture', q.key, e); } }
   function work() {
-    busy = 0; if (!queue.length) return; let n = queue.findIndex(q => shown(q).some(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; })); if (n < 0) n = 0; const q = queue.splice(n, 1)[0], els = shown(q); let u = '', c = null; if (els.length) { try { c = still(q.def, q.pal, q.W, q.H); u = c ? c.toDataURL() : ''; } catch (e) { console.warn('picture', q.key, e); } if (u) { done.set(q.key, u); if (done.size > 260) done.delete(done.keys().next().value); arrive(els, c, u); } }
-    if (queue.length) busy = setTimeout(work, els.length ? 12 : 0);
+    busy = 0; const l = room(); while (queue.length && (!l || out.size < 3)) { let n = queue.findIndex(q => shown(q).some(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; })); if (n < 0) n = 0; const q = queue.splice(n, 1)[0]; if (!shown(q).length) continue; if (!l) { here(q); if (queue.length) busy = setTimeout(work, 30); return; } out.set(q.key, q); l.postMessage({ do: 'pic', key: q.key, W: q.W, H: q.H, ...order(q.def, q.pal) }); }
   }
-  // The moving one. It draws itself into el for as long as el is on the page and its picture is switched on
-  let on = null; const W = 176, H = 99;
-  function play(el, def, pal) {
-    const key = keyOf(def, pal); if (on && on.el === el && on.key === key) return; stop(); if (!el) return; const cv = el.querySelector('canvas') || el.appendChild(document.createElement('canvas')); cv.width = W; cv.height = H; const me = on = { el, key, cv, def, pal, g: cv.getContext('2d'), s: 0, n: 0, t: 0, cam: null, shot: null, hid: 0, M: null }; me.timer = setTimeout(() => step(me), 40);
+  // ---------- the moving one. It draws itself into el for as long as el is on the page and its picture is switched on ----------
+  let on = null, count = 0; const W = 176, H = 99;
+  function movie(def, pal, scene, was) { return { def, pal, t: was ? was.t : 0, s: 0, n: 0, k: 0, hid: 0, cam: null, shot: null, M: scene ? scene.model || (scene.model = ready({ vols: [], mat: { glow: [scene.glow] }, ...scene }, 9)) : null }; }
+  function next(me) {
+    const M = me.M || (me.M = model(me.def, me.pal)); if (!M) return null; if (!M.path) { me.t += 0.08; return draw(M, round(M, 0.9 + me.t * 0.12), W, H, me.t, null); }
+    if (!me.shot) { me.shot = M.first || (M.first = first(M, me.def)); me.s = STILL; me.at = me.shot.s; me.cam = null; }
+    else { me.s += PACE * 0.08; me.t += 0.08; if (me.s > LEN || me.hid > 5 || me.at + me.s > M.path.length + 4) { me.k++; const T = Math.max(1, M.path.length - LEN * 0.7); me.at = Math.round((me.at + T * 0.2 + 30) % T); me.shot = best(M, me.at, me.k); me.s = 2; me.cam = null; me.hid = 0; } }
+    const cam = me.cam = camera(me.shot, me.s, me.cam), r = runner(M, me.shot.O, me.s, me.shot.F); if (blocked(M, cam.p, add(r.p, [0, 2.2, 0]))) me.hid++; else me.hid = 0; return draw(M, cam, W, H, me.t, r.body);
   }
+  const canvasIn = el => { const cv = el.querySelector('canvas') || el.appendChild(document.createElement('canvas')); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } return cv; };
+  function start(me, keep) {
+    clearTimeout(me.timer); on = me; me.n = ++count; me.away = !me.no && !!room(); if (me.away) try { lab.postMessage({ do: 'play', n: me.n, keep, ...(me.scene ? { scene: me.scene } : order(me.def, me.pal)) }); } catch { me.away = false; } if (!me.away) me.reel = movie(me.def, me.pal, me.scene, keep && me.reel); me.fresh = true; me.timer = setTimeout(() => step(me), 20);
+  }
+  function play(el, def, pal) { const key = keyOf(def, pal); if (on && on.el === el && on.key === key) return; stop(); if (!el) return; const cv = canvasIn(el); start({ el, key, cv, def, pal, g: cv.getContext('2d') }); }
   // A picture whose blocks come from somewhere else, and may change while it turns. It keeps turning from where it was
-  function turn(el, s) {
-    if (!on || on.el !== el) { stop(); const cv = el.querySelector('canvas') || el.appendChild(document.createElement('canvas')); cv.width = W; cv.height = H; on = { el, key: '', cv, g: cv.getContext('2d'), t: 0, s: 0, n: 0, hid: 0, M: null }; } const me = on; me.M = s.model || (s.model = ready({ vols: [], mat: { glow: [s.glow] }, ...s }, 9)); me.fresh = true; clearTimeout(me.timer); step(me);
-  }
+  function turn(el, s) { const same = on && on.el === el && on.scene; if (!same) stop(); const me = same ? on : (cv => ({ el, key: '', cv, g: cv.getContext('2d') }))(canvasIn(el)); me.scene = s; start(me, same); }
   function stop() { if (on) clearTimeout(on.timer); on = null; }
   const live = () => document.body.classList.contains('ui-film') && !document.body.classList.contains('still') && !document.hidden;
   function step(me) {
-    if (on !== me) return; if (!me.el.isConnected) return stop(); const t0 = performance.now(), seen = me.el.getClientRects().length; if (seen && (live() || !me.M || me.fresh)) try { me.fresh = false;
-      const M = me.M || (me.M = model(me.def, me.pal)); if (!M) return stop(); let c;
-      if (!M.path) { me.t += 0.08; c = draw(M, round(M, 0.9 + me.t * 0.12), W, H, me.t, null); }
-      else {
-        if (!me.shot) { me.shot = M.first || (M.first = first(M, me.def)); me.s = STILL; me.at = me.shot.s; me.cam = null; }
-        else { me.s += PACE * 0.08; me.t += 0.08; if (me.s > LEN || me.hid > 5 || me.at + me.s > M.path.length + 4) { me.n++; const T = Math.max(1, M.path.length - LEN * 0.7); me.at = Math.round((me.at + T * 0.2 + 30) % T); me.shot = best(M, me.at, me.n); me.s = 2; me.cam = null; me.hid = 0; } }
-        const cam = me.cam = camera(me.shot, me.s, me.cam), r = runner(M, me.shot.O, me.s, me.shot.F); if (blocked(M, cam.p, add(r.p, [0, 2.2, 0]))) me.hid++; else me.hid = 0; c = draw(M, cam, W, H, me.t, r.body);
-      } me.g.drawImage(c, 0, 0); me.cv.classList.add('ok');
-    } catch (e) { console.warn('film', e); return stop(); }
-    const took = performance.now() - t0; me.timer = setTimeout(() => step(me), Math.max(seen && live() ? 28 : 400, 80 - took)); // never more than about two thirds of the time
+    if (on !== me) return; if (!me.el.isConnected) return stop(); const t0 = performance.now(), seen = me.el.getClientRects().length; if (seen && (live() || me.fresh)) { me.fresh = false;
+      if (me.away) lab.postMessage({ do: 'next', n: me.n }); else try { const c = next(me.reel); if (!c) return stop(); me.g.drawImage(c, 0, 0); me.cv.classList.add('ok'); } catch (e) { console.warn('film', e); return stop(); } }
+    const took = performance.now() - t0; me.timer = setTimeout(() => step(me), Math.max(seen && live() ? 28 : 400, 80 - took));
   }
-  return { pic, play, turn, stop, still, model, first, best, PICK, get on() { return on; } };
+  const maps = () => { const l = room(); if (l) l.postMessage({ do: 'maps' }); };
+  return { maps, pic, play, turn, stop, still, model, first, best, PICK, movie, next, get on() { return on; }, get away() { return !!(on && on.away); }, get wait() { return queue.length + out.size; } };
 })();

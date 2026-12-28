@@ -91,7 +91,13 @@ const Replay = (() => {
   // The way it went, as points
   const line = (t, every = 1) => { const l = []; for (let i = 0; i < t.n; i += every) l.push([t.rows[i * N], t.rows[i * N + 1], t.rows[i * N + 2]]); return l; };
   // When in the recording did its clock read s?
+  // The run does not stop dead on the line: another half a second of running on, slower and slower, when it is watched
+  function tail(t) {
+    if (!t || t.ran || t.n < 3 || !(t.t || t.best || t.who)) return t; const H = t.hz || HZ, m = Math.round(H * 0.7), R = new Float32Array((t.n + m) * N); R.set(t.rows.subarray ? t.rows.subarray(0, t.n * N) : t.rows.slice(0, t.n * N)); const a = (t.n - 1) * N, v = [R[a + 3], R[a + 4], R[a + 5]], p = [R[a], R[a + 1], R[a + 2]]; let vy = R[a + 9] & 1 ? 0 : v[1];
+    for (let i = 1; i <= m; i++) { const b = a + i * N, k = 1 - 0.75 * i / m; for (let c = 0; c < N; c++) R[b + c] = R[a + c]; vy -= vy || !(R[a + 9] & 1) ? 34 / H : 0; p[0] += v[0] * k / H; p[2] += v[2] * k / H; let y = p[1] + vy / H; const f = typeof World !== 'undefined' && World.course ? World.below(p[0], p[1] + 1.5, p[2], 60) : null; if (f !== null && y <= f) { y = f; vy = 0; } p[1] = y; R[b] = p[0]; R[b + 1] = p[1]; R[b + 2] = p[2]; R[b + 3] = v[0] * k; R[b + 4] = vy; R[b + 5] = v[2] * k; const on = f !== null && y <= f + 0.05; R[b + 8] = on ? 0 : 1; R[b + 9] = on ? 1 : 0; R[b + 19] = 0; }
+    return { ...t, rows: R, n: t.n + m, secs: (t.n + m) / H, ran: true };
+  }
   function when(t, s) { const R = t.rows, at = i => R[i * N + 21]; let a = 0, b = t.n - 1; const H = t.hz || HZ; if (s >= at(b)) return b / H; while (b - a > 1) { const m = (a + b) >> 1; if (at(m) <= s) a = m; else b = m; } const d = at(b) - at(a); return (a + (d > 1e-6 && d < 0.4 ? (s - at(a)) / d : 0)) / H; }
   const rawGhost = (id, v) => { try { return v === undefined ? localStorage.getItem(GHOST + id) : localStorage.setItem(GHOST + id, v); } catch { return null; } };
-  return { COLS: N, row, thin, text, fromText, rawGhost, code, fromCode, keepGhost, line, saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, cams, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
+  return { tail, COLS: N, row, thin, text, fromText, rawGhost, code, fromCode, keepGhost, line, saveGhost, loadGhost, dropGhost, when, HZ, reset, step, event, runEvent, take, save, load, remove, rename, cams, show, pack, unpack, get list() { return list; }, get secs() { return len / HZ; } };
 })();

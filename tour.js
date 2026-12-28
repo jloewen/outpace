@@ -3,13 +3,13 @@
 const Tour = (() => {
   // page -> key and words. One line for each, once
   const PAGES = {
-    home: ['play', 'Play. That is most of it.'], levels: ['llist', 'Finish one, more open. Something is hidden in every level.'],
-    house: ['house', 'A house. Feed it stars. Take its coins.'], making: ['mtray', 'Drag blocks onto the plan. Drag them back down to destroy them.'],
-    mixing: ['mxtab', 'Click squares. It makes noise.'] };
+    home: ['play', 'Press Play to start.'], levels: ['llist', 'Finish a level to open more. Each one hides something to find.'],
+    house: ['house', 'Build rooms with stars. Rooms make coins. Drag furniture to move it.'], making: ['mtray', 'Drag blocks onto the plan. Drag them back down to remove them.'],
+    mixing: ['mxtab', 'Click squares to add notes.'] };
   const HMPH = ['Hmph. Fine.', 'Oh. Good. I had other plans anyway.', 'I was a cathedral once.', 'You will be back. They all walk into a wall eventually.', 'Rude. I have one eye and you hurt it.', 'Great. Back in the hole, then.', 'I hope your shoes are wet forever.', 'Nobody asked the last one either. Look where they are now.'];
   const POKE = ['Ow.', 'That is my eye.', 'It is my only one.', 'Do you do this at home?', 'I am telling the moon.', 'Last warning.', 'Fine. Here are 77 coins. Never touch me again.'];
   let S = null, save = () => {}, G = {}, wait = 0, ready = () => true, left = 0, words = '', shown = 0, sink = 0, poked = 0, T = 0, last = -1, look = [0, 0], gruntAt = 0, inPlay = false;
-  const box = document.createElement('div'); box.id = 'mono'; box.hidden = true; box.innerHTML = '<canvas width="44" height="60" title="Do not touch the eye"></canvas><div role="status"><p></p><button>No more of this</button></div>'; const cv = box.firstChild, g = cv.getContext('2d'), p = box.querySelector('p'), off = box.querySelector('button');
+  const box = document.createElement('div'); box.id = 'mono'; box.hidden = true; box.innerHTML = '<canvas width="44" height="60" title="Do not touch the eye"></canvas><div role="status"><p></p><button>Close and stop showing tips</button></div>'; const cv = box.firstChild, g = cv.getContext('2d'), p = box.querySelector('p'), off = box.querySelector('button');
   const seen = k => S.told && S.told[k], allowed = () => S.tour !== false && !S.dev;
   function open(text, secs, play) { words = text; shown = 0; left = secs; sink = 0; inPlay = !!play; box.classList.toggle('play', inPlay); off.hidden = inPlay; p.innerHTML = ''; box.hidden = false; T = 0; gruntAt = 0; }
   function shut() { left = 0; box.hidden = true; words = ''; }

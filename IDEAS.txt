@@ -25,13 +25,16 @@ ADD LATER (all AI)
 [ ] 4. A mirror you that runs beside you, wrong
 [ ] 5. Doors in your house that lead to levels
 [ ] 6. A radio in the house that plays your songs
-[ ] 7. A shop keeper with too many arms
+[ ] 7. A lift in the Casino that goes to other floors
 [ ] 8. Get inside the train
 [ ] 9. Feed the cats, or do not
-[ ] 10. Flood tower with other floods: sand, teeth, light
+[ ] 10. Flood tower with other floods: sand, fog, light
 [ ] 11. Hide from a watcher for a prize
 [ ] 12. Ride the thing that swims past
 [ ] 13. Go in one of the floating doors
+[ ] 14. Fix one broken Casino machine and keep it
+[ ] 15. A meter for normal levels too, if you want it
+[ ] 16. More flood rooms: lifts, trains, a mall
 
 MAYBE REMOVE
 [ ] 1. Menu shapes nobody picks (there are 6)

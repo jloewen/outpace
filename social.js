@@ -38,7 +38,7 @@ const Social = (() => {
   const wants = d => (S.palRace && S.palRace[d.id] || []).filter(u => pals[u] && good({ lv: d.id, ...pals[u].runs[d.id] })), racing = d => d.par ? wants(d).map(u => pals[u].n) : [];
   const ghosts = d => d.par ? wants(d).map(u => shots.get(u + d.id)).filter(Boolean) : [], ready = d => Promise.all(d.par ? wants(d).map(u => ghost(u, d.id)) : []);
   function board(d) {
-    const L = [], b = api.bestOf(d); if (S.boardRivals !== false && Rivals.has(d)) Rivals.WHO.forEach((w, k) => L.push({ rival: k, name: w.name, title: w.medal + ' rival', look: w.look, icon: { back: ['prism', 'gold', 'ice', 'sand'][k] }, t: api.timeOf(d, k) }));
+    const L = [], b = api.bestOf(d); if (S.boardRivals !== false && Rivals.has(d)) Rivals.WHO.forEach((w, k) => L.push({ rival: k, name: Rivals.nameOf(d, k), title: w.medal + ' rival', look: w.look, icon: { back: ['prism', 'gold', 'ice', 'sand'][k] }, t: api.timeOf(d, k) }));
     for (const u in pals) { const r = pals[u].runs[d.id]; if (r && r.rev === Levels.rev(d)) { const p = person(pals[u]); L.push({ u, name: p.name, title: p.title, look: p.look, icon: p.icon, t: r.t, ok: r.ph === PHYS }); } }
     if (b && !b.mod) { const m = mine(d.id); L.push({ you: 1, name: Titles.who(S), title: Titles.now(S), look: S.wear, icon: S.icon, t: b.t, ok: !!m && Math.abs(m.t - b.t) < 0.02 }); } return L.sort((a, b) => a.t - b.t);
   }

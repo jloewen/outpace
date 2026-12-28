@@ -34,21 +34,24 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `endless.js` | The endless run |
 | `tricks.js` | The 22 tricks and the page where you pick three |
 | `film.js` | Draws the moving level pictures from the level itself |
+| `darkroom.js`, `later.js` | Keep the menus quick: pictures are made on a background thread, and slow work waits its turn |
+| `mini.js` | The small preview beside the pointer when the big one has scrolled away |
 | `map3.js` | The turning pixel maps of a level, and the picture where you put your launch point |
 | `title.js` | The starting screen: which maps turn in the background, the wipes, and its lettering. `Title.add` takes more maps |
 | `worlds.js` | Making your own sandbox: ready-made worlds, sky, rules and world codes |
 | `events.js` | Sandbox weather, disasters, rare events and the items they leave |
 | `home.js` | Your house: 18 rooms, and the page where you build it |
+| `furnish.js` | Edit furniture: drag things round the room, in from the list and back |
 | `rank.js` | Experience, levels and the stars you spend |
 | `finds.js` | The hidden thing in every level |
-| `trainer.js` | The ten trainers: a room and a short course for each move |
+| `trainer.js` | The thirteen trainers, listed at the top of the levels they help with: a room and a short course for each move |
+| `meter.js` | The live meter in a trainer: how close you are to the best angle, timing or speed |
 | `flood.js` | The flood tower |
 | `records.js` | Results of everything timed or scored, with game version, world and rules, ready for a shared board |
 | `courses.js` | Races you lay out yourself in the sandbox |
 | `train.js` | The train in the sandbox |
-| `odd.js` | The dread: what moves behind the menus, the lines on the pages, and when it notices you. One switch in Dev mode |
-| `dread.js` | The dread in the world: watchers, the big visits, the eye over the next gate, the hand under a fall, what grows on you in a combo |
-| `cosm.js` | The dread round the in-game displays: night sky behind the numbers, limbs and an eye outside |
+| `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
+| `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look |
 | `stuff.js` | Furniture, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |
@@ -67,7 +70,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `feats.js` | Goals, what each one unlocks, and the slot machine's odds |
 | `shop.js` | Coins, prizes, and the odds page |
 | `prizes.js` | The Goals page and the trophy room |
-| `casino.js`, `arcade.js` | The Casino: the slot machine you walk up to, and the prize wheel, coin drop and three boxes beside it |
+| `casino.js` | The Casino: an endless dark hall, drawn by its own shader, that repeats without you noticing |
+| `tables.js` | The Casino's games: slots, blackjack, roulette, dice, higher or lower, and the little race |
 | `prove.js`, `bot.js` | The designer's "Can it be finished?" check, and playing a run back to see if its time is real |
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
 | `replay.js` | Recording, packing and playing back runs |

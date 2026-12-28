@@ -90,8 +90,8 @@ const View = (() => {
     if (now) { tintNew = true; ceiling = 1e9; } C.sky = sky; C.pal = z.pal; tintTo = z.haze; clear = thick; lamp = L; lampC.set(lamp[0]); under.setHex(lamp[3] || 0xa9a3c4); }
   // Through a door: the picture comes along without a jolt, and the sky takes on other colours
   function through(w) { const [x, y, z] = w.off; C.f.x += x; C.f.y += y; C.f.z += z; if (C.was) { C.was.x += x; C.was.y += y; C.was.z += z; } if (w.sky) { const p = PALETTES.get(w.sky); if (p) C.sky = p.sky; } }
-  function skyDrift(dt) { if (!C.sky) return; const k = tintNew ? 1 : 1 - Math.exp(-1.3 * dt); tintNew = false; tint.forEach((t, n) => t.lerp(tmpC.set(C.sky[n]), k)); tintK += (tintTo - tintK) * k; sun.color.lerp(lampC, k); hemi.groundColor.lerp(under, k); sun.intensity += (lamp[1] - sun.intensity) * k; hemi.intensity += (lamp[2] - hemi.intensity) * k; U.uNight.value += (dusky - U.uNight.value) * k; [U.uA, U.uB, U.uG].forEach((u, n) => u.value.lerp(tint[n], tintK)); }
-  const tmpC = new THREE.Color(), litC = new THREE.Color();
+  function skyDrift(dt) { if (!C.sky) return; const k = tintNew ? 1 : 1 - Math.exp(-1.3 * dt); tintNew = false; tint.forEach((t, n) => t.lerp(tmpC.set(C.sky[n]).lerp(SPACE, [0.3, 0.1, 0.22][n]), k)); tintK += (tintTo - tintK) * k; sun.color.lerp(lampC, k); hemi.groundColor.lerp(under, k); sun.intensity += (lamp[1] - sun.intensity) * k; hemi.intensity += (lamp[2] - hemi.intensity) * k; U.uNight.value += (dusky - U.uNight.value) * k; [U.uA, U.uB, U.uG].forEach((u, n) => u.value.lerp(tint[n], tintK)); }
+  const SPACE = new THREE.Color(0x140c34), tmpC = new THREE.Color(), litC = new THREE.Color();
   function skyAt(y) { const v = y / 320, i = Math.floor(v), f = v - i, t = f * f * (3 - 2 * f), a = SKIES[((i % 5) + 5) % 5], b = SKIES[(((i + 1) % 5) + 5) % 5]; [U.uA, U.uB, U.uG].forEach((u, k) => u.value.copy(a[k]).lerp(b[k], t)); }
   const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: U,

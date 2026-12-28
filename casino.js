@@ -1,202 +1,77 @@
-// The Casino: a huge pale hall with one enormous, very colourful slot machine in it. You walk up, throw in a coin, jump for the lever and ride it down.
-// What comes up is decided in shop.js the moment the coin goes in. Everything here is only the show, and it moves in steps like the runner does.
+// The Casino: a warehouse of a place that never ends, mostly dark, with a small lit corner where the tables still work. The games are in tables.js.
+// The floor repeats every PER metres. Walk far enough and you are quietly put back one repeat, so there is always more of it, and it is never far home.
 const Casino = (() => {
-  const HID = 0x010203; // blocks in this colour are solid but never drawn: the machine's own model stands there instead
-  const def = Levels.ready({ id: 'casino', name: 'Casino', pal: 'Blank', pats: ['tile', 'plain', 'plain', 'plain', 'plain'], seed: 7, free: true, open: true, hall: true, clear: 1.3,
-    build(S) { // a = away from the start, b = right, h = up. The machine's front is the plane a = 0
-      S.box(-260, -260, -4, 280, 260, 0, 'stone'); S.way(0, 0, 0);
-      for (const s of [-1, 1]) { S.box(-1, s * 98 - 3, 0, 5, s * 98 + 3, 34, 'body'); S.box(-2, s * 98 - 4, 34, 6, s * 98 + 4, 36, 'white'); }
-      for (let k = 0; k < 22; k++) { const g = (k + 0.5) / 22 * Math.PI * 2, r = 168 + (k * 7 % 3) * 22, a = Math.cos(g) * r, b = Math.sin(g) * r, h = 38 + (k * 5 % 7) * 13, w = 6 + (k % 3) * 2; S.box(a - w, b - w, 0, a + w, b + w, h, k & 1 ? 'body' : 'stone'); S.box(a - w - 1, b - w - 1, h, a + w + 1, b + w + 1, h + 2, 'white'); }
-      for (const [a, b, w, h] of [[-90, -70, 9, 4], [-74, -84, 7, 9], [-58, -98, 7, 15], [-100, 74, 12, 6], [-80, 92, 8, 12]]) S.box(a - w, b - w, 0, a + w, b + w, h, 'alt'); S.ramp(-130, 0, -100, 12, 20, 34, 'top'); S.box(-100, 20, 0, -84, 34, 12, 'body'); // something to run about on
-      S.box(0.1, -9.9, 0, 14, 9.9, 19, HID); S.box(0.8, -8.4, 19, 13, 8.4, 25, HID); S.box(-0.9, -10.9, 0, 14.6, 10.9, 0.6, HID); S.box(-4.4, -28.2, 0, 0.4, -12.6, 1, HID); Arcade.solid(S, HID);
-    } });
-  { const make = def.make; def.make = (K, all, z) => { const r = make(K, all, z); for (const b of all.boxes) if (b.col === HID) b.hid = true; return r; }; }
-  const START = { x: 0, y: 0, z: 52 };
+  const HID = 0x010203, TILE = 72, PER = TILE * 2, FAR = 316, SPAN = 6, TOP = 22, V = (x, y, z) => new THREE.Vector3(x, y, z); // blocks in HID are solid but never drawn: the models below stand there
+  // ---------- what stands where. Four kinds of square, each [x0, y0, z0, x1, y1, z1, colour, brightness], from the middle of the square ----------
+  const kinds = () => {
+    const WOOD = 0x5a3a2c, FELT = 0x2c5a4c, DUST = 0x6c6270, DARK = 0x231d2c, GOLD = 0x9a7a3c, WALL = 0x8a7a68, out = [[], [], [], []], hard = [[], [], [], []], tall = [0x7a4048, 0x46507c, 0x4e6a5a, 0x7a6440];
+    const rnd = n => { const v = Math.sin(n * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
+    const slot = (L, x, z, s, n) => { const c = tall[Math.floor(rnd(n) * 4)], on = rnd(n + 50) < 0.05; L.push([x - 0.8, 0, z - 0.6, x + 0.8, 1, z + 0.6, c], [x - 0.8, 1, z - 0.55, x + 0.8, 2.3, z + 0.55, DARK], [x - 0.8, 2.3, z - 0.6, x + 0.8, 2.9, z + 0.6, c], [x - 0.6, 1.2, z + s * 0.55 - 0.03, x + 0.6, 2.15, z + s * 0.55 + 0.03, on ? 0x8fd0c8 : 0x15131f, on ? 1.4 : 0], [x - 0.5, 2.45, z + s * 0.6 - 0.02, x + 0.5, 2.75, z + s * 0.6 + 0.02, on ? 0xffcf7a : GOLD, on ? 1.2 : 0], [x - 0.3, 0.65, z + s * 1.5 - 0.3, x + 0.3, 0.8, z + s * 1.5 + 0.3, 0x5a2a34], [x - 0.07, 0, z + s * 1.5 - 0.07, x + 0.07, 0.65, z + s * 1.5 + 0.07, DUST]); };
+    const table = (k, x, z, n) => { out[k].push([x - 2.1, 0.92, z - 1.1, x + 2.1, 1.05, z + 1.1, WOOD], [x - 1.95, 1.05, z - 0.95, x + 1.95, 1.08, z + 0.95, FELT], [x - 0.3, 0, z - 0.3, x + 0.3, 0.92, z + 0.3, DARK]); hard[k].push([x - 2.1, 0, z - 1.1, x + 2.1, 1.05, z + 1.1]); if (rnd(n) < 0.6) for (let q = 0; q < 4; q++) out[k].push([x - 1.7 + q * 1, 1.08, z - 0.5, x - 1.1 + q * 1, 1.6 + (q & 1) * 0.1, z + 0.1, 0x4a2a34]); };
+    const row = (k, x0, count, z, s, n) => { for (let q = 0; q < count; q++) if (rnd(n + q * 3) > 0.12) { const x = x0 + q * 1.9; slot(out[k], x, z, s, n + q); hard[k].push([x - 0.8, 0, z - 0.6, x + 0.8, 2.9, z + 0.6]); } };
+    for (let k = 0; k < 4; k++) for (const [x, z] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) { const X = x * 36 - x * 1.5, Z = z * 36 - z * 1.5; out[k].push([X - 1.5, 0, Z - 1.5, X + 1.5, TOP, Z + 1.5, WALL], [X - 1.7, 0, Z - 1.7, X + 1.7, 0.6, Z + 1.7, WOOD], [X - 1.6, 2.4, Z - 1.6, X + 1.6, 2.6, Z + 1.6, GOLD]); hard[k].push([X - 1.5, 0, Z - 1.5, X + 1.5, TOP, Z + 1.5]); }
+    for (const z of [-20, 0, 20]) { row(0, -20, 9, z - 0.7, -1, 11 + z); row(0, -20, 9, z + 0.7, 1, 31 + z); row(0, 6, 8, z - 0.7, -1, 61 + z); row(0, 6, 8, z + 0.7, 1, 91 + z); }
+    for (const z of [-26, -17, -8, 8, 17, 26]) { row(1, -29, 14, z, z > 0 ? 1 : -1, 200 + z); row(1, 4, 13, z, z > 0 ? 1 : -1, 300 + z); }
+    for (let x = -24; x <= 24; x += 12) for (let z = -24; z <= 24; z += 12) if (rnd(x * 7 + z) < 0.72) table(2, x + rnd(x + z * 3) * 2, z, x * 3 + z);
+    slot(out[3], 14, 10, -1, 777); hard[3].push([13.2, 0, 9.4, 14.8, 2.9, 10.6]); for (let q = 0; q < 24; q++) { out[3].push([-16, q * 0.92, 14 - q * 1.5, -10, q * 0.92 + 0.92, 15.5 - q * 1.5, q & 1 ? 0x57505e : 0x635a68]); hard[3].push([-16, Math.max(0, q * 0.92 - 1), 14 - q * 1.5, -10, q * 0.92 + 0.92, 15.5 - q * 1.5]); } // stairs, up into the ceiling
+    for (const x of [-16.4, -10]) for (let q = 0; q < 24; q++) out[3].push([x, q * 0.92 + 1.6, 14 - q * 1.5, x + 0.4, q * 0.92 + 2.6, 15.5 - q * 1.5, GOLD]); return { out, hard };
+  };
+  const kindAt = (i, j) => (i & 1) + (j & 1) * 2, KIND = kinds();
+  const def = Levels.ready({ id: 'casino', name: 'Casino', pal: 'Noir', pats: ['plain', 'plain', 'plain', 'plain', 'plain'], seed: 7, free: true, open: true, hall: true, clear: 1.3,
+    build(S) { S.way(0, 0, 0); const box = (x0, y0, z0, x1, y1, z1) => S.box(-z1, x0, y0, -z0, x1, y1, HID), E = TILE * (SPAN + 0.5); box(-E, -4, -E, E, 0, E); box(-E, TOP, -E, E, TOP + 3, E);
+      for (let i = -SPAN; i <= SPAN; i++) for (let j = -SPAN; j <= SPAN; j++) if (i || j) for (const b of KIND.hard[kindAt(i, j)]) box(b[0] + i * TILE, b[1], b[2] + j * TILE, b[3] + i * TILE, b[4], b[5] + j * TILE); for (const b of Tables.HARD) box(...b); } });
+  { const make = def.make; def.make = (K, all, z) => { const r = make(K, all, z); for (const l of [all.boxes, all.deco]) for (const b of l) b.hid = true; return r; }; }
+  const START = { x: 0, y: 0.05, z: 14 };
 
-  // ---------- the model ----------
-  const FACES = 12, R = 6, STEP = Math.PI * 2 / FACES, WHEEL = [-5.2, 0, 5.2], MID = 12, AXLE = -6.6, PIVOT = [11.6, 3.3, -1.6], ARM = 4.6;
-  const PADS = [-15, -20.4, -25.8], ROWS = [MID + 3, MID, MID - 3]; // where prizes land; the three lines a triple pull plays, top to bottom
-  // Which symbol is on each face of each wheel
-  const ORDER = [[0, 3, 5, 1, 4, 2, 5, 0, 2, 3, 1, 4], [5, 1, 2, 0, 3, 4, 1, 5, 0, 4, 2, 3], [2, 5, 0, 4, 1, 3, 0, 2, 5, 1, 3, 4]], TINT = [0xc9b8ff, 0x7fe0a0, 0x6fe0ff, 0xd69bff, 0xffd23f];
-  const G = new THREE.Group(), cube = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = (x, y, z) => new THREE.Vector3(x, y, z), col = new THREE.Color(), up = V(0, 1, 0);
-  let api = null, built = false, bulbs, wheels, arm, crown, coins, lamps, piles, prizes, rays, floorGlow, sparks, panel, panelTex, pg, note = '', noteT = 0;
-  // Any number of plain blocks in one mesh: [x0, y0, z0, x1, y1, z1, colour]
-  function blocks(L, m) { const P = [], N = [], K = []; for (const [a, b, c, d, e, f, h] of L) { const g = new THREE.BoxGeometry(d - a, e - b, f - c).toNonIndexed().translate((a + d) / 2, (b + e) / 2, (c + f) / 2); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); col.setHex(h); for (let k = 0; k < 36; k++) K.push(col.r, col.g, col.b); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = m.isMeshLambertMaterial; return o; }
-  const canvasTex = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; return [t, c.getContext('2d')]; };
-  const pixels = (g, art, x, y) => art.split('|').forEach((l, j) => [...l].forEach((q, i) => { if (Shop.INK[q]) { g.fillStyle = Shop.INK[q]; g.fillRect(x + i, y + j, 1, 1); } }));
-  const paint = (g, strip) => strip.forEach((s, f) => { const y = (FACES - 1 - f) * 16; g.fillStyle = f & 1 ? '#f6f1e4' : '#fffaf0'; g.fillRect(0, y, 22, 16); g.fillStyle = '#d8cfe6'; g.fillRect(0, y, 22, 1); pixels(g, Shop.ART[Shop.SYM[s]], 6, y + 3); });
-  function reel(n) {
-    const [tex, g] = canvasTex(22, 16 * FACES), [fast, b] = canvasTex(22, 16 * FACES);
-    paint(g, ORDER[n]);
-    b.drawImage(g.canvas, 0, 0); b.globalAlpha = 0.24; for (let k = 1; k < 7; k++) b.drawImage(g.canvas, 0, k); // the same strip, smeared, for while it is quick
-    const P = [], N = [], U = [], w = 2.2, at = t => [Math.sin(t) * R, Math.cos(t) * R]; for (let f = 0; f < FACES; f++) { const [y0, z0] = at((f - 0.5) * STEP), [y1, z1] = at((f + 0.5) * STEP), ny = Math.sin(f * STEP), nz = Math.cos(f * STEP), v0 = f / FACES, v1 = (f + 1) / FACES; for (const [x, t] of [[-w, 0], [w, 0], [w, 1], [-w, 0], [w, 1], [-w, 1]]) { P.push(x, t ? y1 : y0, t ? z1 : z0); N.push(0, ny, nz); U.push(x > 0 ? 1 : 0, t ? v1 : v0); } }
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-    const o = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: tex })); o.position.set(WHEEL[n], MID, AXLE); G.add(o); return { o, g, strip: ORDER[n], tex, fast, at: n * 2, from: 0, go: 0, v: 0, T: 0, b: 0, tick: 0, done: true, hop: 9 };
-  }
-  // Light on the floor and behind the machine: chunky rings and rays that change colour in steps
-  const glowM = body => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, k: { value: 1 }, c: { value: new THREE.Color(0xffffff) }, own: { value: 0 } }, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform float t,k,own;uniform vec3 c;varying vec2 q;vec3 rain(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}void main(){vec2 p=(floor(q*40.)+.5)/40.;float r=length(p),a=atan(p.y,p.x);' + body + '}' });
+  // ---------- drawing. One plain shader for all of it: pools of light from the ceiling, and the dark in between ----------
+  const G = new THREE.Group(), near = new THREE.Group(), U = { t: { value: 0 }, F: { value: new THREE.Color(0x241c30) } };
+  const LIGHT = `uniform float t;uniform vec3 F;varying vec3 P,N;
+float lamp(vec2 p){vec2 q=mod(p+36.,144.);float k=0.;if(q.x<72.&&q.y<72.)k=1.;else if(q.x>=72.&&q.y>=72.)k=step(.12,fract(floor(t*9.)*.618))*step(.3,sin(t*.7)+1.2)*.8;vec2 c=mod(p+36.,72.)-36.;return k*(1.-smoothstep(4.,33.,length(c)));}
+vec3 lit(vec3 c,float glow){float home=1.-smoothstep(22.,50.,length(P.xz)),l=.13+max(home*1.05,lamp(P.xz)*.62);l=floor(l*14.+.5)/14.;float s=N.y>.5?1.:N.y<-.5?.42:abs(N.x)>.5?.62:.8;vec3 warm=mix(vec3(.72,.66,1.05),vec3(1.12,.98,.78),clamp(l,0.,1.));
+vec3 o=mix(c*warm*l*s*1.15,c,clamp(glow,0.,1.))*max(1.,glow);float d=length(P-cameraPosition);return mix(F,o,exp(-d*d/4400.));}\n`;
+  const VERT = 'varying vec3 P,N;varying vec2 q;varying vec3 C;attribute float glow;varying float gl;void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;N=mat3(modelMatrix)*normal;q=uv;C=vec3(1.);gl=glow;\n#ifdef USE_COLOR\nC=color;\n#endif\ngl_Position=projectionMatrix*viewMatrix*w;}';
+  const mat = (body, o = {}, u = {}) => new THREE.ShaderMaterial({ uniforms: { t: U.t, F: U.F, ...u }, vertexShader: VERT, fragmentShader: LIGHT + 'varying vec2 q;varying vec3 C;varying float gl;uniform sampler2D map;' + body, ...o });
+  const plain = () => mat('void main(){gl_FragColor=vec4(lit(C,gl),1.);}', { vertexColors: true });
+  // A flat picture lying or standing in the hall. glow = how much light of its own it has
+  const picture = (tex, glow = 0) => mat(`void main(){vec4 m=texture2D(map,q);if(m.a<.5)discard;gl_FragColor=vec4(lit(m.rgb,${glow.toFixed(2)}),1.);}`, { side: THREE.DoubleSide }, { map: { value: tex } });
+  let stuff = null; const col = new THREE.Color();
+  function blocks(L) { const P = [], N = [], K = [], W = [], T = []; for (const [a, b, c, d, e, f, h, g = 0] of L) { const o = new THREE.BoxGeometry(d - a, e - b, f - c).toNonIndexed().translate((a + d) / 2, (b + e) / 2, (c + f) / 2); for (const v of o.attributes.position.array) P.push(v); for (const v of o.attributes.normal.array) N.push(v); for (const v of o.attributes.uv.array) T.push(v); col.setHex(h); for (let k = 0; k < 36; k++) { K.push(col.r, col.g, col.b); W.push(g); } }
+    const o = new THREE.BufferGeometry(); for (const [n, l, s] of [['position', P, 3], ['normal', N, 3], ['color', K, 3], ['glow', W, 1], ['uv', T, 2]]) o.setAttribute(n, new THREE.Float32BufferAttribute(l, s)); return new THREE.Mesh(o, stuff = stuff || plain()); }
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.encoding = THREE.sRGBEncoding; return [t, c.getContext('2d')]; };
+
+  let api = null, built = false, tiles = [], shade, back, someone, wait = 60, there = 0, quiet = 20, purse = -1, wasDev, clock = 0;
   function build() {
-    built = true; const L = new THREE.MeshLambertMaterial({ vertexColors: true }), B = new THREE.MeshBasicMaterial({ vertexColors: true }), RED = 0xff4f6e, DEEP = 0xc7304f, NAVY = 0x1c2350, GOLD = 0xffc62b, PURPLE = 0x7a3ff0, TEAL = 0x18c8d8, PINK = 0xff7bd0;
-    const box = [[-11, 0, -14.6, 11, 0.6, 0.9, GOLD], [-10.4, 0.6, -14.2, 10.4, 1.6, 0.4, NAVY], [-10, 1.6, -14, -7.6, 19, 0, RED], [7.6, 1.6, -14, 10, 19, 0, RED], [-7.6, 1.6, -14, 7.6, 8.1, 0, DEEP], [-7.6, 15.9, -14, 7.6, 19, 0, RED], [-7.6, 8.1, -14, 7.6, 15.9, -13, NAVY],
-      [-10.4, 19, -14.2, 10.4, 19.8, 0.6, GOLD], [-8.4, 19.8, -13, 8.4, 25, -0.6, PURPLE], [-9, 25, -13.4, 9, 25.8, -0.2, GOLD], [-5, 25.8, -11, 5, 27, -2.4, TEAL], [-2.6, 27, -9.4, 2.6, 28, -4, PINK]];
-    for (const x of [-7.8, 7.8]) box.push([x - 0.4, 7.7, 0, x + 0.4, 16.3, 0.7, GOLD]); for (const y of [7.7, 15.9]) box.push([-7.4, y, 0, 7.4, y + 0.5, 0.7, GOLD]); for (const x of [-2.6, 2.6]) box.push([x - 0.35, 8.2, -1.6, x + 0.35, 15.9, 0.4, NAVY]);
-    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) box.push([s > 0 ? 8.5 : -9.6, 2.4 + k * 2.8, 0, s > 0 ? 9.6 : -8.5, 4.4 + k * 2.8, 0.35, [TEAL, GOLD, PINK][k % 3]]); // coloured studs up both sides
-    box.push([-4.6, 2.6, 0, 4.4, 6.8, 0.4, GOLD], [-7.4, 1.6, 0, -5.2, 6, 0.5, GOLD], [5.4, 2.2, 0, 7.4, 6.6, 0.5, GOLD], [5.9, 2.8, 0.5, 6.9, 5.6, 0.6, PURPLE], [6.25, 3.1, 0.6, 6.55, 5.3, 0.66, 0x0c1030], [-7, 2, 0.5, -5.6, 5.4, 0.56, 0x0c1030]);
-    box.push([10, 1.8, -3.2, 11, 4.8, 0, NAVY], [11, 2.6, -2.3, 12.1, 4, -0.9, GOLD], [-28.2, 0, -0.4, -12.6, 0.3, 4.4, GOLD]); for (const x of PADS) box.push([x - 2, 0, 0, x + 2, 1, 4, NAVY]); G.add(blocks(box, L));
-    // The pay lines, with little arrows either side of each. The outer two light up for a triple pull
-    lamps = ROWS.map(y => { const o = blocks([[-8.9, y - 0.55, 0.7, -8, y + 0.55, 1, 0xffffff], [-8, y - 0.25, 0.7, -7.5, y + 0.25, 1, 0xffffff], [8, y - 0.55, 0.7, 8.9, y + 0.55, 1, 0xffffff], [7.5, y - 0.25, 0.7, 8, y + 0.25, 1, 0xffffff]], B.clone()); G.add(o); return o; });
-    { const [t, g] = canvasTex(68, 20), LET = { C: '111,100,100,100,111', A: '111,101,111,101,101', S: '111,100,111,001,111', I: '111,010,010,010,111', N: '1001,1101,1011,1001,1001', O: '111,101,101,101,111' }; let x = 3; for (const [c, h] of [['C', '#ffd23f'], ['A', '#ff8a2a'], ['S', '#ff5a8a'], ['I', '#6fe0ff'], ['N', '#7fe0a0'], ['O', '#fff']]) { const r = LET[c].split(','); r.forEach((l, y) => [...l].forEach((q, i) => { if (q === '1') { g.fillStyle = '#2a0f66'; g.fillRect(x + i * 3 + 1, 3 + y * 3 + 1, 3, 3); g.fillStyle = h; g.fillRect(x + i * 3, 3 + y * 3, 3, 3); } })); x += r[0].length * 3 + (c === 'I' || c === 'N' ? 1 : 2) - (c === 'S' ? 1 : 0); }
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(15.6, 4.6), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.5 })); m.position.set(0, 22.4, -0.45); G.add(m); }
-    [panelTex, pg] = canvasTex(76, 32); panel = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 3.6), new THREE.MeshBasicMaterial({ map: panelTex })); panel.position.set(-0.1, 4.7, 0.46); G.add(panel);
-    // Bulbs round the sign and the window
-    const at = []; for (let x = -8; x <= 8; x += 1.6) at.push([x, 24.6, -0.4], [x, 20.2, -0.4]); for (const y of [21.3, 22.4, 23.5]) at.push([-8, y, -0.4], [8, y, -0.4]); for (let x = -9; x <= 9; x += 1.5) at.push([x, 19.4, 0.8], [x, 1.1, 0.6]); for (let x = -7; x <= 7; x += 1.4) at.push([x, 16.15, 0.9], [x, 7.95, 0.9]);
-    at.sort((p, q) => Math.atan2(p[1] - 13, p[0]) - Math.atan2(q[1] - 13, q[0])); bulbs = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial(), at.length); at.forEach((p, n) => { bulbs.setMatrixAt(n, M.makeScale(0.5, 0.5, 0.5).setPosition(...p)); bulbs.setColorAt(n, col.setHex(0xffffff)); }); bulbs.frustumCulled = false; G.add(bulbs);
-    wheels = [0, 1, 2].map(reel);
-    // The lever: an arm that turns on its hub, with a big red ball to hang from
-    arm = new THREE.Group(); arm.position.set(...PIVOT); arm.add(blocks([[-0.28, 0, -0.28, 0.28, ARM - 0.5, 0.28, 0xd8dcec], [-0.42, 0.5, -0.42, 0.42, 0.9, 0.42, GOLD], [-0.75, ARM - 0.45, -0.75, 0.75, ARM + 0.45, 0.75, RED], [-0.45, ARM - 0.75, -0.45, 0.45, ARM + 0.75, 0.45, RED], [-0.5, ARM + 0.1, 0.75, 0, ARM + 0.4, 0.8, 0xffd0d8]], L)); G.add(arm);
-    // Coins, cut from the same pixel picture as the one on the wheels
-    const dots = (s, d) => { const o = []; Shop.ART.coin.split('|').forEach((l, y) => [...l].forEach((q, x) => { if (q !== '.') o.push([(x - 5) * s, (4 - y) * s, -d, (x - 4) * s, (5 - y) * s, d, parseInt((q === 'w' ? '#ffffff' : Shop.INK[q]).slice(1).padEnd(6, 'f'), 16)]); })); return o; };
-    crown = blocks(dots(0.46, 0.4), L); crown.position.set(0, 30.8, -6.6); G.add(crown); coins = [0, 1, 2].map(() => { const o = blocks(dots(0.1, 0.09), L); o.visible = false; G.add(o); return o; });
-    // One coin on the piles for every pull you can afford, ten to a pile
-    piles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.17, 8), new THREE.MeshLambertMaterial(), 240); piles.castShadow = true; piles.frustumCulled = false; for (let n = 0; n < 240; n++) { const p = n / 10 | 0, h = n % 10; piles.setMatrixAt(n, M.makeRotationY(n * 1.7).setPosition(13.6 + (p % 6) * 1.3 + (n * 0.37 % 1 - 0.5) * 0.12, 0.09 + h * 0.18, 5.2 - (p / 6 | 0) * 1.3 + (n * 0.61 % 1 - 0.5) * 0.12)); piles.setColorAt(n, col.setHex(n & 1 ? 0xffd23f : 0xf0a820)); } G.add(piles);
-    prizes = PADS.map(() => { const o = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })); o.visible = false; G.add(o); return o; });
-    rays = new THREE.Mesh(new THREE.PlaneGeometry(74, 74), glowM('float s=step(.5,fract(a/6.2832*14.+t*.12));vec3 h=mix(rain(floor(a/6.2832*14.+t*.12)/14.+t*.05),c,own);float f=(1.-smoothstep(.25,1.,r))*(.2+.34*s)*k;f=floor(f*8.+.5)/8.;gl_FragColor=vec4(h*.75+.25,f);')); rays.position.set(0, 14, -14.8); rays.renderOrder = 1; G.add(rays);
-    floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), glowM('float w=fract(r*4.-t*.35);vec3 h=mix(rain(floor(r*4.-t*.35)*.13+t*.05),c,own);float f=(1.-smoothstep(.2,1.,r))*(.4+.4*step(.5,w))*k;f=floor(f*8.+.5)/8.;gl_FragColor=vec4(h*.8+.2,f);')); floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.set(0, 0.08, -2); floorGlow.renderOrder = 1; G.add(floorGlow);
-    sparks = new THREE.InstancedMesh(cube, new THREE.MeshBasicMaterial(), 160); sparks.frustumCulled = false; for (let n = 0; n < 160; n++) { sparks.setMatrixAt(n, M.makeScale(0, 0, 0)); sparks.setColorAt(n, col); } G.add(sparks); Arcade.build({ G, L, B, blocks, canvasTex, pixels, tone, hiss, money, pip, bits: throwBits, pose: POSE, api: () => api, won: card }); G.visible = false; View.scene.add(G);
+    built = true; const flat = (y, up, body) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), mat(body)); m.rotation.x = up ? -Math.PI / 2 : Math.PI / 2; m.position.y = y; G.add(m); return m; };
+    // A carpet somebody once chose, and a ceiling of tiles with a lamp here and there
+    const floor = flat(0, true, 'void main(){vec2 p=floor(P.xz*6.)/3.+.166,m=mod(p,6.)-3.,h=mod(p+3.,6.)-3.;float a=length(m),b=abs(h.x)+abs(h.y);vec3 c=vec3(.13,.022,.04);if(abs(a-2.)<.26)c=vec3(.2,.085,.035);else if(a<.9)c=vec3(.035,.05,.13);else if(b<.8)c=vec3(.17,.05,.03);else if(b>1.7&&b<2.)c=vec3(.08,.018,.05);gl_FragColor=vec4(lit(c*1.25,0.),1.);}');
+    const roof = flat(TOP, false, 'void main(){vec2 m=mod(P.xz,4.),c=mod(P.xz+36.,72.)-36.;float on=max(lamp(P.xz),(1.-smoothstep(30.,46.,length(P.xz))));vec3 k=vec3(.2,.18,.17);if(m.x<.14||m.y<.14)k*=.35;vec2 l=mod(P.xz+2.,8.);bool tube=l.x>2.2&&l.x<5.8&&l.y>2.8&&l.y<5.2&&length(c)<30.;gl_FragColor=vec4(tube?lit(mix(vec3(.05,.05,.07),vec3(1.,.93,.74),step(.18,on)),step(.18,on)):lit(k,0.),1.);}'); floor.userData.y = 0; roof.userData.y = TOP;
+    const geo = KIND.out.map(l => blocks(l).geometry); geo.forEach(g => g.computeBoundingSphere()); for (let k = 0; k < 49; k++) { const m = new THREE.Mesh(geo[0], stuff); tiles.push(m); G.add(m); } tiles.geo = geo;
+    shade = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 q;void main(){float r=length(floor(q*5.)/5.+.1);gl_FragColor=vec4(0.,0.,0.02,r<.9?.4:0.);}' })); shade.rotation.x = -Math.PI / 2; G.add(shade);
+    back = new THREE.Mesh(new THREE.SphereGeometry(330, 12, 8), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { F: U.F }, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 F;void main(){gl_FragColor=vec4(F,1.);}' })); G.add(back);
+    // Somebody a long way off. Never near, and gone when you look
+    someone = blocks([[-0.28, 0, -0.14, -0.06, 1, 0.14, 0x05040a], [0.06, 0, -0.14, 0.28, 1, 0.14, 0x05040a], [-0.34, 1, -0.18, 0.34, 2, 0.18, 0x05040a], [-0.5, 0.7, -0.1, -0.36, 1.95, 0.1, 0x05040a], [0.36, 0.7, -0.1, 0.5, 1.95, 0.1, 0x05040a], [-0.2, 2.05, -0.2, 0.2, 2.6, 0.2, 0x0a0812]]); someone.visible = false; G.add(someone);
+    G.add(near); Tables.build({ G: near, blocks, canvas, picture, tone, hiss, api: () => api, money, card }); G.visible = false; View.scene.add(G);
   }
+  const tone = (...a) => api.sound.tone(...a), hiss = (...a) => api.sound.hiss(...a), $ = id => document.getElementById(id);
+  // The purse. Shown = what you have been told about so far: a win is yours at once, but the wheel is still turning
+  function money(n = api.S.coins, hit) { if (n === purse && wasDev === Feats.dev && !hit) return; purse = n; wasDev = Feats.dev; $('purseN').textContent = Feats.dev ? 'Unlimited' : Shop.coins(n); if (hit) { const el = $('purse'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } }
+  function card(l) { const el = $('won'), many = l && l.length > 1; el.hidden = !l || !l.length; if (el.hidden) return; el.className = 'hud' + (many ? ' many' : ''); el.innerHTML = l.map(w => `<div><img alt="" src="${Shop.portrait(w.item, api.S.wear)}"><b>${w.item.name}</b><i class="t${w.item.tier}">${Feats.TIERS[w.item.tier].name}</i><span>${w.dup ? 'You had it. ' + w.back + ' coins back' : Feats.dev ? 'Dev mode: not kept' : 'New'}</span></div>`).join(''); }
 
-  // ---------- the show ----------
-  // act: what the runner is doing. '' = walking about, 'pull' = held by the machine. spin: the wheels are turning. cine: 0..1, how much of the view is the machine's
-  let act = '', T = 0, spin = false, spinT = 0, stage = 0, tense = false, rows = [], hot = null, count = 1, loot = [], clock = 0, beat = 0, frame = 0, cine = 0, close = 0, hold = false, moved = false, from = null, shown = 0, flash = 0, hue = null, swing = 0.16, shake = 0, thump = 0, sit = 0, bits = [], purse = -1, near = false, idleT = 0; // rows: what each line shows, top to bottom. loot: what stands on the pads
-  const LEVER = { p: V(17.5, 5.2, 15.5), a: V(8.4, 5.4, -0.5), fov: 60 }, SEAT = { p: V(2.6, 8.6, 27), a: V(0.6, 11, -2), fov: 62 }, camP = V(), camA = V(), ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
-  const STAND = { x: 8.6, z: 5.4 }, HANG = 2.12, REACH = 0.52; // where the coin is thrown from; how far the feet hang below the ball
-  const UP = 0.16, DOWN = 1.72, ball = g => [PIVOT[0], PIVOT[1] + Math.cos(g) * ARM, PIVOT[2] + Math.sin(g) * ARM];
-  const POSE = { // the same way the runner's other poses are written, in view.js
-    ready: { lean: 4, bend: 6, La: 20, Ra: -58, Ro: 26, Re: 70, Lh: 24, Lk: 16, Rh: -18, Rk: 14, nod: -14 }, toss: { lean: 14, bend: 10, La: -30, Lo: 30, Ra: 128, Ro: 14, Re: 8, Lh: 34, Lk: 26, Rh: -26, Rk: 10, nod: -16 },
-    leap: { y: 0.9, lean: 8, bend: -8, La: 150, Lo: 12, Le: 14, Ra: 160, Ro: 12, Re: 8, Lh: 74, Lk: 92, Rh: -22, Rk: 20, nod: -20, sq: 1.12 }, grab: { y: 0.9, lean: -4, La: 172, Lo: 8, Le: 10, Ra: 172, Ro: 8, Re: 10, Lh: 40, Lk: 64, Rh: 22, Rk: 70, nod: -16 },
-    haul: { y: 0.9, lean: -26, bend: 16, La: 150, Lo: 8, Le: 26, Ra: 150, Ro: 8, Re: 26, Lh: 78, Lk: 60, Rh: 60, Rk: 84, nod: 8 }, cheer: { lean: -6, bend: -10, La: 165, Lo: 26, Le: 12, Ra: 165, Ro: 26, Re: 12, Lh: 10, Lk: 14, Rh: -6, Rk: 10, nod: -20, sq: 1.05 } };
-  const tone = (...a) => api.sound.tone(...a), hiss = (...a) => api.sound.hiss(...a), rate = () => Math.max(8, Math.min(24, api.S.fps)), can = (n = 1) => Feats.dev || api.S.coins >= Shop.COST * n, bare = () => { loot = []; prizes.forEach(o => { o.visible = false; }); };
-
-  function write(a, b = '', c = '#ffd23f') { // the machine's own little screen
-    pg.fillStyle = '#0c1030'; pg.fillRect(0, 0, 76, 32); pg.textAlign = 'center'; pg.textBaseline = 'middle'; const line = (s, y, f, k) => { pg.font = f + 'px VT323,monospace'; pg.fillStyle = k; pg.fillText(s, 38, y, 74); }; line(a, b ? 11 : 16, 19, c); if (b) line(b, 24, 13, '#9fd8ff');
-    const d = pg.getImageData(0, 0, 76, 32), p = d.data; for (let n = 0; n < p.length; n += 4) { const on = p[n] + p[n + 1] + p[n + 2] > 230; if (!on) { p[n] = 12; p[n + 1] = 16; p[n + 2] = 48; } } pg.putImageData(d, 0, 0); panelTex.needsUpdate = true;
+  function enter(a) { api = a; if (!built) build(); G.visible = true; purse = -1; money(); card(null); someone.visible = false; wait = 45 + Math.random() * 60; Tables.enter(); follow(api.player.p); View.C.act = View.C.cine = null; api.tip(''); }
+  function leave() { if (!built || !G.visible) return; Tables.leave(); G.visible = false; View.C.act = View.C.cine = null; card(null); api.tip(''); }
+  function follow(p) {
+    const I = Math.round(p.x / TILE), J = Math.round(p.z / TILE); if (tiles.I !== I || tiles.J !== J) { tiles.I = I; tiles.J = J; tiles.forEach((m, k) => { const i = I + k % 7 - 3, j = J + Math.floor(k / 7) - 3; m.visible = !!(i || j); m.geometry = tiles.geo[kindAt(i, j)]; m.position.set(i * TILE, 0, j * TILE); }); }
+    back.position.set(p.x, 0, p.z); near.visible = Math.hypot(p.x, p.z) < 150; shade.position.set(p.x, 0.03 + (p.y > 0.9 && World.ray ? Math.max(0, p.y - World.ray(p.x, p.y + 0.3, p.z, 0, -1, 0, 30) + 0.3 || 0) : 0), p.z);
   }
-  const $ = id => document.getElementById(id);
-  let wasDev; function money(n) { if (n === purse && wasDev === Feats.dev) return; purse = n; wasDev = Feats.dev; $('purseN').textContent = Feats.dev ? 'Unlimited' : Shop.coins(n); piles.count = Feats.dev ? 240 : Math.min(240, Math.floor(n / Shop.COST)); }
-  function pip() { const el = $('purse'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
-  function throwBits(n, x, y, z, colours, power) { for (let k = 0; k < n; k++) { const g = Math.random() * 6.283, s = (0.4 + Math.random()) * power; bits.push({ x, y, z, u: Math.cos(g) * s * 0.7, v: power * (0.7 + Math.random() * 0.9), w: Math.abs(Math.sin(g)) * s * 0.7 + 1, t: 0, life: 1.1 + Math.random() * 0.9, s: 0.22 + Math.random() * 0.3, c: colours[k % colours.length] }); } if (bits.length > 160) bits.splice(0, bits.length - 160); }
-
-  // The card for a prize from one of the other games
-  function card(r) { const el = $('won'); el.hidden = !r; if (!r) return; el.className = 'hud'; if (Array.isArray(r)) { const pay = r.reduce((n, w) => n + w.coins, 0); el.className = 'hud many'; el.innerHTML = r.filter(w => w.item).map(w => `<div><img alt="" src="${Shop.portrait(w.item, api.S.wear)}"><b>${w.item.name}</b><i class="t${w.item.tier}">${Feats.TIERS[w.item.tier].name}</i><span>${w.dup ? w.back + ' coins back' : Feats.dev ? 'Dev mode: not kept' : 'New'}</span></div>`).join('') + (pay ? `<span>and ${pay} coins</span>` : ''); return; } el.innerHTML = `<div><img alt="" src="${Shop.portrait(r.item, api.S.wear)}"><b>${r.item.name}</b><i class="t${r.item.tier}">${Feats.TIERS[r.item.tier].name}</i><span>${r.dup ? 'You had it already. ' + r.back + ' coins back' : Feats.dev ? 'Dev mode: not kept' : 'Walk into it to wear it'}</span></div>`; }
-
-  function enter(a) {
-    api = a; if (!built) build(); Arcade.enter(); G.visible = true; act = ''; spin = hold = near = false; cine = close = shake = 0; rows = []; count = 1; bare(); coins.forEach(o => { o.visible = false; }); bits = []; hue = null; flash = 0; swing = UP; purse = -1; money(api.S.coins); wheels.forEach((w, n) => { w.done = true; w.at = n * 2; w.hop = 9; w.o.rotation.x = w.at * STEP; w.o.material.map = w.tex; });
-    write('CASINO', can() ? Shop.COST + ' a pull' : 'Finish levels for coins'); View.C.act = View.C.cine = null; $('won').hidden = true; tip(); clock = beat = 0; idleT = 0; draw();
-    document.fonts?.load('19px VT323').then(() => { if (G.visible && !spin) write('CASINO', can() ? Shop.COST + ' a pull' : 'Finish levels for coins'); });
+  function haunt(dt, p) {
+    if (!Odd.on || api.calm()) { someone.visible = false; return; } if ((quiet -= dt) < 0) { quiet = 35 + Math.random() * 60; const f = [392, 330, 494][Math.floor(Math.random() * 3)]; tone(f, f, 0.5, 0.012, 'sine'); tone(f * 1.5, f * 1.5, 0.6, 0.008, 'sine', 0.5); } // a machine, somewhere, pays out
+    if (!someone.visible) { if ((wait -= dt) > 0 || Tables.busy) return; wait = 90 + Math.random() * 150; const a = View.C.yaw + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.2), r = 66 + Math.random() * 14; someone.position.set(p.x - Math.sin(a) * r, 0, p.z - Math.cos(a) * r); someone.rotation.y = a; someone.visible = true; there = 0; return; }
+    there += dt; const x = someone.position.x - p.x, z = someone.position.z - p.z, d = Math.hypot(x, z), look = (-Math.sin(View.C.yaw) * x - Math.cos(View.C.yaw) * z) / d; if (look > 0.965 || d < 50 || there > 7) someone.visible = false;
   }
-  function leave() { if (!built || !G.visible) return; Arcade.enter(); G.visible = false; act = ''; spin = false; View.C.act = View.C.cine = null; $('hush').style.opacity = 0; $('won').hidden = true; api.tip(''); }
-
-  function tip() { const other = act || spin ? null : Arcade.tip(); if (other !== null) { near = false; return api.tip(other); } const p = api.player.p, ok = Math.hypot(p.x - 4, p.z - 6) < 15 && p.y < 4; near = ok; api.tip(act || spin || hold ? '' : ok ? can() ? `<b>${api.key()}</b> one pull, ${Shop.COST} coins` + (can(3) ? `<br><b>${api.key3()}</b> triple pull, ${Shop.COST * 3} coins` : '') : `A pull costs ${Shop.COST} coins. Finish levels to earn more` : loot.some(l => !l.worn && Math.hypot(p.x - PADS[l.slot], p.z - 2) < 12) ? 'Walk into a prize to wear it' : ''); }
-
-  // The coin goes in: everything is settled and saved here, so leaving halfway loses nothing
-  function use(n = 1) {
-    if (Arcade.busy) return void Arcade.use(n); if (act || spin) return; if (Arcade.near()) { bare(); return Arcade.use(n); } tip(); if (!near) return; if (!can(n)) { write(can() ? 'NEEDS ' + Shop.COST * n : 'NO COINS', can() ? 'coins' : 'Finish levels', '#ff8a72'); tone(170, 120, 0.12, 0.14, 'square'); tone(130, 90, 0.18, 0.14, 'square', 0.1); return; }
-    const S = api.S; shown = S.coins; count = n; rows = Array.from({ length: n }, () => Shop.settle(S)); api.save(); act = 'pull'; T = 0; stage = 0; hue = null; flash = 0; hold = true; moved = false; $('won').hidden = true; bare(); from = { ...api.player.p }; coins.forEach(o => { o.visible = false; }); tip(); api.face(); hiss(700, 1500, 0.12, 0.12);
-  }
-
-  // The runner's part: a step to the slot, a throw, a leap to the ball, and down with it. t in seconds
-  const BEATS = { stand: 0.16, toss: 0.3, clink: 0.52, grab: 0.72, low: 1.04, free: 1.22 };
-  function pulling(dt) {
-    const p = api.player, was = T; T += dt; const t = T, hit = k => was < BEATS[k] && t >= BEATS[k], C = View.C; let x, y = 0, z, pose, face = Math.PI;
-    if (t < BEATS.stand) { const k = ease(0, BEATS.stand, t); x = lerp(from.x, STAND.x, k); z = lerp(from.z, STAND.z, k); y = lerp(from.y, 0, k); pose = POSE.ready; face = Math.atan2(5.8 - STAND.x, -STAND.z); }
-    else if (t < BEATS.clink) { x = STAND.x; z = STAND.z; pose = t < BEATS.toss ? POSE.ready : POSE.toss; face = Math.atan2(6.4 - STAND.x, -STAND.z); }
-    else { const [bx, by, bz] = ball(swing); if (t < BEATS.grab) { const k = (t - BEATS.clink) / (BEATS.grab - BEATS.clink); x = lerp(STAND.x, bx, k); z = lerp(STAND.z, bz + REACH, k); y = lerp(0, by - HANG, k) + Math.sin(k * Math.PI) * 1.1; pose = POSE.leap; } else { x = bx; z = bz + REACH; y = Math.max(0, by - HANG); pose = t < BEATS.grab + 0.08 ? POSE.grab : POSE.haul; } }
-    if (hit('toss')) { coins.forEach((o, k) => { o.visible = k < count; }); money(Feats.dev ? shown : shown - Shop.COST * count); pip(); tone(880, 1500, 0.1, 0.09, 'square'); }
-    if (hit('clink')) { coins.forEach(o => { o.visible = false; }); tone(1568, 1568, 0.09, 0.13, 'square'); tone(2093, 2093, 0.2, 0.11, 'square', 0.05); tone(300, 160, 0.06, 0.2, 'triangle', 0.02); throwBits(5, 6.4, 4.6, 1, [0xffd23f, 0xffffff], 4); write('GOOD LUCK', '', '#6fe0ff'); tone(240, 520, 0.14, 0.12, 'triangle', 0.02); }
-    if (coins[0].visible) for (let q = 0; q < count; q++) { const coin = coins[q], k = Math.max(0, (frameT(t) - BEATS.toss) / (BEATS.clink - BEATS.toss) * (1 + q * 0.12) - q * 0.12); coin.position.set(lerp(STAND.x - 0.5, 6.4, k), lerp(2, 4.2, k) + Math.sin(Math.max(0, Math.min(1, k)) * Math.PI) * 1.5, lerp(STAND.z - 0.6, 0.6, k)); coin.rotation.set(frameT(t) * 22, 0.4, 0); }
-    if (hit('grab')) { tone(190, 240, 0.08, 0.2, 'square'); hiss(1800, 900, 0.06, 0.2); }
-    if (t >= BEATS.grab) { const k = ease(BEATS.grab + 0.03, BEATS.low, t), old = swing; swing = lerp(UP, DOWN, k * k * 0.4 + k * 0.6); if (Math.floor(old * 6) !== Math.floor(swing * 6)) { hiss(2600 - swing * 700, 1200, 0.025, 0.3); tone(330 - swing * 90, 220 - swing * 60, 0.04, 0.12, 'square'); } }
-    if (hit('low')) { tone(120, 45, 0.22, 0.45); tone(90, 60, 0.16, 0.22, 'square'); hiss(900, 200, 0.12, 0.35); shake = 0.7; roll(); }
-    p.p = { x, y, z }; p.v = { x: 0, y: 0, z: 0 }; p.ground = true; p.state = 'run'; C.act = { ...pose, face };
-    if (t >= BEATS.free) { act = ''; C.act = null; p.reset({ x, y: 0, z: z + 0.4 }); p.dir = { x: -0.3, z: -1 }; }
-  }
-  const frameT = t => Math.floor(t * rate()) / rate();
-
-  // Set the wheels going. Each is told where it must end, how long it has, and how long it takes to slow down
-  function roll() {
-    spin = true; spinT = 0; const e = rows[count >> 1].end, calm = api.calm(), rank = r => Shop.SYM.indexOf(r.end[0]); hot = calm ? null : rows.filter(r => r.end[0] === r.end[1] && rank(r) >= 2 && r.end[0] !== 'coin').sort((a, b) => rank(b) - rank(a))[0] || null; tense = !!hot; const times = calm ? [0.35, 0.55, 0.75] : [0.75, 1.15, tense ? 4.3 : 1.6];
-    wheels.forEach((w, n) => { const b = tense && n === 2 ? 2.6 : 0.3, long = times[n] - 0.6 * b, s = Shop.SYM.indexOf(e[n]), stops = ORDER[n].map((q, f) => q === s ? f : -1).filter(f => f >= 0), want = w.at + long * (tense && n === 2 ? 11 : 15.5); let to = 1e9; for (const f of stops) for (let m = Math.floor(want / FACES) - 1; m <= want / FACES + 1; m++) { const q = f + m * FACES; if (q > w.at + 2 && Math.abs(q - want) < Math.abs(to - want)) to = q; }
-      // A triple pull needs its own symbols above and below the middle line, so the strip is painted again while it is a blur
-      const strip = [...ORDER[n]], f = ((to % FACES) + FACES) % FACES; if (count === 3) { strip[(f + 1) % FACES] = Shop.SYM.indexOf(rows[0].end[n]); strip[(f + FACES - 1) % FACES] = Shop.SYM.indexOf(rows[2].end[n]); } if (strip.join() !== w.strip.join()) { w.strip = strip; paint(w.g, strip); w.tex.needsUpdate = true; }
-      Object.assign(w, { from: w.at, go: to - w.at, T: times[n], b, v: (to - w.at) / long, done: false, tick: Math.floor(w.at + 0.5), hop: 9 }); });
-    tone(140, 420, 0.4, 0.14, 'sawtooth'); hiss(300, 2200, 0.45, 0.25); beat = 0; thump = 0;
-  }
-  const along = (w, t) => { const r = Math.max(0, w.T - t); return w.from + w.go - (r > w.b ? 0.4 * w.b * w.v + w.v * (r - w.b) : 0.4 * w.b * w.v * Math.pow(r / w.b, 2.5)); };
-
-  function turning(dt) {
-    spinT += dt; const f = frameT(spinT), at2 = wheels[1].T, S = api.sound;
-    wheels.forEach((w, n) => {
-      if (w.done) { w.hop += dt; return; } const t = spinT; w.at = along(w, t); const k = Math.floor(w.at + 0.5), slow = w.T - t < w.b * 0.95; if (k !== w.tick) { w.tick = k; if (n === 2 && tense && t > at2) { const u = Math.min(1, (w.T - t) / 3); tone(1100 - u * 500, 900 - u * 400, 0.035, 0.12, 'square'); hiss(3000, 1800, 0.02, 0.12); shake = Math.max(shake, 0.12 + 0.2 * (1 - u)); } else if (k % 2 === 0) tone(420 + n * 60, 380 + n * 60, 0.02, 0.045, 'square'); }
-      w.o.material.map = slow ? w.tex : w.fast; w.shown = along(w, f);
-      if (t >= w.T) { w.done = true; w.at = w.shown = w.from + w.go; w.hop = 0; w.o.material.map = w.tex; const same = n && rows.some(r => r.end[n] === r.end[n - 1] && (n < 2 || r.end[0] === r.end[1])); tone(200 + n * 60, 120, 0.1, 0.28, 'square'); tone(90, 42, 0.14, 0.4); hiss(1200, 400, 0.05, 0.25); shake = Math.max(shake, 0.35); if (same && n === 1) tone(660, 880, 0.18, 0.13, 'triangle', 0.05);
-        if (n === 1 && tense) { hue = Shop.SYM.indexOf(hot.end[0]); stage = 1; write('ONE MORE...', '', '#' + TINT[hue].toString(16).padStart(6, '0')); tone(220, 880, 0.5, 0.12, 'sawtooth'); hiss(200, 2600, 0.6, 0.35); } if (n === 2) finish(); }
-    });
-    // Two good ones in a row: the hall goes quiet, the view creeps in on the last wheel, and a heartbeat gets quicker
-    if (stage === 1) { const u = (spinT - at2) / (wheels[2].T - at2); if ((thump -= dt) <= 0) { thump = lerp(0.52, 0.17, u); tone(78, 40, 0.14, 0.5); tone(70, 38, 0.12, 0.35, 'sine', 0.11); tone(233 * 2 ** (u * 14 / 12), 233 * 2 ** (u * 14 / 12), 0.1, 0.05 + u * 0.05, 'square'); shake = Math.max(shake, 0.15 + u * 0.25); } }
-  }
-
-  // The last wheel has stopped
-  function finish() {
-    const wins = rows.filter(r => r.item), pay = rows.reduce((a, r) => a + r.coins, 0), back = rows.reduce((a, r) => a + r.back, 0), top = [...wins].sort((a, b) => b.item.tier - a.item.tier || a.dup - b.dup)[0], many = wins.length > 1; // the best prize sets the tune
-    spin = false; const r = top || { coins: pay }, S = api.S, dev = Feats.dev; idleT = 0;
-    const N = (n, d = 0.16, v = 0.13, type = 'square', w = 0) => { const f = 261.63 * 2 ** (n / 12); tone(f, f, d, v, type, w); }, run = (l, gap, d, v, type = 'square', w0 = 0) => l.forEach((n, i) => N(n, i === l.length - 1 ? d * 3 : d, v, type, w0 + i * gap));
-    if (r.item) {
-      const k = r.item.tier, c = [TINT[k], 0xffffff, 0xffd23f]; hue = k; flash = 1.2 + k * 0.7 + (wins.length - 1) * 0.6; shake = 0.4 + k * 0.35; throwBits(24 + k * 26, 0, MID, 1.5, k > 3 ? [0xff5a8a, 0xffd23f, 0x7fe0a0, 0x6fe0ff, 0xd69bff] : c, 7 + k * 2.2); if (many || pay) write(many ? wins.length + ' PRIZES!' : 'WINNER', pay + back ? '+' + (pay + back) + ' coins' : r.item.name, '#' + TINT[k].toString(16).padStart(6, '0')); else write(r.dup ? 'AGAIN!' : ['WINNER', 'NICE ONE', 'RARE!', 'EPIC!', 'LEGENDARY'][k], r.dup ? '+' + r.back + ' coins' : r.item.name, '#' + TINT[k].toString(16).padStart(6, '0'));
-      // Every tier has its own tune, and each is longer and fuller than the one before
-      if (r.dup) { run([7, 12, 9, 7], 0.08, 0.1, 0.1); for (let q = 0; q < 6; q++) tone(1400 + q * 60, 1800, 0.05, 0.06, 'square', 0.35 + q * 0.06); }
-      else if (k === 0) { run([7, 12, 16], 0.08, 0.1, 0.12); N(0, 0.3, 0.12, 'triangle', 0.16); }
-      else if (k === 1) { run([4, 7, 12, 16, 19], 0.075, 0.1, 0.12); N(0, 0.2, 0.16, 'triangle'); N(7, 0.4, 0.14, 'triangle', 0.3); }
-      else if (k === 2) { run([0, 4, 7, 12, 16, 19, 24], 0.07, 0.1, 0.12); run([12, 16, 19, 24], 0.07, 0.12, 0.07, 'triangle', 0.55); for (const n of [0, 7, 12]) N(n - 12, 0.9, 0.13, 'triangle', 0.45); tone(60, 34, 0.5, 0.5); }
-      else if (k === 3) { run([12, 12, 12, 16, 19, 16, 19, 24], 0.095, 0.11, 0.12); for (const [n, w] of [[-12, 0], [-5, 0.38], [0, 0.66]]) { N(n, 0.4, 0.2, 'triangle', w); N(n + 12, 0.35, 0.05, 'sawtooth', w); } for (let q = 0; q < 14; q++) N(24 + [0, 4, 7, 12][q % 4], 0.07, 0.045, 'square', 0.85 + q * 0.055); tone(58, 28, 0.9, 0.6); hiss(400, 5000, 0.8, 0.4); }
-      else { run([12, 16, 19, 24, 19, 24, 28, 31], 0.11, 0.14, 0.12); run([24, 23, 24, 28, 31, 28, 31, 36], 0.13, 0.16, 0.11, 'square', 1); for (const [n, w] of [[-12, 0], [-7, 0.45], [-5, 0.9], [-12, 1.3], [-4, 1.6], [0, 2.05]]) { N(n, 0.5, 0.22, 'triangle', w); N(n + 12, 0.45, 0.05, 'sawtooth', w); N(n + 19, 0.45, 0.04, 'sawtooth', w); } for (let q = 0; q < 34; q++) N(24 + [0, 4, 7, 12, 16, 12, 7, 4][q % 8], 0.08, 0.04, 'square', 0.9 + q * 0.055); tone(62, 24, 1.6, 0.7); tone(48, 22, 1.4, 0.6, 'sine', 1.9); hiss(200, 6000, 1.6, 0.5); }
-      if (pay) { throwBits(24, 0, MID, 1.5, [0xffd23f, 0xffe98a], 8); for (let q = 0; q < 10; q++) tone(1200 + (q * 7 % 5) * 170, 1500 + (q * 7 % 5) * 170, 0.06, 0.06, 'square', 0.5 + q * 0.055); }
-      loot = wins.map((w, slot) => { const l = { item: w.item, slot, t: slot * -0.3, worn: false, ready: false }, m = prizes[slot].material; new THREE.TextureLoader().load(Shop.portrait(w.item, S.wear), t => { if (!loot.includes(l)) return t.dispose(); t.magFilter = THREE.NearestFilter; t.encoding = THREE.sRGBEncoding; m.map?.dispose(); m.map = t; m.needsUpdate = true; l.ready = true; }); return l; });
-      $('won').hidden = false; $('won').className = 'hud' + (many ? ' many' : ''); $('won').innerHTML = wins.map(w => `<div><img alt="" src="${Shop.portrait(w.item, S.wear)}"><b>${w.item.name}</b><i class="t${w.item.tier}">${Feats.TIERS[w.item.tier].name}</i><span>${w.dup ? (many ? '' : 'You had it already. ') + w.back + ' coins back' : dev ? 'Dev mode: not kept' : many ? 'New' : 'It waits by the machine. Walk into it to wear it'}</span></div>`).join('') + (pay ? `<span>and ${pay} coins</span>` : '');
-    } else if (r.coins) {
-      const many = r.coins > 100 ? 26 : 10; hue = 4; flash = r.coins > 100 ? 1.8 : 1; shake = r.coins > 100 ? 0.8 : 0.35; throwBits(many * 3, 0, MID, 1.5, [0xffd23f, 0xffe98a, 0xf0a820], r.coins > 100 ? 11 : 8); write('+' + r.coins, 'coins', '#ffd23f'); for (let q = 0; q < many; q++) { tone(1200 + (q * 7 % 5) * 170, 1500 + (q * 7 % 5) * 170, 0.06, 0.08, 'square', q * 0.055); tone(2400 + (q * 3 % 4) * 200, 2500, 0.03, 0.03, 'square', q * 0.055 + 0.02); } if (r.coins > 100) run([12, 16, 19, 24], 0.1, 0.12, 0.12); else run([12, 19], 0.1, 0.1, 0.1);
-    } else if (tense) { hue = null; shake = 0.9; write('SO CLOSE', '', '#ff8a72'); tone(110, 38, 0.35, 0.55); hiss(900, 120, 0.35, 0.5); run([7, 6, 5, 4], 0.17, 0.2, 0.12, 'square', 0.18); tone(247, 150, 0.7, 0.1, 'triangle', 0.7); }
-    else { write('NO WIN', can() ? 'Try again?' : 'Out of coins', '#9aa3b8'); run([4, 0], 0.11, 0.12, 0.09, 'triangle'); tone(160, 90, 0.16, 0.12, 'square', 0.02); }
-    if (r.item || r.coins) { View.C.act = null; api.cheer = 0.9 + (r.item ? r.item.tier * 0.35 : 0); } else api.cheer = 0; stage = 2; money(dev ? shown : S.coins); if (pay || back) pip(); tip();
-  }
-
-  // Everything that moves by itself, drawn afresh only so many times a second
-  function draw() {
-    const t = clock; wheels.forEach((w, n) => { const hop = w.hop < 0.24 ? Math.sin(w.hop / 0.24 * Math.PI) * 0.16 : 0; w.o.rotation.x = ((w.done ? w.at : w.shown ?? w.at) + hop) * STEP; });
-    arm.rotation.x = swing; crown.rotation.y = Math.floor(t * 6) * Math.PI / 12; crown.position.y = 30.8 + Math.round(Math.sin(t * 2) * 3) / 8;
-    const n = bulbs.count, f = Math.floor(t * (spin ? 14 : 6)), WARM = 0xfff0a0, DARK = 0x6a3a50; for (let k = 0; k < n; k++) { let c; if (flash > 0) c = (k + f) % 2 ? hue === 4 ? [0xff5a8a, 0xffd23f, 0x7fe0a0, 0x6fe0ff, 0xd69bff][(k + f) % 5] : TINT[hue ?? 0] : 0xffffff; else if (stage === 1) c = (k + f) % 4 < 2 ? TINT[hue] : 0x2a2350; else if (spin) c = (k + f) % 3 ? WARM : 0xff5a8a; else c = (k - f % 400 + 400) % 4 ? WARM : DARK; bulbs.setColorAt(k, col.setHex(c)); } bulbs.instanceColor.needsUpdate = true;
-    const own = stage === 1 || flash > 0 && hue !== 4 ? 1 : 0; for (const m of [rays, floorGlow]) { const u = m.material.uniforms; u.t.value = t * (flash > 0 ? 4 : stage === 1 ? 2.5 : 1); u.own.value = own; if (hue !== null) u.c.value.setHex(TINT[hue]); u.k.value = flash > 0 ? 1.9 : stage === 1 ? 1.5 : 1; }
-    for (let k = 0; k < 160; k++) { const b = bits[k]; if (b) { const s = b.s * Math.max(0, 1 - Math.pow(b.t / b.life, 3)); sparks.setMatrixAt(k, M.makeScale(s, s, s).setPosition(b.x, b.y, b.z)); sparks.setColorAt(k, col.setHex(b.c)); } else sparks.setMatrixAt(k, M.makeScale(0, 0, 0)); } sparks.instanceMatrix.needsUpdate = sparks.instanceColor.needsUpdate = true;
-    lamps.forEach((o, k) => { const r = rows[count === 3 ? k : 0], on = count === 3 || k === 1, won = on && !spin && !act && r && (r.item || r.coins); o.material.color.setHex(!on ? 0x3a3560 : won ? f % 2 ? 0xffffff : TINT[r.item ? r.item.tier : 4] : 0xffffff); });
-    for (const l of loot) { const prize = prizes[l.slot], PX = PADS[l.slot]; prize.visible = l.ready && l.t >= 0 && !l.worn; if (!prize.visible) continue; const k = Math.min(1, l.t / 0.9), bob = k < 1 ? 0 : Math.round(Math.sin(t * 3) * 3) / 12; prize.position.set(lerp(-6.3, PX, k), lerp(4, 3.7, k) + Math.sin(k * Math.PI) * 5 + bob, lerp(1.5, 2, k)); prize.rotation.y = k < 1 ? k * 12.566 : Math.floor(Math.sin(t * 1.3) * 4) / 9; prize.scale.setScalar(0.4 + 0.6 * k); }
-  }
-
-  // Called every frame while the hall is open and the game is running. Returns true while the machine has hold of the runner
+  // Every frame while the hall is open. True while a table has you
   function step(dt, walking) {
-    clock += dt; const p = api.player; if (act === 'pull') pulling(dt); if (spin) turning(dt); if (act !== 'pull' && swing > UP) swing = Math.max(UP, swing - dt * 5.5);
-    if (flash > 0) flash -= dt; for (const l of loot) { const a = l.t; l.t += dt; if (a < 0.9 && l.t >= 0.9) { tone(300, 180, 0.09, 0.14, 'square'); } }
-    for (let k = bits.length - 1; k >= 0; k--) { const b = bits[k]; b.t += dt; if (b.t > b.life) { bits.splice(k, 1); continue; } b.v -= 26 * dt; b.x += b.u * dt; b.y += b.v * dt; b.z += b.w * dt; if (b.y < 0.15) { b.y = 0.15; b.v *= -0.45; } }
-    if ((frame += dt) >= 1 / rate()) { frame %= 1 / rate(); draw(); if (api.cheer > 0 && !act) View.C.act = p.speed < 1 && p.ground ? { ...POSE.cheer, lift: Math.abs(Math.sin(clock * 9)) * 0.35, face: 0.25 } : null; else if (!act && View.C.act) View.C.act = null; } api.cheer = Math.max(0, (api.cheer || 0) - dt);
-    // The view: a seat in front of the machine from the coin until the result has been seen, or until you walk off
-    if (!walking) moved = true; if (hold && !act && moved && walking && stage !== 1) hold = false; if (hold && !act && !spin) { idleT += dt; if (idleT > (loot.length ? 2.8 + loot.length * 0.4 : 2.2)) hold = false; }
-    cine += ((hold ? 1 : 0) - cine) * (1 - Math.exp(-dt * (hold ? 9 : 6))); const tight = stage === 1 ? 1 : 0; close = tight ? close + (1 - close) * (1 - Math.exp(-dt * 2.2)) : close * Math.exp(-dt * 11); shake *= Math.exp(-dt * 6);
-    if (cine > 0.004) { const u = close, creep = tight ? Math.min(1, (spinT - wheels[1].T) / 3.1) : 0, j = api.calm() ? 0 : shake * 0.35; sit += ((act === 'pull' && T < BEATS.low - 0.04 ? 0 : 1) - sit) * (1 - Math.exp(-dt * 7)); camP.copy(LEVER.p).lerp(SEAT.p, sit).lerp(V(4.2, 11.2, 12.6 - creep * 3.4), u); camA.copy(LEVER.a).lerp(SEAT.a, sit).lerp(V(4.9, 12, -1), u); camP.x += Math.sin(clock * 83) * j; camP.y += Math.sin(clock * 97) * j; View.C.cine = { p: camP, a: camA, fov: lerp(SEAT.fov, 52 - creep * 8, u), k: api.calm() ? hold ? 1 : 0 : cine }; } else { View.C.cine = null; sit = 0; }
-    { const o = (close * 0.85).toFixed(2), h = $('hush'); if (h.dataset.o !== o) { h.dataset.o = o; h.style.opacity = o; } }
-    for (const l of loot) if (!l.worn && l.t > 1 && !act && Math.hypot(p.p.x - PADS[l.slot], p.p.z - 2) < 2.7 && p.p.y < 5) { const last = l.item; l.worn = true; prizes[l.slot].visible = false; if (Feats.dev || Feats.mine(last.kind, last.what)) { api.wear(last); api.say('Wearing it now', '#ffd23f'); } throwBits(16, PADS[l.slot], 2.5, 2, [TINT[last.tier], 0xffffff], 5); [0, 4, 7, 12].forEach((n, i) => tone(392 * 2 ** (n / 12), 392 * 2 ** (n / 12), 0.12, 0.1, 'square', i * 0.06)); if (loot.every(q => q.worn)) $('won').hidden = true; tip(); }
-    if (!act && Arcade.tock(dt, walking)) return true; if (!act && !spin) { tipT -= dt; if (tipT <= 0) { tipT = 0.2; tip(); } } if (!act && p.p.y < -25) { p.reset(START); api.face(); }
-    return act === 'pull';
+    clock += dt; U.t.value = clock % 1000; const p = api.player.p; for (const k of ['x', 'z']) if (Math.abs(p[k]) > FAR) { const d = -Math.sign(p[k]) * PER; api.shift(k === 'x' ? d : 0, k === 'z' ? d : 0); if (someone.visible) someone.position[k] += d; }
+    if (p.y < -5) { api.player.reset(START); api.face(); } follow(api.player.p); haunt(dt, api.player.p); return Tables.step(dt, walking);
   }
-  let tipT = 0;
-  return { def, START, enter, leave, step, use, get on() { return built && G.visible; }, get held() { return act === 'pull' || Arcade.busy; }, get busy() { return !!act || spin || Arcade.busy; }, get duck() { return stage === 1 ? 0.12 : spin ? 0.7 : 1; }, get tense() { return stage === 1; }, get cine() { return Math.max(cine, Arcade.seat); }, get spinT() { return spinT; }, get wheels() { return wheels; }, get result() { return rows[rows.length >> 1]; }, get rows() { return rows; }, get loot() { return loot; }, group: G, ORDER };
+  return { def, START, enter, leave, step, use: n => Tables.use(n), KIND, PER, FAR, get on() { return built && G.visible; }, get held() { return Tables.busy; }, get busy() { return Tables.busy; }, get duck() { return Tables.busy ? 0.8 : 1; }, get cine() { return Tables.seat; }, get someone() { return someone; } };
 })();
