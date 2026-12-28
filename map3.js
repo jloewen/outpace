@@ -4,7 +4,7 @@ const Map3 = (() => {
   const DIG = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71122', '75757', '75717'], rgb = h => (255 << 24 | (h & 255) << 16 | (h >> 8 & 255) << 8 | h >> 16) >>> 0, mix = (a, b, k) => [16, 8, 0].reduce((o, s) => o | Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * k) << s, 0);
   let now = null, yaw = 0.6, was = 0, id = '', spin = 0, run = 0;
   const hexOf = (el, n, d) => { const v = getComputedStyle(el).getPropertyValue(n).trim(), m = v.match(/^#([0-9a-f]{6})$/i), r = v.match(/^rgb\((\d+), ?(\d+), ?(\d+)\)$/); return m ? parseInt(m[1], 16) : r ? r[1] << 16 | r[2] << 8 | +r[3] : d; };
-  // A little screen: colours, depths, and the few shapes needed
+  // A little screen: colors, depths, and the few shapes needed
   function grid(cv, scale) {
     const w = cv.width = Math.max(40, Math.round((cv.clientWidth || 440) / scale)), h = cv.height = Math.max(30, Math.round((cv.clientHeight || 180) / scale)), g = cv.getContext('2d'), im = g.createImageData(w, h), px = new Uint32Array(im.data.buffer), z = new Float32Array(w * h);
     const dot = (x, y, d, c) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return; const i = y * w + x; if (d > z[i]) return; z[i] = d; px[i] = c; };
@@ -55,7 +55,7 @@ const Map3 = (() => {
   function step(t) { const el = now; if (!el) return; if (!el.cv.isConnected) { now = null; return; } const dt = (t - was) / 1000; if (dt < 0.048) return; was = t; if (!el.cv.offsetParent) return; if (el.o.still) return; const q = Math.min(0.1, dt); run += q; if (!el.drag) yaw += q * Math.PI * 2 / 30; draw(el); }
   function loop(t) { step(t); requestAnimationFrame(loop); } requestAnimationFrame(loop);
 
-  // ---------- the checkpoint as you come to it, with you as a dot to drag about. g = gate, s = the launch point, wide and high = metres shown ----------
+  // ---------- the checkpoint as you come to it, with you as a dot to drag about. g = gate, s = the launch point, wide and high = meters shown ----------
   function pad(cv, g, s, B, on) {
     const G = grid(cv, 4), f = (n, d) => hexOf(cv, n, d), bg = f('--deep', 0x0d122b), gold = f('--gold', 0xffd23f), line = f('--line', 0x4a5aa0), way = f('--cyan', 0x6fe0ff), go = f('--coral', 0xff6f57), top = !!g.n[1], w = G.w, h = G.h, m = w >> 1; G.clear(rgb(bg));
     const base = h - 7, X = v => Math.round(m + v * (w / 2 - 10)), Y = v => Math.round(base - 1 - v * (h - 20)), put = (x, y, a, b, c, d = 5) => G.box(x, y, a, b, d, rgb(c));

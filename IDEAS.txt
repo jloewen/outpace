@@ -14,27 +14,68 @@ QUESTIONS FOR YOU
 1. Is surfing smooth now?
 2. Is the flood too slow or too fast?
 3. Which horror is best? Which is annoying?
-4. Is the train too hard to catch?
-5. Real name and icon for a store page?
+4. Can you get inside the train? Too hard?
+5. Can you spot the wrong doors?
+6. Real name and icon for a store page?
 
 
 ADD LATER (all AI)
 [ ] 1. Daily level, same for everyone
 [ ] 2. Build a level with a friend
-[ ] 3. A dream level that changes when you look away
-[ ] 4. A mirror you that runs beside you, wrong
-[ ] 5. Doors in your house that lead to levels
-[ ] 6. A radio in the house that plays your songs
-[ ] 7. A lift in the Casino that goes to other floors
-[ ] 8. Get inside the train
-[ ] 9. Feed the cats, or do not
-[ ] 10. Flood tower with other floods: sand, fog, light
-[ ] 11. Hide from a watcher for a prize
-[ ] 12. Ride the thing that swims past
-[ ] 13. Go in one of the floating doors
-[ ] 14. Fix one broken Casino machine and keep it
-[ ] 15. A meter for normal levels too, if you want it
-[ ] 16. More flood rooms: lifts, trains, a mall
+[ ] 3. A dream level: when you look away, it changes
+       It could be:
+       - a secret level, opened by a bed in your house
+       - one long hallway in the Casino, past the last floor
+       - a rare thing in the sandbox at night
+       - a room behind one of the wrong doors
+[ ] 4. A copy of you that runs next to you
+       It is on the other side of a glass wall or a wet floor.
+       It does what you do, but a bit late, and a bit wrong:
+       it waves when you do not, or runs on when you stop.
+       It never touches you. You just notice it.
+[ ] 5. Feed the cats, or do not
+[ ] 6. Flood tower with other floods: sand, fog, light
+[ ] 7. Hide from a watcher for a prize
+[ ] 8. Fix one broken Casino machine and keep it
+[ ] 9. The trainer meter in normal levels too
+       Trainers show a live bar: green when you turn or
+       jump just right. This would let you turn it on
+       in any level. Off unless you want it.
+[ ] 10. More rooms behind the wrong doors
+[ ] 11. A radio in the house
+
+MAKE IT MORE ADDICTIVE (all AI)
+Quick wins
+[ ] 1. Restart in a blink, always, one button
+[ ] 2. "0.12 s from gold" in big letters when you just miss
+[ ] 3. Each checkpoint turns green or red: ahead or behind
+[ ] 4. Sounds climb higher with every perfect move
+[ ] 5. A tiny freeze and flash on a perfect landing
+[ ] 6. Coins fly into your purse when you finish
+Always close to something
+[ ] 7. After a run, show the ONE thing you nearly have
+[ ] 8. Three small tasks a day, 2 minutes each
+[ ] 9. A track of 30 prizes that fills up as you play
+[ ] 10. Medals you can upgrade: beat prism, get a black one
+[ ] 11. Sets to finish: 5 of 6 hats makes you want the 6th
+Surprises
+[ ] 12. A rare gold level that is there for one run
+[ ] 13. A mystery box now and then after a good run
+[ ] 14. One secret in the sandbox that moves every day
+[ ] 15. A 1 in 500 thing that everyone will talk about
+One more run
+[ ] 16. Win streak: 3 bests in a row pays double
+[ ] 17. Next level starts by itself, if you want
+[ ] 18. "Just one more" button: a random level you are close on
+[ ] 19. Endless run shows your old best as a line ahead
+Come back tomorrow
+[ ] 20. A gift every day. Missing a day never takes it away
+[ ] 21. The house makes something new while you are gone
+[ ] 22. A new level of the week with its own board
+Other people
+[ ] 23. A friend beats your time: you race their ghost at once
+[ ] 24. Dare a friend with one link
+[ ] 25. Your best run as a short clip, ready to send
 
 MAYBE REMOVE
 [ ] 1. Menu shapes nobody picks (there are 6)

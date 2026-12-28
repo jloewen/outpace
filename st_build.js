@@ -19,7 +19,7 @@
       tree: (u, v, h, k) => s.tree(X(u, v), Y(u, v), h + dh, k), at: (u, v, q2 = 0, d2 = 0) => F(s, X(u, v), Y(u, v), q + q2, dh + d2)
     };
   }
-  // Block standing on h, centred on (u,v)
+  // Block standing on h, centerd on (u,v)
   const put = (o, u, v, h, wu, wv, t, m, k) => o.box(u - wu / 2, v - wv / 2, h, u + wu / 2, v + wv / 2, h + t, m, k);
   // Rounded slab, and the same standing on edge (facing v)
   const rounds = r => r < 2 ? [[r, r]] : r < 6 ? [[r, r * 0.55], [r * 0.55, r]] : [[r, r * 0.42], [r * 0.42, r], [r * 0.76, r * 0.76]];
@@ -125,7 +125,7 @@
   });
 
   // Rings of seats sunk below the island, with a stage and what is left of its backdrop
-  A('quad', 'Sunk amphitheatre', { tags: ['ruin', 'place', 'flow'] }, s => {
+  A('quad', 'Sunk amphitheater', { tags: ['ruin', 'place', 'flow'] }, s => {
     const n = s.int(4, 6), d = s.int(3, 4), dep = s.pick([1.5, 2]), c = 23, R = 22, round = s.chance(0.5), m1 = s.pick(['stone', 'white', 'body']), m2 = s.pick(['top', 'alt', 'accent']), o = F(s, c, c, s.pick([0, 1])), pit = R - n * d;
     const seat = (r, h, m) => { const k = round ? r * 0.55 : r - d; // open on the +u side, where the stage is
       o.box(-r, -k, h - 2.5, -r + d, k, h, m); for (const z of [-1, 1]) { o.box(-k, z * (r - d), h - 2.5, r - (round ? r * 0.25 : 0), z * r, h, m); if (round) o.box(-r * 0.82, z * k, h - 2.5, -k, z * r * 0.82, h, m); } };
@@ -415,7 +415,7 @@
   // Palm up, reaching, pointing, or a pair cupped together
   A('quad', 'Giant hand', { tags: ['object', 'climb', 'ruin'] }, s => {
     const T = s.top, kind = s.int(0, 3), q = s.pick([1, 2]), o = F(s, 23, 23, q), m = s.pick(['stone', 'body', 'alt', 'white', 'top']), cuff = s.pick(['accent', 'trim', 'leaf', 'dark']), k = T > 30 ? s.num(1, 1.5) : 1, piece = s.pick([0.1, 0.3, 0]); if (s.chance(0.6)) ground(s, 30, 30); else { s.box(0, 0, -1, 16, 16, 0, 'top'); s.box(6, 6, -9, 14, 14, -1, 'body'); }
-    // One finger as three blocks, curling by `curl` metres of height per joint
+    // One finger as three blocks, curling by `curl` meters of height per joint
     const flat = (f, u, v, h, w, l, curl) => { for (let i = 0; i < 3; i++) { if (i === 2 && s.chance(piece)) return; f.box(u, v - w / 2, h - w * 0.9, u + l, v + w / 2, h, m); if (i === 2) f.deco(u + l * 0.45, v - w * 0.32, h, u + l - 0.2, v + w * 0.32, h + 0.12, 'white'); u += l; h += curl; } };
     const tall = (f, u, v, h, w, l, lean) => { for (let i = 0; i < 3; i++) { if (i === 2 && s.chance(piece)) return; f.box(u - w / 2, v - w / 2, h, u + w / 2, v + w / 2, h + l, m); u += lean; h += l; } };
     if (kind === 0) { // offering something

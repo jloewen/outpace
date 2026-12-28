@@ -31,9 +31,9 @@ const Odd = (() => {
     // Stars, going round something that cannot be seen
     stars(T, W, H, C) { for (let k = 0; k < 170; k++) { const r = 12 + (k * 0.618 % 1) * W * 0.62, a = k * 2.4 + T * 0.9 / (4 + r * 0.12), z = k % 9 === 0 ? 2 : 1; px(W / 2 + cos(a) * r, H / 2 + sin(a) * r * 0.62, z, k % 9 === 0 ? C[2] : k % 2 ? C[1] : C[0]); } }
   }, PAGES = ['halls', 'stars', 'halls', 'stars', 'rings', 'halls', 'stars', 'eyes', 'limbs', 'spirits']; let scene = 'halls';
-  function menu(now, colours) {
+  function menu(now, colors) {
     if (!on() || !cv || cv.offsetParent === null) return; const t = Math.floor(now * 12) / 12; if (t === drawT) return; drawT = t; wake = Math.min(1, wake + 0.03); const box = cv.getBoundingClientRect(); if (!box.width) return; const W = 240, H = Math.max(90, Math.round(240 * box.height / box.width)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } g.clearRect(0, 0, W, H);
-    if (S.still) wake = 1; SCENES[scene](S.still ? 3 : t, W, H, colours); const k = W / box.width; for (const e of document.querySelectorAll('#pages .page:not([hidden]),#bar,#tops,#nav,#news')) { const r = e.getBoundingClientRect(); if (r.width && r.height) g.clearRect(Math.floor((r.left - box.left - 20) * k), Math.floor((r.top - box.top - 20) * k), Math.ceil((r.width + 40) * k), Math.ceil((r.height + 40) * k)); }
+    if (S.still) wake = 1; SCENES[scene](S.still ? 3 : t, W, H, colors); const k = W / box.width; for (const e of document.querySelectorAll('#pages .page:not([hidden]),#bar,#tops,#nav,#news')) { const r = e.getBoundingClientRect(); if (r.width && r.height) g.clearRect(Math.floor((r.left - box.left - 20) * k), Math.floor((r.top - box.top - 20) * k), Math.ceil((r.width + 40) * k), Math.ceil((r.height + 40) * k)); }
   }
   let murmur = 60; function hum(dt, inMenu) { if (!on()) return; murmur -= dt; if (murmur > 0) return; murmur = 120 + Math.random() * 160; A.sound(pick(['deep', 'scrape', 'breath'])); }
   return { link, apply, page, menu, SCENES, set scene(v) { scene = v; }, hum, LINES, get on() { return on(); } };

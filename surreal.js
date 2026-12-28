@@ -4,7 +4,7 @@ self.Surreal = (() => {
   const MOST = 420, sin = Math.sin, cos = Math.cos, PI = Math.PI;
   let mesh = null, n = 0, cols, sky = null, now = '', since = 0, M, Q, E, P, Z, C, seed = 0;
   const BONE = 0xf4ead8, RED = 0xb3203a, INK = 0x14122a, FLESH = 0xd98a8a;
-  // One box. Everything is written as if you stand at the middle and look at it head on: x = across, y = up, z = towards you (all in metres, seen from about 300 away)
+  // One box. Everything is written as if you stand at the middle and look at it head on: x = across, y = up, z = toward you (all in meters, seen from about 300 away)
   let yaw = 0, far = 300, up = 0, fade = 0.3, T = 0, cam = null, size = 1;
   function put(col, x, y, z, w, h, d, rz = 0, ry = 0) {
     if (n >= MOST) return; const s = far / 300 * size, c = cos(yaw), k = sin(yaw), X = x * s, D = -far + z * s;
@@ -12,14 +12,14 @@ self.Surreal = (() => {
   }
   // A limb from one joint to the next
   const bone = (col, a, b, w, z = 0) => { const dx = b[0] - a[0], dy = b[1] - a[1]; put(col, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, w, Math.hypot(dx, dy) + w * 0.5, w, Math.atan2(-dx, dy)); };
-  // An eye at (x, y): open 0..1. The pupil sits towards the middle of the screen, where you are
+  // An eye at (x, y): open 0..1. The pupil sits toward the middle of the screen, where you are
   function eyeball(x, y, r, open, iris, lx = 0, ly = 0, z = 0) {
     const o = Math.max(0, open); if (o < 0.08) return put(INK, x, y, z + 2, r * 2, r * 0.12, 2); for (let k = -3; k <= 3; k++) { const w = Math.sqrt(1 - (k / 3.6) ** 2); put(BONE, x, y + k * r * 0.27 * o, z, r * 2 * w, r * 0.28 * o, 3); }
     const q = Math.min(1, o * 1.5); put(iris, x + lx * r * 0.45, y + ly * r * 0.3, z + 2.5, r * 0.86, r * 0.86 * q, 2); put(iris, x + lx * r * 0.45, y + ly * r * 0.3, z + 2.6, r * 0.6, r * 1.06 * q, 2); put(INK, x + lx * r * 0.5, y + ly * r * 0.33, z + 4, r * 0.34, r * 0.72 * q, 2);
   }
   const blink = (t, every, ph = 0) => { const q = (t + ph) % every; return q < 0.5 ? Math.abs(q - 0.25) * 4 : 1; };
 
-  // [name, how fast it goes round you, draw(t, colours)]. h = [body, accent, leaf, glow]
+  // [name, how fast it goes round you, draw(t, colors)]. h = [body, accent, leaf, glow]
   const KINDS = {
     eye: ['The eye that opens', 0, (t, h) => { const o = Math.min(1, Math.max(0, sin(t * 0.13) * 1.8 + 1.1)) * blink(t, 7); up = 90; for (let k = 0; k < 14; k++) { const a = k / 14 * PI * 2, r = 86 + 5 * sin(t * 0.7 + k * 2); bone(RED, [cos(a) * 58, sin(a) * 34], [cos(a + 0.12) * r * 1.25, sin(a + 0.12) * r * 0.72], 3.2, -4); } eyeball(0, 0, 56, o, h[1], sin(t * 0.4) * 0.7, -0.6); for (const s of [1, -1]) for (let k = -4; k <= 4; k++) put(h[0], k * 13, s * (10 + 40 * o * Math.sqrt(1 - (k / 5) ** 2)), 5, 14, 9, 8, -s * k * 0.12); }],
     arms: ['Arms from below', 0, (t, h) => { up = -120; for (let q = 0; q < 7; q++) { const x0 = (q - 3) * 46 + 14 * sin(q * 5), H = 150 + 70 * sin(q * 2.3 + 1), N = 13; let p = [x0, 0]; for (let k = 1; k <= N; k++) { const u = k / N, r = [x0 + sin(t * 0.55 + q * 1.7 + u * 3.4) * 44 * u * u + (q - 3) * -9 * u, H * u + (u > 0.8 ? -22 * sin(t * 0.55 + q) * (u - 0.8) : 0)]; const w = 19 * (1 - u * 0.82); bone(q % 2 ? 0x3d2a5c : 0x51316b, p, r, w, -q * 5); if (k % 2) put(FLESH, r[0], r[1], w * 0.5 - q * 5, w * 0.42, w * 0.42, w * 0.3); p = r; } } }],
@@ -60,7 +60,7 @@ self.Surreal = (() => {
     M = new THREE.Matrix4(); Q = new THREE.Quaternion(); E = new THREE.Euler(); P = new THREE.Vector3(); Z = new THREE.Vector3(); C = new THREE.Color(); const g = new THREE.BoxGeometry(1, 1, 1), N = g.attributes.normal, c = new Float32Array(N.count * 3); for (let k = 0; k < N.count; k++) { const v = N.getY(k) > 0.5 ? 1.08 : N.getY(k) < -0.5 ? 0.62 : N.getX(k) ? 0.78 : 0.94; c.fill(v, k * 3, k * 3 + 3); }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), MOST); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.count = 0; scene.add(mesh);
   }
-  // Called for every picture. o = { scene, cam, reach (how far you can see), sky (its colour at the horizon), kind, pal, p (the runner), look, still, dt, clock }
+  // Called for every picture. o = { scene, cam, reach (how far you can see), sky (its color at the horizon), kind, pal, p (the runner), look, still, dt, clock }
   let was = -1;
   function draw(o) {
     if (!mesh) { if (!o.kind) return; init(o.scene); } if (o.kind !== now) { now = o.kind; since = 0; seed = hash(now + (o.where || '')); was = -1; } mesh.visible = !!KINDS[now]; if (!mesh.visible) return;

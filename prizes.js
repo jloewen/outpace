@@ -2,7 +2,7 @@
 const Prizes = (() => {
   const GROUPS = [['Levels', /^(first|levels|all$|build|replay|photo|rival)|:all$/], ['Medals', /^(silver|gold|prism)|:gold$/], ['Clean runs', /^(clean|nodash|cl\d|ledges|perfect|pd)/], ['Speed and flow', /^(combo|flow|sonic|hyper|warp|km|marathon)/], ['Moves', /^(kicks|wj|rings|hoops|pads|pb|lights|rails|tricks|drifts|ceils|crash|falls)/], ['Sandbox and Casino', /^(zones|high|deep|jobs|coins|spins|kit)/]];
   const groupOf = f => f.secret ? 'Secrets' : (GROUPS.find(g => g[1].test(f.id)) || GROUPS[0])[0], n0 = v => Math.round(v).toLocaleString('en');
-  // A cup drawn in squares: 1 main colour, 2 shade, 3 light, 4 the stand
+  // A cup drawn in squares: 1 main color, 2 shade, 3 light, 4 the stand
   const CUP = ['...333111112...', '111133111121111', '1..133111121..1', '1..133111121..1', '1..133111121..1', '.1113311112111.', '...133111121...', '....3311112....', '.....31112.....', '......312......', '.......1.......', '......312......', '....4444444....', '...444444444...'];
   const cup = (t = '', k = '') => `<svg class="pcup ${t} ${k}" viewBox="0 0 15 14" aria-hidden="true">${[1, 2, 3, 4].map(c => `<path class="c${c}" d="${CUP.map((r, y) => [...r].map((q, x) => +q === c ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/>`).join('')}</svg>`;
   const ring = (v, big, small) => `<div class="pring" style="--v:${Math.round(v * 100)}%"><b>${big}</b><span>${small}</span></div>`;
@@ -54,7 +54,7 @@ ${(show === 'All' ? names : [show]).map(k => { const l = sort(by[k]), d = by[k].
       const shelf = (l, total, none) => `<div class="pcase">${l.map(i => `<div class="t${i.k}"><img alt="" loading="lazy" src="${Shop.portrait(i, S.wear)}"><b>${i.name}</b><span>${i.why}</span></div>`).join('')}${Array.from({ length: Math.max(0, Math.min(total - l.length, l.length ? 6 - l.length % 6 : 6)) }, () => '<div class="empty"><i></i></div>').join('')}</div>${l.length ? '' : `<p class="note">${none}</p>`}`;
       const rec = [['Coins earned', n0(st.coins || 0)], ['Distance', n0(st.km || 0) + ' km'], ['Perfect dashes', n0(st.pd || 0)], ['Tricks landed', n0(st.tk || 0)], ['Secret places', (S.spots || []).length], ['Endless run', (S.endless || 0) + ' gates'], ['High jump', n0(J.jump || 0) + ' m'], ['Goals', Feats.LIST.filter(f => Feats.has(f.id)).length + ' of ' + Feats.LIST.length]], slot = [4, 3, 2].reduce((n, k) => n + Feats.SLOT[k].length, 0), tough = Feats.LIST.filter(f => f.rare || f.secret).length;
       el.innerHTML = `<div class="row"><button class="go" data-room>Go to your trophy room</button></div><div class="pmedals">${[...M].map(m => `<div class="${m}">${cup(m)}<b>${got[m]}</b><span>${m}</span></div>`).join('')}<div class="Stars"><i class="pstar">${api.star}</i><b>${stars}</b><span>of ${all.length * 3} stars</span></div></div>
-<h3>Cups</h3><p class="note">Win a medal in every level of a group for its cup. Your lowest medal there decides the colour.</p><div class="pcups">${cups}</div>
+<h3>Cups</h3><p class="note">Win a medal in every level of a group for its cup. Your lowest medal there decides the color.</p><div class="pcups">${cups}</div>
 <h3>Rare finds <small>${rare.length} of ${slot}</small></h3>${shelf(rare, slot, 'Rare, epic and legendary prizes from the Casino stand here.')}
 <h3>Hard goals <small>${hard.length} of ${tough}</small></h3>${shelf(hard, tough, 'Goals marked rare, and the secret ones, stand here once you have met them.')}
 <h3>Records</h3><div class="prec">${rec.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>

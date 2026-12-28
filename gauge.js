@@ -10,7 +10,7 @@ const Gauge = (() => {
     let w = 292, h = 136, back = '', tick = '', stam = ''; const N = sizes.length, sum = sizes.reduce((a, b) => a + b, 0), hue = f => f > 0.72 ? 'c' : f > 0.4 ? 'b' : 'a', sn = v => Math.round(v / U) * U;
     const plate = (x, y, cw, ch) => rect(x - U, y, cw + U * 2, ch, 'd') + rect(x, y - U, cw, ch + U * 2, 'd'); // a dark box with its corners knocked off
     const blob = (x, y, cw, ch) => `<g class="px">${rect(x, y, cw, ch, 'm')}${rect(x, y, cw, U, 'l')}${rect(x, y + ch - U, cw, U, 's')}</g>`; // one lit square: light on top, shade below
-    // One dash: a box that fills with squares, sideways or upwards
+    // One dash: a box that fills with squares, sideways or upward
     const cell = (x, y, cw, ch, up, k) => { x = sn(x); y = sn(y); cw = Math.max(U * 2, sn(cw)); ch = Math.max(U * 2, sn(ch)); back += plate(x, y, cw, ch); const L = up ? ch : cw, n = Math.max(1, Math.min(4, Math.floor((L + U) / (U * 4)))), P = Array.from({ length: n + 1 }, (_, i) => sn((L + U) * i / n)); for (let i = 0; i < n; i++) { const z = P[i + 1] - P[i] - U; stam += up ? blob(x, y + ch - P[i] - z, cw, z) : blob(x + P[i], y, z, ch); cells.push({ k, at: (i + 1) / n }); } };
     const row = (x, y, wide, ch, up) => { const gap = N > 6 ? U * 2 : U * 3, one = (wide - gap * (N - 1)) / sum; let a = x; sizes.forEach((z, k) => { cell(a, y, one * z, ch, up, k); a += one * z + gap; }); };
     if (name === 'arc') { const n = 25, cx = 146, cy = 116; for (let i = 0; i < n; i++) { const a = Math.PI * (1 - i / (n - 1)), x = sn(cx + Math.cos(a) * 128) - 4, y = sn(cy - Math.sin(a) * 96) - 8, big = i % 6 === 0 ? 4 : 0; back += rect(x - 4, y - 4 - big, 16, 24 + big, 'd'); tick += rect(x, y - big, 8, 16 + big, 't ' + hue(i / n)); } row(84, 116, 124, 12); }

@@ -36,7 +36,7 @@
     return out;
   }
   const count = s => 7 - round(s.hard * 2 * s.r() + s.hard * 0.6); // footholds in a half: 7 when easy, 4 to 5 when hard
-  // Stairs through nodes [p, q, h]; neighbours differ along one axis. Landings are w wide.
+  // Stairs through nodes [p, q, h]; neighbors differ along one axis. Landings are w wide.
   // A flight too steep to run becomes chunky blocks to hop up instead
   function hops(put, u0, h0, u1, h1) { const n = Math.max(2, Math.ceil(abs(h1 - h0) / 2.6)); for (let i = 0; i < n; i++) put(u0 + (u1 - u0) * i / n, h0 + (h1 - h0) * (i + 0.5) / n, u0 + (u1 - u0) * (i + 1) / n); }
   const steep = (u, h) => abs(h) > abs(u) * 0.83;
@@ -44,7 +44,7 @@
     const r = w / 2; N.forEach(([p, q, h], i) => { if (abs(p) < 24) f.box(p - r, q - r, h - 1, p + r, q + r, h, lm); if (!i) return; const [x, y, z] = N[i - 1]; if (abs(h - z) < 0.1) { if (abs(p - x) > w) f.box(min(p, x) + r, q - r, h - 1, max(p, x) - r, q + r, h, m); else if (abs(q - y) > w) f.box(p - r, min(q, y) + r, h - 1, p + r, max(q, y) - r, h, m); return; } if (abs(p - x) > 0.1) { const d = sign(p - x); if (steep(p - x - d * w, h - z)) hops((a, t, b) => f.box(min(a, b), q - r, t - 1.5, max(a, b), q + r, t, m), x + d * r, z, p - d * r, h); else f.ramp(x + d * r, z, p - d * r, h, q - r, q + r, m); } else { const d = sign(q - y); if (steep(q - y - d * w, h - z)) hops((a, t, b) => f.box(p - r, min(a, b), t - 1.5, p + r, max(a, b), t, m), y + d * r, z, q - d * r, h); else f.rise(y + d * r, z, q - d * r, h, p - r, p + r, m); } });
   }
   const START = (q, w) => [-24 - w / 2, q, 0], END = (q, w) => [24 + w / 2, q, 24];
-  // A faster, riskier line beside the main one, q metres out
+  // A faster, riskier line beside the main one, q meters out
   function dare(f, q, kind) {
     const s = f.s, k = kind ?? s.int(0, 2); if (q + 10 > f.far) return;
     if (k === 0) for (let i = 0; i < 3; i++) f.hoop(-13 + i * 14, q + 4, 8 + i * 6, 'a', 3.4 - s.hard * 0.6);

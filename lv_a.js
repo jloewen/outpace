@@ -2,8 +2,8 @@
 {
   const P = World.PAT, add = Levels.add;
 
-  // ---------- 1. Harbour Run: rooftops, an aqueduct and sails over a bright sea ----------
-  add({ id: 'harbour', par: 35.5, name: 'Harbour Run', pal: 'Riviera', pats: ['tile', 'plain', 'blotch', 'stripe', 'voxel'], seed: 11, sea: -44, clear: 1,
+  // ---------- 1. Harbor Run: rooftops, an aqueduct and sails over a bright sea ----------
+  add({ id: 'harbour', par: 35.5, name: 'Harbor Run', pal: 'Riviera', pats: ['tile', 'plain', 'blotch', 'stripe', 'voxel'], seed: 11, sea: -44, clear: 1,
     build(S) {
       const house = (a0, b0, a1, b1, h, o = {}) => { const wall = o.m || S.pick(['alt', 'white', 'alt', 'stone', 'accent']); S.box(a0, b0, S.low - 1, a1, b1, h - 1, wall); S.box(a0 - 0.6, b0 - 0.6, h - 1, a1 + 0.6, b1 + 0.6, h, o.roof || 'body'); for (let y = h - 5; y > Math.max(S.low, h - 26); y -= 6) for (let a = a0 + 2.5; a < a1 - 2; a += 5) for (const b of [b0 - 0.15, b1 - 0.1]) S.deco(a, b, y, a + 1.8, b + 0.25, y + 2.6, S.chance(0.8) ? 'dark' : 'glow'); };
       const town = L => { S.sprinkle(9, 0, L, 34, 120, 14, s => { const w = s.int(8, 14), d = s.int(8, 14), h = s.int(-14, 24); house(-w, -d, w, d, h); if (s.chance(0.5)) { s.box(-3, -3, h, 3, 3, h + 6, 'white'); s.box(-4, -4, h + 6, 4, 4, h + 8, 'body'); s.box(-2, -2, h + 8, 2, 2, h + 10, 'accent'); } }); S.sprinkle(3, 0, L, 40, 130, 10, s => { s.box(-9, -3, s.low, 9, 3, s.low + 3, 'wood'); s.box(-0.6, -0.6, s.low + 3, 0.6, 0.6, s.low + 24, 'dark', { thin: true }); s.box(-7, -0.3, s.low + 6, 6, 0.3, s.low + 21, 'white'); }); };
@@ -18,7 +18,7 @@
       S.sea([0x3aa6d8, P.blotch, 0x3aa6d8]);
     } });
 
-  // ---------- 3. Terminal Drop: a kilometre down, in and out of six wells ----------
+  // ---------- 3. Terminal Drop: a kilometer down, in and out of six wells ----------
   add({ id: 'drop', par: 69, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
     build(S) {
       const R = 24, W = R + 5, frame = (a0, b0, a1, b1, h) => { for (const [x0, y0, x1, y1] of [[a0 - 1, b0 - 1, a1 + 1, b0], [a0 - 1, b1, a1 + 1, b1 + 1], [a0 - 1, b0, a0, b1], [a1, b0, a1 + 1, b1]]) S.deco(x0, y0, h - 0.5, x1, y1, h + 0.5, 'glow'); };

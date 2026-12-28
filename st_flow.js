@@ -8,7 +8,7 @@
   const box = (s, a0, b0, h0, a1, b1, h1, m, o) => s.box(clamp(a0, 0, s.gap), b0, Math.max(s.bottom, h0), clamp(a1, 0, s.gap), b1, Math.min(s.top, h1), m, o); // trimmed quietly
   const bit = (s, a0, b0, h0, a1, b1, h1, m) => s.deco(clamp(a0, 0, s.gap), b0, Math.max(s.bottom, h0), clamp(a1, 0, s.gap), b1, Math.min(s.top, h1), m);
   // Chunky steps that follow a slide down between two sideways offsets
-  const kerb = (s, b0, b1, up, down, n, mat, t0 = 0, t1 = 1) => each(n, (m, u, v) => { const p = mix(t0, t1, u), q = mix(t0, t1, v), x = s.y(p), y = s.y(q); box(s, s.gap * p, b0, Math.min(x, y) - down, s.gap * q, b1, Math.max(x, y) + up, mat); });
+  const curb = (s, b0, b1, up, down, n, mat, t0 = 0, t1 = 1) => each(n, (m, u, v) => { const p = mix(t0, t1, u), q = mix(t0, t1, v), x = s.y(p), y = s.y(q); box(s, s.gap * p, b0, Math.min(x, y) - down, s.gap * q, b1, Math.max(x, y) + up, mat); });
   // A rail or roof parallel to the slide
   const rail = (s, b0, b1, up, n, mat, t0 = 0, t1 = 1) => each(n, (m, u, v) => { const p = mix(t0, t1, u), q = mix(t0, t1, v); s.ramp('a', s.gap * p, s.y(p) + up, s.gap * q, s.y(q) + up, b0, b1, mat, RAIL); });
   // Eight-sided wheel standing in the a-h plane
@@ -17,7 +17,7 @@
     bar(-k, R - t, k, R); bar(-k, -R, k, t - R); bar(R - t, -k, R, k); bar(-R, -k, t - R, k);
     for (const x of SIDES) for (const y of SIDES) for (let j = 0; j < 2; j++) { const u0 = k + d * j, u1 = u0 + d, top = R - d * (j + 0.5), low = Math.max(k, top - t - d / 2); bar(x > 0 ? u0 : -u1, y > 0 ? low : -top, x > 0 ? u1 : -u0, y > 0 ? top : -low); }
   }
-  // A slide laid from pieces: {l length, g steepness, or fix = exact fall, then gap to fly and hop to drop, w width, c sideways centre}.
+  // A slide laid from pieces: {l length, g steepness, or fix = exact fall, then gap to fly and hop to drop, w width, c sideways center}.
   // Lengths and steepness scale so it starts and lands exactly where it should. Returns the pieces laid.
   function course(s, P, wide = 9) {
     let L = 0, f = 0, e = 0; for (const p of P) { L += p.l + (p.gap || 0); e += (p.hop || 0) + (p.fix || 0); }
@@ -36,9 +36,9 @@
     const G = s.gap, n = 12, w = s.pick([4, 5, 6]), tiers = s.int(1, 2), lone = s.pick([0, 0, 0, 1, -1]), skin = s.pick(['body', 'stone', 'alt', 'wood']), lip = s.pick([0.5, 1.5, 3]), arch = s.chance(0.55) ? s.int(2, 5) : 0, hoops = s.int(0, 2);
     s.path({ n, wide: () => w, run: s.num(0.22, 0.4) });
     for (const d of SIDES) {
-      if (lone === d) { kerb(s, d * (w / 2), d * (w / 2 + 1), -1.2, 5, 9, skin); continue; }
+      if (lone === d) { curb(s, d * (w / 2), d * (w / 2 + 1), -1.2, 5, 9, skin); continue; }
       for (let q = 0; q < tiers; q++) each(n, (m, u, v) => s.ramp('a', G * u, s.y(u) + 0.55 * (q + 1), G * v, s.y(v) + 0.55 * (q + 1), d * (w / 2 + q * 1.3), d * (w / 2 + q * 1.3 + 1.3), 'slide'));
-      kerb(s, d * (w / 2 + tiers * 1.3), d * Math.min(6.6, w / 2 + tiers * 1.3 + s.num(1, 2.5)), lip, 2, 9, skin);
+      curb(s, d * (w / 2 + tiers * 1.3), d * Math.min(6.6, w / 2 + tiers * 1.3 + s.num(1, 2.5)), lip, 2, 9, skin);
     }
     each(arch, (m, u, v, t) => { const a = G * t, y = s.y(t); for (const d of SIDES) box(s, a - 1, d * 5.8, y - 4, a + 1, d * 7, y + 11, 'trim'); box(s, a - 1, -7, y + 11, a + 1, 7, y + 12.5, 'trim'); });
     each(hoops, (m, u, v, t) => s.hoop(G * (0.2 + t * 0.7), 0, s.y(0.2 + t * 0.7) + 2.4, 'a', 3));
@@ -49,7 +49,7 @@
     s.path({ n: 24, wide: () => w, shift });
     each(turns, (k, u, v, tm) => {
       const d = Math.sign(shift(tm)) || 1, inner = amp + w / 2 + 0.05, a = G * tm, y = s.y(tm), r = 0.42 / turns;
-      kerb(s, d * inner, d * (inner + 1.2), up, 3, 4, bank, clamp(tm - r, 0, 1), clamp(tm + r, 0, 1)); kerb(s, d * (inner + 1.2), d * Math.min(7, inner + 2.2), up * 0.5 - 1, 5, 2, 'trim', clamp(tm - r * 0.6, 0, 1), clamp(tm + r * 0.6, 0, 1));
+      curb(s, d * inner, d * (inner + 1.2), up, 3, 4, bank, clamp(tm - r, 0, 1), clamp(tm + r, 0, 1)); curb(s, d * (inner + 1.2), d * Math.min(7, inner + 2.2), up * 0.5 - 1, 5, 2, 'trim', clamp(tm - r * 0.6, 0, 1), clamp(tm + r * 0.6, 0, 1));
       if (legs === 'down') box(s, a - 1.5, shift(tm) - 1.5, s.bottom, a + 1.5, shift(tm) + 1.5, y - 2, 'body');
       if (legs === 'side') { box(s, a - 1.5, -d * (w / 2 - amp + 0.3), y - 14, a + 1.5, -d * 6.5, y + 9 + (k % 2) * 3, 'body'); bit(s, a - 1, -d * 6.4, y + 5, a + 1, d * (inner + 0.6), y + 6, 'trim'); }
     });
@@ -121,7 +121,7 @@
     const lip = C[5], hill = C[6]; box(s, C[3].a0, -w / 2 - 0.5, C[3].h0 - 7, lip.a1 - 0.5, w / 2 + 0.5, C[3].h0 - 1.2, 'body'); box(s, lip.a1 - 5, -2.5, s.bottom, lip.a1 - 1, 2.5, C[3].h0 - 7, 'body');
     box(s, hill.a0 + 1.5, -5, hill.h1 - 9, hill.a1, 5, hill.h1 - 1.3, 'body'); box(s, hill.a1, -5, -s.drop - 5, s.gap, 5, -s.drop - 1.3, 'body');
     if (tower === 0) for (const d of SIDES) { box(s, 3, d * (w / 2 + 0.2), s.bottom, 5, d * (w / 2 + 2), 10, 'trim'); box(s, C[1].a1 - 3, d * (w / 2 + 0.2), s.bottom, C[1].a1 - 1, d * (w / 2 + 1.6), C[1].h1 + 3, 'trim'); }
-    if (tower === 1) { box(s, 6, -2, s.bottom, 10, 2, s.y(10 / s.gap) - 1.5, 'body'); kerb(s, -w / 2 - 0.8, -w / 2, 1, 1.5, 6, 'white', 0, lip.a1 / s.gap); kerb(s, w / 2, w / 2 + 0.8, 1, 1.5, 6, 'white', 0, lip.a1 / s.gap); }
+    if (tower === 1) { box(s, 6, -2, s.bottom, 10, 2, s.y(10 / s.gap) - 1.5, 'body'); curb(s, -w / 2 - 0.8, -w / 2, 1, 1.5, 6, 'white', 0, lip.a1 / s.gap); curb(s, w / 2, w / 2 + 0.8, 1, 1.5, 6, 'white', 0, lip.a1 / s.gap); }
     if (tower === 2) each(3, (m, u, v, t) => { const a = C[1].a1 * mix(0.2, 0.95, t), y = s.y(a / s.gap); for (const d of SIDES) box(s, a - 0.8, d * 5, y - 12, a + 0.8, d * 6.4, y + 11, 'accent'); box(s, a - 0.8, -6.4, y + 11, a + 0.8, 6.4, y + 12, 'accent'); });
     if (stands) for (const d of SIDES) each(3, m => { bit(s, hill.a0 + 2 + m * 5, d * 5.8, hill.h0 - 6 - m * 4, hill.a0 + 6.5 + m * 5, d * 7, hill.h0 - 1 - m * 3.5, m % 2 ? 'accent' : 'alt'); });
     each(s.int(0, 2), m => s.hoop((lip.a1 + hill.a0) / 2 + m * 6, 0, lip.h1 + 3 - m * 2.5, 'a', 3.8));

@@ -1,10 +1,10 @@
 # OutPace
 
-A third-person parkour game that runs in the browser: 96 levels in eleven categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 297 things to wear, 21 finish poses and 16 special finishes for their colours. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 96 levels in eleven categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 299 things to wear, 21 finish poses and 16 special finishes for their colors. Built with Three.js, no build step.
 
 ## Play it locally
 
-On Windows, download `outpace.zip` from the latest release, unzip it, and double-click `OutPace.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). Plays with keyboard and mouse or a controller: it follows whichever you touched last. It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognise the app, because it isn't signed.
+On Windows, download `outpace.zip` from the latest release, unzip it, and double-click `OutPace.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). Plays with keyboard and mouse or a controller: it follows whichever you touched last. It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognize the app, because it isn't signed.
 
 The launcher's source is `launcher/OutPace.cs`, and `launcher/build.ps1` builds it. To play in a browser instead, use `serve.ps1`:
 
@@ -40,18 +40,21 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `title.js` | The starting screen: which maps turn in the background, the wipes, and its lettering. `Title.add` takes more maps |
 | `worlds.js` | Making your own sandbox: ready-made worlds, sky, rules and world codes |
 | `events.js` | Sandbox weather, disasters, rare events and the items they leave |
-| `home.js` | Your house: 18 rooms, and the page where you build it |
-| `furnish.js` | Edit furniture: drag things round the room, in from the list and back |
+| `home.js` | Your house: its rooms, the doors that lead to levels, and its page in the menu |
+| `furnish.js` | Building in the house, full screen: furniture, doors, rooms and colors. Drag things in, around and back |
 | `rank.js` | Experience, levels and the stars you spend |
 | `finds.js` | The hidden thing in every level |
 | `trainer.js` | The thirteen trainers, listed at the top of the levels they help with: a room and a short course for each move |
 | `meter.js` | The live meter in a trainer: how close you are to the best angle, timing or speed |
-| `flood.js` | The flood tower |
+| `flood.js` | The flood tower: 17 kinds of storey in 12 kinds of place |
 | `records.js` | Results of everything timed or scored, with game version, world and rules, ready for a shared board |
 | `courses.js` | Races you lay out yourself in the sandbox |
-| `train.js` | The train in the sandbox |
+| `train.js` | The train in the sandbox, and the hatch in its roof |
+| `nook.js` | Small rooms behind doors that look slightly wrong, and the inside of the train |
+| `guide.js` | What a locked thing is and how to open it, and one short card when something opens |
+| `howto.js` | How to play: small moving scenes and a practice strip |
 | `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
-| `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look |
+| `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look . The one that swims past can be ridden |
 | `stuff.js` | Furniture, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |
@@ -65,13 +68,13 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `gear.js`, `poses.js` | Shoes and matching sets, and the finish poses |
 | `maker.js` | Level designer |
 | `auto.js` | Auto generate level: puts a level together, has the test runner try it, and flies the camera through it. Also the sliders that stretch a level |
-| `peek.js` | The moving preview beside World colours and World layout, worked out on its own thread |
+| `peek.js` | The moving preview beside World colors and World layout, worked out on its own thread |
 | `about.js` | Counts what you do while you play, and draws the About me page |
 | `feats.js` | Goals, what each one unlocks, and the slot machine's odds |
 | `shop.js` | Coins, prizes, and the odds page |
 | `prizes.js` | The Goals page and the trophy room |
 | `casino.js` | The Casino: an endless dark hall, drawn by its own shader, that repeats without you noticing |
-| `tables.js` | The Casino's games: slots, blackjack, roulette, dice, higher or lower, and the little race |
+| `tables.js` | The games in the Casino, and its four floors |
 | `prove.js`, `bot.js` | The designer's "Can it be finished?" check, and playing a run back to see if its time is real |
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
 | `replay.js` | Recording, packing and playing back runs |
@@ -81,10 +84,10 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `previews.js` | Level pictures in the menu |
 | `gauge.js` | The speed and stamina display: its six looks, and lighting them up |
 | `pad.js` | Controller: playing, moving through the menus, on-screen keyboard, and switching to whatever you touched last |
-| `art.js` | The corner screen: its shows, frames, colours and effects, and the page where you change them |
+| `art.js` | The corner screen: its shows, frames, colors and effects, and the page where you change them |
 | `songs.js` | The eight songs, every pattern and instrument, and the player's own song list |
 | `studio.js` | Music editor |
-| `palettes.js` | Colours |
+| `palettes.js` | Colors |
 | `world.js`, `mega.js`, `st_*.js` | The endless sandbox |
 | `IDEAS.txt` | What could be added, changed or cut next |
 

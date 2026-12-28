@@ -7,7 +7,7 @@ const Film = (() => {
   const SUN = unit([0.45, 0.8, 0.32]), NEAR = 0.4, FAR = 460;
 
   // ---------- surfaces ----------
-  // How light a spot on a face is. u, v = metres across it, px = how many metres a pixel covers there: detail too fine to show is left out
+  // How light a spot on a face is. u, v = meters across it, px = how many meters a pixel covers there: detail too fine to show is left out
   function grain(pat, u, v, px, side) {
     const line = (q, s, w) => { const m = q / s - Math.floor(q / s); return m * s < Math.max(w, px * 0.9); };
     switch (pat) {
@@ -52,7 +52,7 @@ const Film = (() => {
         }
       }
     }
-    // Lines and dots with depth: rails, wind, lights and the runner. w = thickness in metres
+    // Lines and dots with depth: rails, wind, lights and the runner. w = thickness in meters
     const stroke = (a, b, w, col, who = 0, min = 1) => { let q = toCam(sub(a, p)), e = toCam(sub(b, p)); if (q[2] < NEAR && e[2] < NEAR) return; if (q[2] < NEAR) q = add(e, sub(q, e), (e[2] - NEAR) / (e[2] - q[2])); if (e[2] < NEAR) e = add(q, sub(e, q), (q[2] - NEAR) / (q[2] - e[2])); const A = [cx + q[0] / q[2] * K, cy - q[1] / q[2] * K, 1 / q[2]], D = [cx + e[0] / e[2] * K, cy - e[1] / e[2] * K, 1 / e[2]], n = Math.min(400, Math.ceil(Math.max(Math.abs(A[0] - D[0]), Math.abs(A[1] - D[1])))) || 1; for (let i = 0; i <= n; i++) { const t = i / n, iz = A[2] + (D[2] - A[2]) * t, g = Math.max(min, Math.round(w * K * iz)), X = Math.round(A[0] + (D[0] - A[0]) * t - g / 2), Y = Math.round(A[1] + (D[1] - A[1]) * t - g / 2); if (g > (who ? 60 : 7)) continue; for (let yy = Math.max(0, Y); yy < Math.min(H, Y + g); yy++) for (let xx = Math.max(0, X); xx < Math.min(W, X + g); xx++) { const o = yy * W + xx; if (iz * (who ? 1.06 : 1.01) < Z[o]) continue; Z[o] = iz; N[o] = 9 + who; R[o] = who; C[o * 3] = col[0]; C[o * 3 + 1] = col[1]; C[o * 3 + 2] = col[2]; } } };
     const nearTo = (q, d) => { const v = sub(q, p), z = dot(v, f); return z > -10 && z < d && Math.abs(dot(v, r)) < z * tx + 30; };
     for (const l of M.rails) for (let i = 0; i < l.length - 1; i++) if (nearTo(l[i], 260)) stroke(l[i], l[i + 1], 0.42, i & 1 ? [236, 242, 250] : [200, 212, 232]);
@@ -95,8 +95,8 @@ const Film = (() => {
   }
 
   // ---------- the runner ----------
-  const LEN = 78, PACE = 25; // a shot covers this many metres, at this many a second
-  // One stretch of the way through: where the feet are at every metre, and what the runner is doing there
+  const LEN = 78, PACE = 25; // a shot covers this many meters, at this many a second
+  // One stretch of the way through: where the feet are at every meter, and what the runner is doing there
   function stretch(M, s0) {
     const P = M.path, L = []; for (let i = -14; i < LEN + 24; i++) L.push(P[clamp(s0 + i, 0, P.length - 1)]); const mid = L[L.length >> 1], near = M.boxes.filter(b => !b.dec && !b.o && Math.hypot(b.x - mid[0], b.z - mid[2]) < 80 + b.r);
     const G = L.map(q => { let best = null, slick = false; for (const b of near) { const x = q[0] - b.x, z = q[2] - b.z; if (Math.abs(x) > b.r || Math.abs(z) > b.r) continue; const N = b.A[1]; if (N[1] < 0.2) continue; const y = (b.h[1] - x * N[0] - z * N[2]) / N[1], h = b.y + y, v = [x, y, z]; if (Math.abs(dot(v, b.A[0])) > b.h[0] + 0.1 || Math.abs(dot(v, b.A[2])) > b.h[2] + 0.1 || h > q[1] + 2.4 || h < q[1] - 2.8) continue; if (best === null || h > best) { best = h; slick = b.slick; } } return best === null ? null : [best, slick]; });
@@ -129,7 +129,7 @@ const Film = (() => {
   }
   // Is anything in the way between two points, or is the first inside something?
   const blocked = (M, a, b) => { const d = sub(b, a), l = Math.hypot(...d); return M.boxes.some(q => { if (q.dec && q.r < 3) return false; const v = [q.x - a[0], q.y - a[1], q.z - a[2]], t = clamp(dot(v, d) / (l * l), 0, 1); if (Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t) > q.r) return false; let t0 = 0, t1 = 0.93; for (let k = 0; k < 3; k++) { const o = -dot(v, q.A[k]), e = dot(d, q.A[k]), h = q.h[k] + 0.15; if (Math.abs(e) < 1e-6) { if (Math.abs(o) > h) return false; continue; } let x = (-h - o) / e, y = (h - o) / e; if (x > y) [x, y] = [y, x]; t0 = Math.max(t0, x); t1 = Math.min(t1, y); if (t0 > t1) return false; } return true; }); };
-  // How much there is to see: many colours, some sky, things near and far, and the runner in plain view
+  // How much there is to see: many colors, some sky, things near and far, and the runner in plain view
   function worth(M, shot, s) {
     const cam = camera(shot, s), me = add(at(shot.O, s).p, [0, 2.2, 0]); let v = blocked(M, cam.p, me) ? -9 : 0; if (blocked(M, cam.p, add(at(shot.O, s + 14).p, [0, 2.2, 0]))) v -= 2; const W = 40, H = 22; draw(M, cam, W, H, 0, null); const { Z, C } = sheet(W, H), seen = new Map(); let sky = 0, far = 0, close = 0; for (let i = 0; i < W * H; i++) { if (!Z[i]) { sky++; continue; } if (Z[i] > 0.16) close++; if (Z[i] < 0.012) far++; const j = i * 3, m = Math.max(C[j], C[j + 1], C[j + 2]) || 1, k = [0, 1, 2].map(q => Math.round(C[j + q] / m * 4)).join(); seen.set(k, (seen.get(k) || 0) + 1); }
     let kinds = 0; for (const n of seen.values()) if (n > 6) kinds++; const A = W * H; sky /= A; return v + kinds * 0.75 - Math.abs(sky - 0.34) * 7 - Math.max(0, close / A - 0.18) * 14 + Math.min(0.2, far / A) * 3;

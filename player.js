@@ -1,4 +1,4 @@
-// Movement controller. Units are metres and seconds. No rendering in here.
+// Movement controller. Units are meters and seconds. No rendering in here.
 // Every number that shapes the feel lives in TUNE.
 const TUNE = {
   run: 12.5, accel: 80, stop: 62,          // ground running
@@ -12,7 +12,7 @@ const TUNE = {
   boost: 24, boostUp: 15,                // what a perfect dash jump pays
   stamina: 3, dashCost: 1, jumpCost: 0.6,  // one bar for dashes and air jumps, measured in dashes
   startStam: 1, backStam: 1.5,            // levels only: what you set off with, and what you have after a fall, however much you had before
-  refill: 0.5, refillRun: 0.2, gateRefill: 0.5,           // what a fresh skilful move gives back in the sandbox and in a level (more with a combo going), and what a checkpoint does
+  refill: 0.5, refillRun: 0.2, gateRefill: 0.5,           // what a fresh skillful move gives back in the sandbox and in a level (more with a combo going), and what a checkpoint does
   refillRamp: 1, refillFast: 0.6,           // the share of that a ramp launch pays, and the share any move still pays at 90 and over (from 40 it starts to fall). That second one is for the sandbox and levels marked lean: elsewhere it cost too many runs
   stamRegen: 1, stamRegenAir: 5,           // sandbox only: seconds to win back one dash by itself, on the ground and in the air
   wallTime: 2.4,                           // seconds you can run along one wall. Wall runs and wall jumps cost no stamina
@@ -26,14 +26,14 @@ const TUNE = {
   splat: 1.6,                              // seconds of falling flat out (faster than 78, so holding fast fall for some 160 m) before level ground floors you. A slope, or sliding right as you land, saves you
   ledgeKick: 6,                            // slide off a ledge grab
   launch: 34, launchGain: 0,                // launch lips: the same push up at any speed, on top of all the speed you bring. So a ramp gives a slow runner a lot, a fast one next to nothing, and never takes any away
-  bounce: 0.85, padUp: 1.15, bounceTired: 0.7,           // pads give back this much of your fall; each repeat bounce is weaker until you do something skilful
+  bounce: 0.85, padUp: 1.15, bounceTired: 0.7,           // pads give back this much of your fall; each repeat bounce is weaker until you do something skillful
   bouncePerfect: 1.12,                     // unless you press jump right as you land on one
   steep: 0.75,                             // ground flatter than this (surface normal) can be run up; steeper drains you and slides you down
   soft: 45, maxSpeed: 120,                 // past soft, air drag grows so speed stays steerable
   railGrab: 1.9, railFric: 0.4, railHop: 12,  // rails: how near you have to come down to land on one, how little they slow you, and the sideways push of a jump to the next one
   ceilMin: 52, ceilTime: 0.75,              // running along a ceiling: how fast you must be going, and for how long it lasts (longer the faster you are)
   trickTime: 0.6,                          // seconds a trick takes. Touch anything before it is over and you fall
-  drift: 9, driftFrom: 50, driftFull: 115, // a slide that keeps turning: the most it pays, and how many metres of it before it pays anything, and before it pays all
+  drift: 9, driftFrom: 50, driftFull: 115, // a slide that keeps turning: the most it pays, and how many meters of it before it pays anything, and before it pays all
   push: 1, thin: 1.5, thinFrom: 25, lights: 0.4, strip: 0.75, hoopLow: 0.75,             // how much every boost pays: dashes, wall jumps, landings, drifts and hoops, then speed strips, then the least a hoop leaves you with
   strafe: 1.5, strafeAcc: 50, sideTurn: 0.5, strafeCap: 95,  // air strafing: hold left or right alone and turn with it. The first number is what a turn pays, the second how sharp it may be, the third where it stops paying
   surfAcc: 170, surfRise: 9, surfPush: 40,  // surf ramps: grip, how fast you climb or drop when you press into or away from the slope, and the speed they bring you up to by themselves
@@ -89,7 +89,7 @@ class Player {
   get win() { const a = TUNE.winStart, b = TUNE.winEnd, d = World.course && World.course.def; if (!d || d.hall || d.id === 'first') return [a, b]; const cut = (b - a) * 0.25 * Math.max(0, Math.min(1, (this.dashOut - 47) / 65)); return [a + cut, b - cut]; }
   setH(x, z, s) { const l = Math.hypot(x, z) || 1; this.v.x = x / l * s; this.v.z = z / l * s; }
   // ---------- combo ----------
-  // Every skilful move builds it, different moves build it fastest, and letting the timer run out drains it.
+  // Every skillful move builds it, different moves build it fastest, and letting the timer run out drains it.
   // The bonus is gentle at first: about 5% at level 1, 20% at 3, 40% at 5, double at 10.
   get mult() { const c = TUNE.comboOff ? 0 : this.combo; return 1 + (0.05 * c + 0.005 * c * c) * TUNE.combo; }
   get top() { return TUNE.run * this.mult; }
@@ -521,7 +521,7 @@ class Player {
   // However hard you come down on it, the fall is caught and part of it goes into your speed along the ramp
   surfMove(wx, wz, wl, dt) {
     const T = TUNE, v = this.v, n = this.surfN, h = Math.hypot(n.x, n.z); this.surfOn += dt; this.airT = 0; this.plunge = 0; if (this.surfOn > 0.35 && this.surfOn - dt <= 0.35) this.emit('surf');
-    // tx, tz = forward along the ramp, I = square to that, towards the slope. Near the flat bottom the slope has no clear side, so the last one counts
+    // tx, tz = forward along the ramp, I = square to that, toward the slope. Near the flat bottom the slope has no clear side, so the last one counts
     const F = this.surfF, fl = Math.hypot(F[0], F[2]) || 1, tx = F[0] / fl, tz = F[2] / fl, side = -(n.x * -tz + n.z * tx); if (Math.abs(side) > 0.1 || !this.surfI) { const k = Math.sign(side) || 1; this.surfI = { x: -tz * k, z: tx * k }; } else { const k = this.surfI.x * -tz + this.surfI.z * tx < 0 ? -1 : 1; this.surfI = { x: -tz * k, z: tx * k }; }
     const I = this.surfI; let into = wl ? wx * I.x + wz * I.z : 0, lat = v.x * I.x + v.z * I.z, along = v.x * tx + v.z * tz; if (this.surfTop && into > 0) into = 0; // you cannot climb off the top by accident
     const want = this.surfTop ? Math.min(-3, T.surfRise * 1.4 * into) : into > 0.12 ? T.surfRise * into : into < -0.3 ? T.surfRise * 1.4 * into : h > 0.3 ? -0.5 : 0, d = Math.max(-T.surfAcc * dt, Math.min(T.surfAcc * dt, want - lat)); lat += d; if (d * lat < 0 && Math.abs(lat) > 10) along += Math.abs(d) * 0.35;
@@ -719,7 +719,7 @@ class Player {
     }
     if (roof !== null && this.ceil <= 0 && this.inp.jump && !this.drop && this.speed > TUNE.ceilMin && this.ceilKey !== roof && [0.15, 0.3].every(t => World.ray(this.p.x + v.x * t, this.p.y + 0.9, this.p.z + v.z * t, 0, 1, 0, 2.6))) { // only a ceiling that goes on ahead, not the underside of a ledge
       this.ceil = TUNE.ceilTime + Math.min(0.6, (this.speed - TUNE.ceilMin) * 0.02); this.ceilKey = roof; v.y = 0; this.emit('ceil'); }
-    // A tired pad stops bouncing and is just floor until you've rested or done something skilful
+    // A tired pad stops bouncing and is just floor until you've rested or done something skillful
     if (bounced && bounced.kind === 'pad' && this.buf <= 0 && Math.max(bounced.pow || 27, -vy0 * TUNE.bounce) * TUNE.bounceTired ** this.padN < 8) { bounced = null; if (v.y < 0) v.y = 0; touchGround(0, 1, 0); }
     if (bounced && TOSS[bounced.kind]) { // the special pads of the sandbox
       const k = bounced.kind, s = Math.hypot(pre.x, pre.z), i = this.inp, m = Math.hypot(i.x || 0, i.z || 0); this.endDash(); this.leave(); this.slide = false; this.padN = 0; this.lastWall = null; this.wallHops = 0; this.grip = 1; this.dove = false; this.wallLock = 0.15; this.plunge = 0;

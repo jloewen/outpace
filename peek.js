@@ -1,5 +1,5 @@
-// Works out what the sandbox would look like with other settings, on a thread of its own, for the moving picture beside World colours and World layout.
-// near = the islands round the start, wide = more of them for the layout, map = one slab for each island, to show how far each set of colours reaches
+// Works out what the sandbox would look like with other settings, on a thread of its own, for the moving picture beside World colors and World layout.
+// near = the islands round the start, wide = more of them for the layout, map = one slab for each island, to show how far each set of colors reaches
 importScripts('palettes.js', 'mega.js', 'world.js', 'st_core.js', 'st_climb.js', 'st_build.js', 'st_air.js', 'st_flow.js', 'st_tower.js', 'st_region.js');
 {
 const A = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], C = World.C, L = World.L;

@@ -53,7 +53,7 @@ class Run {
   }
 }
 Run.LID = 26; Run.WAIT = 1.5; // seconds of countdown before you go on from a checkpoint
-// A launch point for practice, chosen by hand. s = { side: -1..1, fore: -1..1, up, back (metres), turn, tilt (degrees) }. Gives where you start, which way you fly, and if checkpoint n is already behind you
+// A launch point for practice, chosen by hand. s = { side: -1..1, fore: -1..1, up, back (meters), turn, tilt (degrees) }. Gives where you start, which way you fly, and if checkpoint n is already behind you
 Run.SPOT = { side: 0, fore: 0, up: 0, back: 0, turn: 0, tilt: 0 };
 Run.high = g => g.n[1] ? 0 : Math.max(4, Math.min(40, Math.floor(g.up + 1)));
 Run.launch = (c, n, s) => {

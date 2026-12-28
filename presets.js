@@ -6,9 +6,9 @@ const Presets = (() => {
     pretty: ['Best picture', 'Small pixels and a long view. Needs a strong computer', { pix: 2, view: 1600, fps: 24, cols: 40, dithN: 60 }],
     quick: ['Slow computer', 'Larger pixels, a shorter view and no shadows', { pix: 4, view: 500, shade: false, partN: 40, cap: 60, dropsN: 40 }],
     calm: ['Calm', 'No shaking, flashing or sudden zoom', { still: true, wow: 0, shakeN: 0, partN: 50, dropsN: 50 }],
-    old: ['Old console', 'Huge pixels, few colours', { pix: 6, fps: 8, cols: 6, dithN: 200, lineN: 60, fov: 65 }],
+    old: ['Old console', 'Huge pixels, few colors', { pix: 6, fps: 8, cols: 6, dithN: 200, lineN: 60, fov: 65 }],
     film: ['Nothing on screen', 'Only the world and the runner', { opArt: 0, opStats: 0, opMeter: 0, opBox: 0, clock: 'off', tips: 0 }],
-    dream: ['Dream', 'Soft lines, thick air, strong colours of speed', { lineN: 30, hazeN: 100, wow: 1.6, fov: 90, cols: 28, fps: 10, partN: 180 }] };
+    dream: ['Dream', 'Soft lines, thick air, strong colors of speed', { lineN: 30, hazeN: 100, wow: 1.6, fov: 90, cols: 28, fps: 10, partN: 180 }] };
   // Every setting a set may touch. What a set does not name goes back to usual
   const KEYS = ['pix', 'view', 'fps', 'wow', 'fov', 'lineN', 'dithN', 'cols', 'partN', 'shakeN', 'cap', 'shade', 'hazeN', 'darkN', 'dropsN', 'still', 'rate', 'tips', 'opBox', 'opStats', 'opArt', 'opMeter', 'clock'];
   // Only the keys that differ from the usual ones. [first, second]

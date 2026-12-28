@@ -1,9 +1,9 @@
 // Things to do in the sandbox: a short race, a delivery and a high jump. They are laid out on whatever stands near you, so they are never the same twice.
 const Sand = (() => {
-  // Bronze, silver and gold. Races and deliveries count metres a second, jumps count metres
+  // Bronze, silver and gold. Races and deliveries count meters a second, jumps count meters
   const KINDS = { race: { name: 'Short race', how: 'Five beacons, one after the other, as fast as you can', unit: 'm/s', marks: [12, 19, 28] }, parcel: { name: 'Delivery', how: 'Pick up a parcel and get it there before the time runs out. Fall over and you drop it', unit: 'm/s', marks: [12, 19, 28] }, jump: { name: 'High jump', how: 'Go to the beacon and get as high above it as you can before you touch down', unit: 'm', marks: [25, 50, 90] } };
   const NEAR = 26, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); let job = null;
-  // A platform some way off: least and most in metres, and which way to lean. Never one already used
+  // A platform some way off: least and most in meters, and which way to lean. Never one already used
   function find(from, least, most, dir, used) {
     const C = World.C, L = World.L, I = World.idx(from[0]), J = World.idx(from[2]), K = World.lev(from[1]), n = Math.ceil(most / C); let best = null, top = -1e9;
     for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (let c = -2; c <= 1; c++) { const d = World.deck(I + a, J + b, K + c); if (!d || d.spire) continue; const p = [d.x, d.y, d.z], l = dist(p, from); if (l < least || l > most || used.some(u => dist(u, p) < 60)) continue; const s = (dir ? (dir[0] * (p[0] - from[0]) + dir[1] * (p[2] - from[2])) / l * 1.6 : 0) - Math.abs(p[1] - from[1]) / L * 0.5 + Math.random(); if (s > top) { top = s; best = p; } }

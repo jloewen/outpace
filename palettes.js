@@ -1,9 +1,9 @@
-// Hand-picked palettes. Each one colours everything in an area of the world: ground, buildings, signals and sky.
+// Hand-picked palettes. Each one colors everything in an area of the world: ground, buildings, signals and sky.
 // Signals keep their family everywhere (slide = blue, wall = red to pink, launch = yellow, boost = cyan) but take the shade that suits the palette.
 const PALETTES = (() => {
   const n = s => s.trim().split(/\s+/).map(h => parseInt(h, 16)), list = [];
   // blocks: top body leaf accent alt stone wood white dark glow glass. sky: above horizon below. signals: slide wall up boost.
-  // fade: a second colour some surfaces drift toward with height
+  // fade: a second color some surfaces drift toward with height
   const P = (name, blocks, sky, signals, lamp, clear, fade = {}) => {
     const k = ['top', 'body', 'leaf', 'accent', 'alt', 'stone', 'wood', 'white', 'dark', 'glow', 'glass'], c = {}; n(blocks).forEach((v, q) => c[k[q]] = v);
     n(signals).forEach((v, q) => c[['slide', 'wall', 'up', 'boost'][q]] = v); const f = {}; for (const q in fade) f[q] = parseInt(fade[q], 16); list.push({ name, c, sky: n(sky), lamp, clear, fade: f });
@@ -41,7 +41,7 @@ const PALETTES = (() => {
   P('Flamingo',   'fcc4b4 e8647c 48b0a4 fcd45c ffe8dc d8948c 944460 fffaf4 48203c fff09c b4e8e4', '58bcd0 ffdcd0 f09cac', '2464e0 e8344c ffcc24 20ccdc', 'dawn', 1, { body: 'f49c64' });
   P('Slate',      '8ca4a8 54686c 3c7c6c fc9c3c b4c8c8 6c8084 4c4440 f0f8f8 1c282c ffcc70 9cc4cc', '5c8490 dce8e4 849ca0', '2c64dc ec5040 ffd02c 30d0e8', 'mist', 0.9);
   P('Saffron',    'f8d470 e4842c 8c9c3c c43c5c fcecb4 cca054 8c4828 fffae4 442418 fff4a4 d0dca4', '4ca4c0 fff0b8 e8b060', '1c5cd4 d8344c ffb800 1cc4dc', 'gold', 1);
-  // Not part of the mix: near-white everything, so only the signals carry colour
+  // Not part of the mix: near-white everything, so only the signals carry color
   P('Blank',      'eef0f4 d9dde5 cdd3dd c2c9d5 f8f9fb d0d5de b9c0cd ffffff a3abba ffffff e3e9f1', '86acd8 dfe8f2 aebfd4', '1f62f5 ff4f6e ffb800 00c4dc', 'plain', 1);
   list.blank = list.pop();
   P('Playhouse',  'fbe9c6 8fd6b0 b9dc7a c79be8 ffb3cf dca974 a86f42 ffffff 5a3d66 fff2b0 c4e8f6', '6cb6ee fff0e0 f0cda8', '1f62f5 f0405a ffc400 18cfe8', 'day', 1); list.play = list.pop();

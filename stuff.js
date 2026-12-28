@@ -1,9 +1,24 @@
-// Things to put in the house yourself, the cats, and the code that carries a whole house to somebody else. b(x, y, z, wide, tall, deep, colour, options), from the middle of the floor
+// Things to put in the house yourself, the cats, and the code that carries a whole house to somebody else. b(x, y, z, wide, tall, deep, color, options), from the middle of the floor
 const Stuff = (() => {
   const S = Math.sin, C = Math.cos, GRID = 9, STEP = 1.25, MOST = 80;
   const BONE = 0xf2ead8, SKIN = 0xe8a08a, MEAT = 0xc8413f, DARK = 0x3a0d1c, INK = 0x1a1626, WHITE = 0xf6f6fa, GOLD = 0xffc62b, WOOD = 0x7a4a30, TEAL = 0x2fb5a8, BLUE = 0x3d6cff, PINK = 0xff7fa8, GREEN = 0x5fae4a, GREY = 0x8a90a8, still = { solid: 0 };
   // name, coins, level, how it looks. Every one is bought once and can then stand anywhere, as often as you like
+  let look = () => null; // look(level) = the colors and shape of its door
   const LIST = {
+    door: { name: 'Door', cost: 0, lv: 1, build(b, p) { const L = look(p.lv) || { cat: 'run', c: [WOOD, 0xc96a3a, GOLD, 0x59c8ff], n: 0, hard: 1 }, [fr, leaf, acc, glow] = L.c, wide = L.cat === 'route' ? 1.35 : 1, H = 3.4 + L.n % 3 * 0.35, z = -0.35, W = 0.95 * wide, side = L.n & 4 ? 1 : -1;
+      for (const k of [-1, 1]) b(k * (W + 0.18), 0, z, 0.36, H, 0.5, fr); if (L.n & 1) { b(0, H, z, W * 2 + 0.72, 0.4, 0.5, fr); b(0, H + 0.4, z, W * 1.3, 0.3, 0.5, fr); } else b(0, H, z, W * 2 + 1.1, 0.45, 0.6, fr); b(0, 0, z + 0.45, W * 2 + 0.4, 0.12, 0.7, fr); b(0, 0, z - 0.12, W * 2, H, 0.06, glow, { lit: 1 });
+      if (L.cat === 'route') { for (const k of [-1, 1]) { b(k * W / 2, 0.06, z + 0.05, W - 0.12, H - 0.12, 0.2, leaf); b(k * 0.18, H * 0.45, z + 0.2, 0.12, 0.3, 0.12, acc); b(k * W / 2, H * 0.62, z + 0.17, W * 0.5, W * 0.5, 0.06, glow, { lit: 1 }); } } else { b(0, 0.06, z + 0.05, W * 2 - 0.14, H - 0.12, 0.2, leaf); b(side * (W - 0.3), H * 0.42, z + 0.2, 0.18, 0.18, 0.14, acc); }
+      const f = z + 0.18, on = { solid: 0 }, m = H * 0.66, ring = (r, y, n, zz, o = on) => { for (let k = 0; k < n; k++) { const a = k / n * 6.283; b(C(a) * r, y + S(a) * r, zz, 0.2, 0.2, 0.1, acc, o); } };
+      if (L.cat === 'run') for (let q = 0; q < 2; q++) for (let k = 0; k < 5; k++) b(-0.35 + q * 0.4 + (2 - Math.abs(k - 2)) * 0.14, m - 0.4 + k * 0.18, f, 0.2, 0.18, 0.08, acc, on);
+      if (L.cat === 'down') for (let k = 0; k < 5; k++) b(-0.6 + k * 0.3, m + 0.35 - k * 0.26, f, 0.34, 0.2, 0.08, acc, on);
+      if (L.cat === 'up') { for (const k of [-0.35, 0.35]) b(k, 0.4, f, 0.12, H - 1, 0.08, acc, on); for (let k = 0; k < 6; k++) b(0, 0.6 + k * (H - 1.4) / 5, f, 0.7, 0.12, 0.08, acc, on); }
+      if (L.cat === 'surf') for (let q = 0; q < 3; q++) for (let k = 0; k < 6; k++) b(-0.7 + k * 0.28, m - 0.7 + q * 0.4, f, 0.28, 0.14, 0.08, acc, { mv: t => [0, S(t * 2.4 + k + q) * 0.12, 0] });
+      if (L.cat === 'air') ring(0.55, m - 0.1, 10, f, { mv: t => [0, S(t * 1.6) * 0.08, 0] });
+      if (L.cat === 'rails') { for (const k of [-0.3, 0.3]) b(k, 0.1, f, 0.1, H - 0.3, 0.12, acc, on); for (let k = 0; k < 5; k++) b(0, 0.4 + k * H * 0.18, f - 0.03, 0.95, 0.16, 0.06, fr, on); }
+      if (L.cat === 'laps') { ring(0.6, m - 0.1, 12, f); ring(0.3, m - 0.1, 6, f); }
+      if (L.cat === 'shift') for (let k = 0; k < 6; k++) b(-0.45 + k % 3 * 0.45, m - 0.5 + (k > 2 ? 0.5 : 0), f, 0.36, 0.4, 0.08, k & 1 ? acc : glow, { mv: t => [0, 0, Math.max(0, S(t * 1.5 + k * 1.1)) * 0.12] });
+      if (L.cat === 'route') b(0, H + 0.6, z, 0.5, 0.5, 0.3, acc, { mv: t => [0, S(t * 1.2) * 0.1, 0] });
+      if (L.hard > 1) for (let k = 0; k < L.hard * 2 - 1; k++) b((k - L.hard + 1) * 0.4, H + (L.n & 1 ? 0.7 : 0.45), z, 0.16, 0.3 + (k & 1) * 0.15, 0.2, acc, on); } },
     sofa: { name: 'Sofa with feet', cost: 40, lv: 1, build(b) { b(0, 0.5, 0, 3.2, 0.6, 1.3, PINK); b(0, 1.1, -0.5, 3.2, 1, 0.4, PINK); for (const k of [-1, 1]) { b(k * 1.5, 1, 0, 0.4, 0.5, 1.3, 0xe0668f); for (const z of [-0.4, 0.4]) { b(k * 1.2, 0, z, 0.3, 0.5, 0.3, SKIN); b(k * 1.2, 0, z + 0.2, 0.34, 0.16, 0.6, SKIN); } } } },
     table: { name: 'Table held up by hands', cost: 40, lv: 1, build(b) { b(0, 1.3, 0, 2.4, 0.2, 2.4, WOOD); for (const x of [-0.8, 0.8]) for (const z of [-0.8, 0.8]) { b(x, 0, z, 0.3, 1, 0.3, SKIN); b(x, 1, z, 0.55, 0.3, 0.5, SKIN); } } },
     chair: { name: 'Nervous chair', cost: 20, lv: 1, build(b) { const mv = t => [t % 5 < 0.6 ? S(t * 70) * 0.05 : 0, 0, 0]; b(0, 0.9, 0, 1.1, 0.2, 1.1, GOLD, { mv }); b(0, 1.1, -0.45, 1.1, 1.3, 0.2, GOLD, { mv }); for (const x of [-0.4, 0.4]) for (const z of [-0.4, 0.4]) b(x, 0, z, 0.16, 0.9, 0.16, WOOD, { mv }); } },
@@ -25,7 +40,7 @@ const Stuff = (() => {
     god: { name: 'Fountain of you', cost: 250, lv: 12, build(b) { b(0, 0, 0, 3.4, 0.5, 3.4, WHITE); b(0, 0.5, 0, 2.8, 0.1, 2.8, 0x59c8ff, still); b(0, 0.5, 0, 0.8, 1.2, 0.8, WHITE); b(0, 1.7, 0, 0.7, 1.1, 0.4, GOLD); b(0, 2.8, 0, 0.65, 0.65, 0.65, GOLD); for (const k of [-1, 1]) for (let q = 0; q < 4; q++) b(k * 0.18, 3, 0.4, 0.12, 0.2, 0.12, 0x59c8ff, { mv: t => { const u = (t * 0.8 + q / 4) % 1; return [0, 0.6 * u - 2.8 * u * u, u * 0.9]; } }); } }
   };
   // Cats. They turn up in eggs, one at a time, and nobody says so beforehand. Each keeps to a room of its own, except when it does not
-  const CATS = { ginger: ['Marmalade', 0xe8872f, 0xfff2e0], black: ['Tax', 0x1a1626, 0x3a3450], white: ['Moth', 0xf6f6fa, 0xe0d8e8], pink: ['Raw', 0xff9ab0, 0xffc0cc], blue: ['Phone', 0x3d6cff, 0x9fc0ff], green: ['Mould', 0x5fae4a, 0xb8e08a], gold: ['Deposit', 0xffc62b, 0xfff0a0], meat: ['Inside Out', 0xc8413f, 0xf0a0a0], void: ['Nobody', 0x050308, 0x2a1a3a] }, KINDS = Object.keys(CATS);
+  const CATS = { ginger: ['Marmalade', 0xe8872f, 0xfff2e0], black: ['Tax', 0x1a1626, 0x3a3450], white: ['Moth', 0xf6f6fa, 0xe0d8e8], pink: ['Raw', 0xff9ab0, 0xffc0cc], blue: ['Phone', 0x3d6cff, 0x9fc0ff], green: ['Mold', 0x5fae4a, 0xb8e08a], gold: ['Deposit', 0xffc62b, 0xfff0a0], meat: ['Inside Out', 0xc8413f, 0xf0a0a0], void: ['Nobody', 0x050308, 0x2a1a3a] }, KINDS = Object.keys(CATS);
   // Where a cat is t seconds in: it walks, it stops, it turns back. n = which cat, so no two walk together
   const walk = (n, t) => { const T = t * 0.09 + n * 0.37, f = T - Math.floor(T), u = f < 0.5 ? f * 2 : 2 - f * 2, e = Math.min(1, Math.max(0, u * 1.5 - 0.25)), go = u * 1.5 - 0.25 > 0 && u * 1.5 - 0.25 < 1; return { x: -4 + 8 * e, dir: f < 0.5 ? 1 : -1, go }; };
   // Every now and then one of them is not a cat for a while
@@ -41,12 +56,12 @@ const Stuff = (() => {
   const stray = have => { const l = KINDS.filter(k => !have.includes(k)); return l.length ? l[Math.floor(Math.random() * Math.min(3, l.length))] : ''; };
 
   // A list of pieces, made safe: { k: which, r: room, x, z: square 0 to 8, q: quarter turns }
-  const fix = (l, rooms) => (Array.isArray(l) ? l : []).filter(p => p && Object.prototype.hasOwnProperty.call(LIST, p.k) && rooms.includes(p.r)).slice(0, MOST).map(p => ({ k: p.k, r: p.r, x: Math.max(0, Math.min(GRID - 1, p.x | 0)), z: Math.max(0, Math.min(GRID - 1, p.z | 0)), q: (p.q | 0) & 3 }));
+  const fix = (l, rooms) => (Array.isArray(l) ? l : []).filter(p => p && Object.prototype.hasOwnProperty.call(LIST, p.k) && (p.k !== 'door' || /^[\w-]{1,24}$/.test(p.lv)) && rooms.includes(p.r)).slice(0, MOST).map(p => ({ k: p.k, r: p.r, x: Math.max(0, Math.min(GRID - 1, p.x | 0)), z: Math.max(0, Math.min(GRID - 1, p.z | 0)), q: (p.q | 0) & 3, ...(p.k === 'door' ? { lv: p.lv } : {}) }));
   const spot = v => (v - (GRID - 1) / 2) * STEP;
   // Builds one piece where it stands, turned. b is the room's own
-  function put(b, p) { const s = [0, 1, 0, -1][p.q], c = [1, 0, -1, 0][p.q], X = spot(p.x), Z = spot(p.z); LIST[p.k].build((x, y, z, w, h, d, col, o = {}) => b(X + x * c + z * s, y, Z - x * s + z * c, p.q & 1 ? d : w, h, p.q & 1 ? w : d, col, o.mv ? { ...o, mv: t => { const [a, e, f, k] = o.mv(t); return k === undefined ? [a * c + f * s, e, -a * s + f * c] : [a * c + f * s, e, -a * s + f * c, k]; } } : o)); }
+  function put(b, p) { const s = [0, 1, 0, -1][p.q], c = [1, 0, -1, 0][p.q], X = spot(p.x), Z = spot(p.z); LIST[p.k].build((x, y, z, w, h, d, col, o = {}) => b(X + x * c + z * s, y, Z - x * s + z * c, p.q & 1 ? d : w, h, p.q & 1 ? w : d, col, o.mv ? { ...o, mv: t => { const [a, e, f, k] = o.mv(t); return k === undefined ? [a * c + f * s, e, -a * s + f * c] : [a * c + f * s, e, -a * s + f * c, k]; } } : o), p); }
 
   // A house as text. Only what can be seen goes in: no coins, no stars, nothing about whose it is but the name they gave it
   const HEAD = 'outpace-house:', to = o => HEAD + btoa(unescape(encodeURIComponent(JSON.stringify(o)))), from = t => { try { const o = JSON.parse(decodeURIComponent(escape(atob(String(t).trim().replace(HEAD, ''))))); return o && typeof o === 'object' && Array.isArray(o.slots) ? o : null; } catch { return null; } };
-  return { LIST, CATS, KINDS, GRID, STEP, MOST, HEAD, fix, put, cat, walk, wrong, stray, to, from };
+  return { look: f => { look = f; }, LIST, CATS, KINDS, GRID, STEP, MOST, HEAD, fix, put, cat, walk, wrong, stray, to, from };
 })();

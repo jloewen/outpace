@@ -1,5 +1,5 @@
 // How the runner takes a finish: one list for a sad one, one for a happy one and one for the best medal there is. Each is a pose for the time since they stopped.
-// Angles in degrees. L and R: a = arm forward and up, o = arm out, e = elbow, h = hip, k = knee. lift = metres off the ground, spin = turning round
+// Angles in degrees. L and R: a = arm forward and up, o = arm out, e = elbow, h = hip, k = knee. lift = meters off the ground, spin = turning round
 const Poses = (() => {
   const s = Math.sin, c = Math.cos, abs = Math.abs, REST = { lean: 0, bend: 0, twist: 0, nod: 0, sq: 1, lift: 0, La: 6, Lo: 12, Le: 14, Ra: 6, Ro: 12, Re: 14, Lh: 4, Lk: 4, Rh: -4, Rk: 4 }, UP = { lean: -6, bend: -10, La: 160, Lo: 48, Le: 12, Ra: 160, Ro: 48, Re: 12, Lh: 10, Lk: 14, Rh: -6, Rk: 10, nod: -20, sq: 1.05 };
   const SIT = { Lh: 86, Lk: 30, Rh: 80, Rk: 10 }, KNEEL = { Lh: 90, Lk: 90, Rh: 2, Rk: 90 };
@@ -30,7 +30,7 @@ const Poses = (() => {
       ['worldtop', 'King of the world', t => ({ ...REST, lean: -8, bend: -12, La: 92, Lo: 86, Le: s(t * 2.4) * 10, Ra: 92, Ro: 86, Re: -s(t * 2.4) * 10, nod: -28, lift: 0.12 + s(t * 2) * 0.12, spin: s(t * 0.8) * 1.2 })],
       ['chopper', 'Lift off', t => ({ ...REST, La: 90, Lo: 86, Le: 0, Ra: 90, Ro: 86, Re: 0, Lh: 4, Rh: 4, nod: -12, lift: 0.8 + s(t * 2) * 0.5, spin: t * 13 })]]
   };
-  // Where the hands, elbows, knees and feet are, for a small picture. x to the side, y up, in metres
+  // Where the hands, elbows, knees and feet are, for a small picture. x to the side, y up, in meters
   function points(p) {
     const r = Math.PI / 180, out = {}, hip = 0.9 * (p.sq || 1); for (const [k, m] of [['L', 1], ['R', -1]]) {
       const a = p[k + 'a'] * r, o = p[k + 'o'] * r, e = a + p[k + 'e'] * r, d = q => [m * s(o) * 0.9 + s(q) * c(o) * 0.45, -c(q) * c(o)], u = d(a), f = d(e), h = p[k + 'h'] * r, g = h - p[k + 'k'] * r, S = [m * 0.16, 0.5 - (p.bend || 0) * 0.002], E = [S[0] + u[0] * 0.3, S[1] + u[1] * 0.3];

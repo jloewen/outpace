@@ -102,7 +102,7 @@
     crown(s, x, y, h, w);
   });
   // Parking decks joined by ramps: run up through the inside, or up the outside if you're quick
-  A('quad', 'Car park', { tags: ['easy', 'flow', 'indoor'] }, s => {
+  A('quad', 'Parking lot', { tags: ['easy', 'flow', 'indoor'] }, s => {
     const sh = half(s.num(6.5, 8)), w = s.int(6, 8), L = s.int(34, 42), n = lim(Math.floor(goal(s) / sh), 2, 9), D = s.int(8, 16), W = Math.min(40, w + D), T = seat(s, L, W), rl = Math.ceil(sh / 0.6), v1 = -W / 2 + w, well = D > 11 && s.chance(0.5), shrink = s.pick([0, 0, 1.5]), cars = s.chance(0.7);
     for (let k = 0; k < n; k++) {
       const d = k & 1 ? -1 : 1, h = k * sh, up = h + sh, e = L / 2, far = W / 2 - shrink * k, r0 = d * (e - 6 - rl), r1 = d * (e - 6); if (far - v1 < 6) break;
@@ -198,7 +198,7 @@
     }
     crown(s, c, c, n * r, 2 * R[n - 1]);
   });
-  // Stepped pyramids, straight, crossed or shoved off-centre
+  // Stepped pyramids, straight, crossed or shoved off-center
   A('quad', 'Ziggurat', { tags: ['easy', 'climb', 'flow'] }, s => {
     const big = s.top > 30 && s.chance(0.6), th = big ? half(s.num(4, 6)) : half(s.num(2.5, 4)), dr = Math.max(half(s.num(2.5, 4)), half(th / 0.78)), R = s.int(12, 17), n = Math.min(Math.floor((R - 2.5) / dr) + 1, Math.floor((s.top - 6) / th)), style = s.int(0, 2), c = low2(R + dr + s.num(0, V - 2 * R - 2 * dr)), q0 = s.int(0, 3), ramps = s.pick([1, 1, 2, 4]); base(s, c - R - dr, c - R - dr, c + R + dr, c + R + dr); let x = c, y = c, h = 0, w = R;
     const sx = s.pick([-1, 0, 1]), sy = s.pick([-1, 1]), mats = s.pick([['body'], ['body', 'alt'], ['stone', 'body']]);
@@ -272,7 +272,7 @@
     crown(s, c, c, n * r, D * 0.4);
   });
   // Lift cars stuck at every height in their open shafts
-  A('quad', 'Stuck lifts', { tags: ['climb', 'gap', 'tall'] }, s => {
+  A('quad', 'Stuck elevators', { tags: ['climb', 'gap', 'tall'] }, s => {
     const c = s.int(5, 6), g = s.int(2, 4) + (s.hard * 2 | 0), p = c + g, lay = s.pick([[[0, 0], [1, 0], [2, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 0], [1, 0], [2, 0], [2, 1]], [[0, 0], [1, 1], [2, 0]], [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1]], [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2]]]).map(([a, b]) => [a * p, b * p]), flip = s.chance(0.5), W = Math.max(...lay.map(q => q[0])) + c, D = Math.max(...lay.map(q => q[1])) + c, fw = flip ? D : W, fd = flip ? W : D, x0 = s.int(1, Math.min(8, V - fw - 1)), y0 = s.int(1, Math.min(8, V - fd - 1)), r = rise(s), N = Math.max(4, Math.floor(goal(s) / r)), loop = lay.length === 4 && Math.abs(lay[3][0]) < 1 || lay.length === 6; base(s, x0 - 1, y0 - 1, x0 + fw + 1, y0 + fd + 1);
     const P = lay.map(([a, b]) => flip ? [x0 + b, y0 + a] : [x0 + a, y0 + b]), n = P.length, last = Array(n).fill(0), kind = s.int(0, 2);
     for (let l = 1; l <= N; l++) { const q = loop ? (l - 1) % n : (() => { const m = (l - 1) % (2 * n - 2); return m < n ? m : 2 * n - 2 - m; })(), [x, y] = P[q], h = l * r, room = kind && s.chance(0.5) && h - last[q] > r * 1.9; s.box(x + 0.4, y + 0.4, h - 1, x + c - 0.4, y + c - 0.4, h, l === N ? 'accent' : l & 1 ? 'top' : 'alt'); if (room && kind === 1 && h - 1 - last[q] > 6) { s.box(x + 0.4, y + 0.4, h - 5, x + c - 0.4, y + c - 0.4, h - 4.4, 'trim'); s.deco(x + 0.5, y + 0.5, h - 4.4, x + 0.8, y + c - 0.5, h - 1, 'glass'); } if (kind === 2) s.deco(x + c / 2 - 0.6, y + c / 2 - 0.6, h - 2.4, x + c / 2 + 0.6, y + c / 2 + 0.6, h - 1, 'dark'); last[q] = h; }
@@ -364,7 +364,7 @@
       const th = q ? half(lim(hw + s.num(2, 12), 0, s.top - 4)) : half(lim(hw + 3, 0, s.top - 4)); T.box(e - tw, e - tw, 0, e, e, th, q & 1 ? 'body' : 'stone'); if (th - hw > 4.5) for (let y = hw + r, k = 0; y < th - 1; y += r, k++) T.box(e - tw - 2.6, e - tw + (k & 1 ? 0.3 : 3.2), y - 1, e - tw, e - tw + (k & 1 ? 2.9 : 5.8), y, 'top'); if (s.top - th > 5 && s.chance(0.5)) { T.box(e - tw + 0.8, e - tw + 0.8, th, e - 0.8, e - 0.8, th + 1.6, 'accent'); T.box(e - tw + 2.2, e - tw + 2.2, th + 1.6, e - 2.2, e - 2.2, th + 3.4, 'accent'); } }
     { const T = turn(s, c, c, (gate + 2) & 3); T.ramp('a', -sl / 2 - 1, 0, sl / 2 - 1, hw, e - t - 4, e - t, 'top'); } const k = lim(s.int(7, 11), 6, W - 2 * t - 11), G = Math.max(hw + 4, H), n = Math.floor((G - 0.5) / r), q0 = s.int(0, 3), way = s.pick([1, -1]); s.box(c - k / 2, c - k / 2, 0, c + k / 2, c + k / 2, G, 'body'); for (let j = 1; j <= n; j++) turn(s, c, c, q0 + way * j).box(-2, k / 2, j * r - 1, 2, k / 2 + 3, j * r, j % 3 ? 'top' : 'accent'); crown(s, c, c, G, k - 1);
   });
-  // A climbing wall: coloured holds, a couple of routes, an overhang
+  // A climbing wall: colored holds, a couple of routes, an overhang
   A('quad', 'Hold wall', { tags: ['climb', 'tall'] }, s => {
     const H = goal(s), lay = s.int(0, 2), L = lay === 1 ? s.int(16, 24) : s.int(18, 30), t = 3, o = s.pick([0, 0, 2]), T = seat(s, L, lay ? L : 15, true, lay ? 6 : 9), W = lay ? L : 15, P = [], over = Math.round(H * s.num(0.4, 0.7)), top = H + 1;
     if (lay === 0) P.push([0, -W / 2 + 6, 0]); if (lay === 1) P.push([0, L / 2 - t, 0], [1, L / 2 - t, 0]); if (lay === 2) P.push([0, L / 2 - t, 0], [2, L / 2 - t, 0]); // [turn, distance to the face]

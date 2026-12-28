@@ -12,12 +12,12 @@
         if (a1 - a0 >= 0.1 && b1 - b0 >= 0.1 && h1 - h0 >= 0.1) return s.box(a0, b0, h0, a1, b1, h1, m, o);
       },
       deco: (a0, b0, h0, a1, b1, h1, m) => k.box(a0, b0, h0, a1, b1, h1, m, { deco: true }),
-      // Centred on (a,b), top at h, t thick
+      // Centerd on (a,b), top at h, t thick
       slab: (a, b, h, wa, wb, t, m, o) => k.box(a - wa / 2, b - wb / 2, h - t, a + wa / 2, b + wb / 2, h, m, o),
       cube: (a, b, h, w, m, o) => k.box(a - w / 2, b - w / 2, h - w / 2, a + w / 2, b + w / 2, h + w / 2, m, o),
       // Plane coordinates (u,v) with depth w along an axis: 'a' -> (b,h), 'b' -> (a,h), 'h' -> (a,b)
       on: (ax, u0, v0, w0, u1, v1, w1, m, o) => ax === 'a' ? k.box(w0, u0, v0, w1, u1, v1, m, o) : ax === 'b' ? k.box(u0, w0, v0, u1, w1, v1, m, o) : k.box(u0, v0, w0, u1, v1, w1, m, o),
-      // A picture in cells of q metres, merged into as few blocks as possible. test(x,y) gives false, true or a material
+      // A picture in cells of q meters, merged into as few blocks as possible. test(x,y) gives false, true or a material
       bits(ax, u, v, w0, w1, q, nu, nv, test, m, o) {
         const g = []; for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const t = test(x, y); g.push(t === true ? m : t || 0); }
         for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) {
@@ -27,7 +27,7 @@
           k.on(ax, u + x * q, v + y * q, w0, u + x1 * q, v + y1 * q, w1, c, o);
         }
       },
-      // Flat ring centred on (u,v): inner radius R, t wide, from w0 to w1 along the axis. cut(angle) leaves gaps
+      // Flat ring centerd on (u,v): inner radius R, t wide, from w0 to w1 along the axis. cut(angle) leaves gaps
       ring(ax, u, v, w0, w1, R, t, m, o = {}) { const q = o.q || t, n = ceil((R + t) / q), c = o.cut; k.bits(ax, u - n * q, v - n * q, w0, w1, q, n * 2, n * 2, (x, y) => { const X = (x + 0.5 - n) * q, Y = (y + 0.5 - n) * q, d = hypot(X, Y); return d > R - q * 0.25 && d < R + t + q * 0.1 && !(c && c(Math.atan2(Y, X))); }, m, o.deco ? o : undefined); },
       // Round-ish plate made of strips
       disc(a, b, r, h0, h1, m, o) { const P = r < 4 ? [[-1, -0.5, 0.6], [-0.5, 0.5, 1], [0.5, 1, 0.6]] : [[-1, -0.75, 0.5], [-0.75, -0.4, 0.82], [-0.4, 0.4, 1], [0.4, 0.75, 0.82], [0.75, 1, 0.5]]; for (const [p, q, w] of P) k.box(a - hf(r * w), b + hf(r * p), h0, a + hf(r * w), b + hf(r * q), h1, m, o); },
@@ -39,7 +39,7 @@
       under(a, b, wa, wb, h, n, m = 'body') { for (let i = 0; i < n; i++) { const f = 0.78 - i * 0.24, d = s.int(2, 4); if (f <= 0.1) break; k.box(a - wa / 2 * f, b - wb / 2 * f, h - d, a + wa / 2 * f, b + wb / 2 * f, h, m); h -= d; } },
       // Ledges winding up a square post of half-width r, a jump and a grab apart
       ledges(a, b, r, h0, h1, step = 4, w = 4.5, m = 'alt') { const t = s.int(0, 3), d = s.pick([1, -1]); let i = 0; for (let h = h0 + step; h < h1 - 1; h += step, i++) { const q = (((t + d * i) % 4) + 4) % 4, x = [1, 0, -1, 0][q], y = [0, 1, 0, -1][q], e = r + w / 2; k.slab(a + x * e, b + y * e, h, x ? w : w + 1, y ? w : w + 1, 1, m); } },
-      // A yellow lip tuned to lift someone arriving at v metres a second by `rise`, whatever the region's boost strength. Returns their flight
+      // A yellow lip tuned to lift someone arriving at v meters a second by `rise`, whatever the region's boost strength. Returns their flight
       kick(a, b, h, dir, size, rise, v = 26) { const up = sqrt(52 * rise), p = up / (34 + 0.8 * v); s.kicker(a, b, h, dir, size, p / s.g.lift); return fly(a + dir[0] * 5.6, b + dir[1] * 5.6, h + 1.8, dir[0] * min(v, 12 + v * 0.15), dir[1] * min(v, 12 + v * 0.15), up); }
     };
     return k;
@@ -250,8 +250,8 @@
     k.slab(ca, cb, ch + (kind === 'cracked' ? -11 : R + 0.5), 7, 7, 1, 'top'); if (s.chance(0.5) && kind !== 'cracked') k.tree(ca, cb, ch + R + 0.5, 0.7);
   });
 
-  // Train carriages that left the rails
-  A('float', 'Loose carriages', { tags: ['gap', 'flow'] }, s => {
+  // Train cars that left the rails
+  A('float', 'Loose cars', { tags: ['gap', 'flow'] }, s => {
     const k = kit(s), kind = s.pick(['line', 'derail', 'pile', 'dive']), n = kind === 'pile' ? s.int(5, 6) : s.int(3, 5), W = 3, paint = s.pick([['accent', 'alt'], ['body', 'accent'], ['leaf', 'top'], ['stone', 'body']]);
     const car = (ax, c, q, h, L, type, face) => { // c along the axis, q across, h = floor top
       const B = (u0, v0, w0, u1, v1, w1, m, o) => k.on(ax, q + v0, h + w0, c + u0 * face, q + v1, h + w1, c + u1 * face, m, o), l = L / 2, p = paint[type.length % 2];

@@ -23,7 +23,7 @@ goldall|Midas|Earn gold or better in every level|0 gold*
 prism|One of a kind|Earn a prism medal|1 prism
 prism10|Bright spark|Earn 10 prism medals|10 prism*
 prism25|Split the light|Earn 25 prism medals|25 prism*
-prisms|Every colour|Earn a prism medal in every category|5 prismcats*
+prisms|Every color|Earn a prism medal in every category|5 prismcats*
 prismall|Untouchable|Earn a prism medal in every level|0 prism*
 combo5|Warming up|Reach a combo of 5
 combo10|Full flow|Reach a combo of 10
@@ -55,10 +55,10 @@ ledges|Hanging about|Grab 50 ledges|50 led
 lights|Follow the lights|Touch 1,000 lights|1000 lit
 lights2|Lamplighter|Touch 10,000 lights|10000 lit
 lights3|Northern lights|Touch 25,000 lights|25000 lit*
-km10|Out for a run|Travel 10 kilometres|10 km
-marathon|Marathon|Travel 42 kilometres|42 km
-km100|Long way round|Travel 100 kilometres|100 km
-km250|Round the block|Travel 250 kilometres|250 km
+km10|Out for a run|Travel 10 kilometers|10 km
+marathon|Marathon|Travel 42 kilometers|42 km
+km100|Long way round|Travel 100 kilometers|100 km
+km250|Round the block|Travel 250 kilometers|250 km
 clean|Not a scratch|Finish any level but First Steps with no falls, crashes or missed gates|1 cleans
 clean10|Tidy|Do that in 10 different levels|10 cleans
 clean30|Spotless|Do that in 30 different levels|30 cleans*
@@ -68,10 +68,10 @@ rival|Beat yourself|Beat your own ghost by a second or more|1 rival
 rival10|Your own worst enemy|Beat your own ghost by a second or more, 10 times|10 rival
 zones|Wanderer|Find 40 zones in the sandbox|40 zones
 zones200|Cartographer|Find 200 zones in the sandbox|200 zones
-high|Cloud nine|Climb 400 metres up in the sandbox
-high2|Thin air|Climb 1,200 metres up in the sandbox|*
-deep|Down under|Drop 400 metres down in the sandbox
-deep2|Rock bottom|Drop 2,000 metres down in the sandbox|*
+high|Cloud nine|Climb 400 meters up in the sandbox
+high2|Thin air|Climb 1,200 meters up in the sandbox|*
+deep|Down under|Drop 400 meters down in the sandbox
+deep2|Rock bottom|Drop 2,000 meters down in the sandbox|*
 build|Architect|Finish a level you built
 replay|For the record|Save a replay|1 replays
 photo|Say cheese|Take a picture in photo mode|1 photos
@@ -107,13 +107,14 @@ ouch|That left a mark|Crash into a wall at a speed of 90 or more|?`.split('\n')]
   // ---------- the slot machine's half, by how rare it is ----------
   const TIERS = [{ id: 'c', name: 'Common', odds: 0.3, back: 15 }, { id: 'u', name: 'Uncommon', odds: 0.14, back: 30 }, { id: 'r', name: 'Rare', odds: 0.05, back: 80 }, { id: 'e', name: 'Epic', odds: 0.012, back: 250 }, { id: 'l', name: 'Legendary', odds: 0.0015, back: 1500 }], RANK = {};
   'fin 5,fin 4,hat error,back ghosty,face screen,trail 18,trail 14,pat 26'.split(',').forEach(k => { RANK[k] = 4; }); 'shoe fish,shoe spring,wow chopper,fin 11,fin 12,hat fish,hat volcano,hat brain,hat eyeball,face cyclops,back mill,hat gem,back wings,back sword,hat emperor,trail 19,trail 20,hat arch,back sat,trail 16,face oni,hat ship,cut 25,pat 20'.split(',').forEach(k => { RANK[k] = 3; });
-  'shoe moon,shoe flip,shoe armour,wow robot,wow zen,fin 13,fin 15,hat stack,hat periscope,hat signal,face gum,face goog,face liar,back clock,back fishy,back moai,back fridge,hat octopus,hat penguin,hat tv,hat dish,hat sunny,back guitar,back bunch,back fairy,back teddy,trail 9,pat 21,cut 13,cut 21,face stereo,hat wizard,hat jester,pat 24'.split(',').forEach(k => { RANK[k] = 2; });
+  'shoe moon,shoe flip,shoe armor,wow robot,wow zen,fin 13,fin 15,hat stack,hat periscope,hat signal,face gum,face goog,face liar,back clock,back fishy,back moai,back fridge,hat octopus,hat penguin,hat tv,hat dish,hat sunny,back guitar,back bunch,back fairy,back teddy,trail 9,pat 21,cut 13,cut 21,face stereo,hat wizard,hat jester,pat 24'.split(',').forEach(k => { RANK[k] = 2; });
   'shoe bunny,shoe duck,shoe plat,shoe elf,joy disco,joy flex,wow star,fin 3,fin 10,hat plunger,hat noodles,hat melon,face deal,face grin,face tongue,back bubble,back magnet,hat robot,hat pineapple,hat teapot,hat witch,hat elf,hat cake,hat burger,hat pumpkin,hat box,hat star,hat alarm,back umbrella,back boombox,back brush,trail 5,trail 7,trail 11,pat 22,pat 23,cut 12,cut 14,cut 20,cut 23,face beak,face band,face bandit,hat snail,hat sushi'.split(',').forEach(k => { RANK[k] = 1; });
   // Bought with stars once you are far enough: name -> level, stars. The further you have to go, the less it makes sense
   const STARRY = new Map([['hat funnel', [3, 2]], ['face zip', [4, 2]], ['back ladder', [5, 3]], ['hat toe', [6, 3]], ['face ants', [7, 3]], ['hat tap', [8, 4]], ['back spit', [9, 4]], ['hat ham', [10, 4]], ['face drawer', [11, 5]], ['back fount', [12, 5]], ['hat clerk', [13, 5]], ['face pipe', [14, 5]], ['hat bath', [15, 6]], ['back coffin', [16, 6]], ['hat fingers', [17, 6]], ['face window', [18, 6]], ['back hands', [20, 7]], ['hat cage', [21, 7]], ['hat cloud', [22, 7]], ['back lungs', [24, 8]], ['face reach', [26, 8]], ['hat lobster', [28, 9]], ['hat melt', [30, 9]], ['back heart', [32, 10]], ['face more', [34, 10]], ['hat mouth', [36, 10]], ['hat kidneys', [38, 11]], ['face apple', [40, 11]], ['back twin', [43, 12]], ['hat wake', [46, 12]], ['hat meter', [50, 13]], ['back skin', [54, 14]], ['hat council', [60, 16]], ['back god', [70, 20]]]), starry = (kind, what) => STARRY.get(kind + ' ' + what);
   const SLOT = [[], [], [], [], []]; for (const kind in Wear.KINDS) Wear.KINDS[kind].forEach((_, k) => { const what = String(Wear.keyOf(kind, k)), key = kind + ' ' + what; if (!FREE.has(key) && !FROM.has(key) && !STARRY.has(key)) SLOT[RANK[key] || 0].push({ kind, what }); });
   // One thing for each level, hidden somewhere in it. These are in no machine and no list of goals: level -> kind and name
-  const HIDE = Object.fromEntries('first:hat top,dunes:hat bobble,rooftops:hat tiara,oval:hat chef,domino:hat beret,ripple:hat antenna,railhead:hat goggles,kites:hat afro,overdrive:hat sprout,piano:hat cone,flight:hat bucket,baggage:hat deer,slingshot:hat officer,reshuffle:hat laurel,toadstools:hat lamp,checkmate:hat icecream,bean:hat carrot,stunt:hat storm,train:face round,dragon:face goatee,driftwood:face patch,leaves:face brows,monorail:back bat,clock:back katana,highrise:shoe wellies,harbour:hat phones,morning:shoe sandal,figure:shoe ballet,playhouse:shoe paws,steps:sad kick,crossroads:sad stomp,drillbit:joy march,junction:wow worldtop,coaster:cut 6,aqueduct:cut 10,expresslane:cut 18,funicular:cut 22,pipeline:pat 2,swingshift:pat 5,bobsled:pat 8,shelves:pat 14,switchyard:pat 16,bridge:pat 18,breaker:trail 2,drain:trail 4,loom:hat elf,orbit:hat burger,turntable:hat pumpkin,undertow:hat robot,monkeybars:hat plane,pinball:hat sushi,rushhour:hat star,crane:hat plunger,drums:hat melon,kelp:face bandit,speedbowl:face grin,well:face tongue,scaffold:back umbrella,skyline:back bubble,upsidedown:shoe plat,drop:shoe bunny,glider:joy flex,grandprix:wow star,shapeshift:cut 14,skyhook:cut 23,falls:pat 23,abbey:trail 7,corkscrew:hat dish,railgun:hat octopus,haul:hat tv,sugar:hat signal,firefly:hat periscope,hourglass:face goog,stones:hat donut,whiteout:face gum,canyon:back guitar,moonwalk:back teddy,slipstream:back moai,works:back clock,snake:shoe armour,bounce:wow zen,lightspeed:cut 21,meteor:pat 24,popcorn:hat gem,nightshift:hat fish,luge:hat eyeball,redline:face oni,meltdown:back wings,riptide:back sat,longwave:shoe spring,bamboo:wow chopper,livewire:pat 20,fleet:trail 19,halo:face screen,jelly:pat 26,maelstrom:trail 18'.split(',').map(q => q.split(':')));
+  const HIDE = Object.fromEntries('first:hat top,dunes:hat bobble,rooftops:hat tiara,oval:hat chef,domino:hat beret,ripple:hat antenna,railhead:hat goggles,kites:hat afro,overdrive:hat sprout,piano:hat cone,flight:hat bucket,baggage:hat deer,slingshot:hat officer,reshuffle:hat laurel,toadstools:hat lamp,checkmate:hat icecream,bean:hat carrot,stunt:hat storm,train:face round,dragon:face goatee,driftwood:face patch,leaves:face brows,monorail:back bat,clock:back katana,highrise:shoe wellies,harbour:hat phones,morning:shoe sandal,figure:shoe ballet,playhouse:shoe paws,steps:sad kick,crossroads:sad stomp,drillbit:joy march,junction:wow worldtop,coaster:cut 6,aqueduct:cut 10,expresslane:cut 18,funicular:cut 22,pipeline:pat 2,swingshift:pat 5,bobsled:pat 8,shelves:pat 14,switchyard:pat 16,bridge:pat 18,breaker:trail 2,drain:trail 4,loom:hat elf,orbit:hat burger,turntable:hat pumpkin,undertow:hat robot,monkeybars:hat plane,pinball:hat sushi,rushhour:hat star,crane:hat plunger,drums:hat melon,kelp:face bandit,speedbowl:face grin,well:face tongue,scaffold:back umbrella,skyline:back bubble,upsidedown:shoe plat,drop:shoe bunny,glider:joy flex,grandprix:wow star,shapeshift:cut 14,skyhook:cut 23,falls:pat 23,abbey:trail 7,corkscrew:hat dish,railgun:hat octopus,haul:hat tv,sugar:hat signal,firefly:hat periscope,hourglass:face goog,stones:hat donut,whiteout:face gum,canyon:back guitar,moonwalk:back teddy,slipstream:back moai,works:back clock,snake:shoe armor,bounce:wow zen,lightspeed:cut 21,meteor:pat 24,popcorn:hat gem,nightshift:hat fish,luge:hat eyeball,redline:face oni,meltdown:back wings,riptide:back sat,longwave:shoe spring,bamboo:wow chopper,livewire:pat 20,fleet:trail 19,halo:face screen,jelly:pat 26,maelstrom:trail 18'.split(',').map(q => q.split(':')));
+  const ODDLY = { 'hat exit': 'Behind a door that looks wrong', 'hat conductor': 'Inside the train' }; for (const l of SLOT) for (let i = l.length; i--;) if (ODDLY[l[i].kind + ' ' + l[i].what]) l.splice(i, 1);
   const WHERE = new Map(Object.entries(HIDE).map(([id, k]) => [k, id])); for (const l of SLOT) for (let i = l.length; i--;) if (WHERE.has(l[i].kind + ' ' + l[i].what)) l.splice(i, 1);
   const rankOf = (kind, what) => RANK[kind + ' ' + what] || 0;
 
@@ -145,6 +146,6 @@ ouch|That left a mark|Crash into a wall at a speed of 90 or more|?`.split('\n')]
   }
   // What you still have to do to wear something, or '' if you may
   const mine = (kind, what) => { const key = kind + ' ' + what, f = FROM.get(key); return FREE.has(key) || !!got[kind + ':' + what] || (f ? !!got[f.id] : false); };
-  const lock = (kind, what) => { if (dev || mine(kind, what)) return ''; const key = kind + ' ' + what, f = FROM.get(key), st = STARRY.get(key), hid = WHERE.get(key); if (st) return 'Level ' + st[0] + ' and ' + st[1] + ' stars'; if (hid) return 'Hidden somewhere in ' + Levels.list.find(d => d.id === hid).name; return f ? f.secret ? 'A secret goal unlocks this' : f.how : TIERS[rankOf(kind, what)].name + ' prize in the slot machine'; };
+  const lock = (kind, what) => { if (dev || mine(kind, what)) return ''; const key = kind + ' ' + what, f = FROM.get(key), st = STARRY.get(key), hid = WHERE.get(key); if (st) return 'Level ' + st[0] + ' and ' + st[1] + ' stars'; if (ODDLY[key]) return ODDLY[key]; if (hid) return 'Hidden somewhere in ' + Levels.list.find(d => d.id === hid).name; return f ? f.secret ? 'A secret goal unlocks this' : f.how : TIERS[rankOf(kind, what)].name + ' prize in the slot machine'; };
   return { HIDE, STARRY, starry, LIST, TIERS, SLOT, has, give, event, step, start, finish, tally, lock, mine, total, count, add, rankOf, prize: f => Wear.nameOf(f.kind, f.what), won: (kind, what) => { got[kind + ':' + what] = 1; }, get dev() { return dev; }, set dev(v) { dev = v; }, load(o, state, f) { got = o; S = state; for (const k of ['stat', 'clean', 'nodash']) if (!S[k] || typeof S[k] !== 'object') S[k] = {}; tell = f; } };
 })();

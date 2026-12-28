@@ -1,8 +1,8 @@
 // The Casino: a warehouse of a place that never ends, mostly dark, with a small lit corner where the tables still work. The games are in tables.js.
-// The floor repeats every PER metres. Walk far enough and you are quietly put back one repeat, so there is always more of it, and it is never far home.
+// The floor repeats every PER meters. Walk far enough and you are quietly put back one repeat, so there is always more of it, and it is never far home.
 const Casino = (() => {
   const HID = 0x010203, TILE = 72, PER = TILE * 2, FAR = 316, SPAN = 6, TOP = 22, V = (x, y, z) => new THREE.Vector3(x, y, z); // blocks in HID are solid but never drawn: the models below stand there
-  // ---------- what stands where. Four kinds of square, each [x0, y0, z0, x1, y1, z1, colour, brightness], from the middle of the square ----------
+  // ---------- what stands where. Four kinds of square, each [x0, y0, z0, x1, y1, z1, color, brightness], from the middle of the square ----------
   const kinds = () => {
     const WOOD = 0x5a3a2c, FELT = 0x2c5a4c, DUST = 0x6c6270, DARK = 0x231d2c, GOLD = 0x9a7a3c, WALL = 0x8a7a68, out = [[], [], [], []], hard = [[], [], [], []], tall = [0x7a4048, 0x46507c, 0x4e6a5a, 0x7a6440];
     const rnd = n => { const v = Math.sin(n * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
@@ -24,13 +24,13 @@ const Casino = (() => {
   const START = { x: 0, y: 0.05, z: 14 };
 
   // ---------- drawing. One plain shader for all of it: pools of light from the ceiling, and the dark in between ----------
-  const G = new THREE.Group(), near = new THREE.Group(), U = { t: { value: 0 }, F: { value: new THREE.Color(0x241c30) } };
-  const LIGHT = `uniform float t;uniform vec3 F;varying vec3 P,N;
+  const G = new THREE.Group(), near = new THREE.Group(), U = { t: { value: 0 }, F: { value: new THREE.Color(0x241c30) }, W: { value: new THREE.Vector3(1, 1, 1) } }, want = new THREE.Vector3(1, 1, 1);
+  const LIGHT = `uniform float t;uniform vec3 F,W;varying vec3 P,N;
 float lamp(vec2 p){vec2 q=mod(p+36.,144.);float k=0.;if(q.x<72.&&q.y<72.)k=1.;else if(q.x>=72.&&q.y>=72.)k=step(.12,fract(floor(t*9.)*.618))*step(.3,sin(t*.7)+1.2)*.8;vec2 c=mod(p+36.,72.)-36.;return k*(1.-smoothstep(4.,33.,length(c)));}
 vec3 lit(vec3 c,float glow){float home=1.-smoothstep(22.,50.,length(P.xz)),l=.13+max(home*1.05,lamp(P.xz)*.62);l=floor(l*14.+.5)/14.;float s=N.y>.5?1.:N.y<-.5?.42:abs(N.x)>.5?.62:.8;vec3 warm=mix(vec3(.72,.66,1.05),vec3(1.12,.98,.78),clamp(l,0.,1.));
-vec3 o=mix(c*warm*l*s*1.15,c,clamp(glow,0.,1.))*max(1.,glow);float d=length(P-cameraPosition);return mix(F,o,exp(-d*d/4400.));}\n`;
+vec3 o=mix(c*warm*l*s*1.15,c,clamp(glow,0.,1.))*max(1.,glow)*mix(W,vec3(1.),clamp(glow,0.,1.));float d=length(P-cameraPosition);return mix(F*W,o,exp(-d*d/4400.));}\n`;
   const VERT = 'varying vec3 P,N;varying vec2 q;varying vec3 C;attribute float glow;varying float gl;void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;N=mat3(modelMatrix)*normal;q=uv;C=vec3(1.);gl=glow;\n#ifdef USE_COLOR\nC=color;\n#endif\ngl_Position=projectionMatrix*viewMatrix*w;}';
-  const mat = (body, o = {}, u = {}) => new THREE.ShaderMaterial({ uniforms: { t: U.t, F: U.F, ...u }, vertexShader: VERT, fragmentShader: LIGHT + 'varying vec2 q;varying vec3 C;varying float gl;uniform sampler2D map;' + body, ...o });
+  const mat = (body, o = {}, u = {}) => new THREE.ShaderMaterial({ uniforms: { t: U.t, F: U.F, W: U.W, ...u }, vertexShader: VERT, fragmentShader: LIGHT + 'varying vec2 q;varying vec3 C;varying float gl;uniform sampler2D map;' + body, ...o });
   const plain = () => mat('void main(){gl_FragColor=vec4(lit(C,gl),1.);}', { vertexColors: true });
   // A flat picture lying or standing in the hall. glow = how much light of its own it has
   const picture = (tex, glow = 0) => mat(`void main(){vec4 m=texture2D(map,q);if(m.a<.5)discard;gl_FragColor=vec4(lit(m.rgb,${glow.toFixed(2)}),1.);}`, { side: THREE.DoubleSide }, { map: { value: tex } });
@@ -47,10 +47,10 @@ vec3 o=mix(c*warm*l*s*1.15,c,clamp(glow,0.,1.))*max(1.,glow);float d=length(P-ca
     const roof = flat(TOP, false, 'void main(){vec2 m=mod(P.xz,4.),c=mod(P.xz+36.,72.)-36.;float on=max(lamp(P.xz),(1.-smoothstep(30.,46.,length(P.xz))));vec3 k=vec3(.2,.18,.17);if(m.x<.14||m.y<.14)k*=.35;vec2 l=mod(P.xz+2.,8.);bool tube=l.x>2.2&&l.x<5.8&&l.y>2.8&&l.y<5.2&&length(c)<30.;gl_FragColor=vec4(tube?lit(mix(vec3(.05,.05,.07),vec3(1.,.93,.74),step(.18,on)),step(.18,on)):lit(k,0.),1.);}'); floor.userData.y = 0; roof.userData.y = TOP;
     const geo = KIND.out.map(l => blocks(l).geometry); geo.forEach(g => g.computeBoundingSphere()); for (let k = 0; k < 49; k++) { const m = new THREE.Mesh(geo[0], stuff); tiles.push(m); G.add(m); } tiles.geo = geo;
     shade = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 q;void main(){float r=length(floor(q*5.)/5.+.1);gl_FragColor=vec4(0.,0.,0.02,r<.9?.4:0.);}' })); shade.rotation.x = -Math.PI / 2; G.add(shade);
-    back = new THREE.Mesh(new THREE.SphereGeometry(330, 12, 8), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { F: U.F }, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 F;void main(){gl_FragColor=vec4(F,1.);}' })); G.add(back);
+    back = new THREE.Mesh(new THREE.SphereGeometry(330, 12, 8), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { F: U.F, W: U.W }, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 F,W;void main(){gl_FragColor=vec4(F*W,1.);}' })); G.add(back);
     // Somebody a long way off. Never near, and gone when you look
     someone = blocks([[-0.28, 0, -0.14, -0.06, 1, 0.14, 0x05040a], [0.06, 0, -0.14, 0.28, 1, 0.14, 0x05040a], [-0.34, 1, -0.18, 0.34, 2, 0.18, 0x05040a], [-0.5, 0.7, -0.1, -0.36, 1.95, 0.1, 0x05040a], [0.36, 0.7, -0.1, 0.5, 1.95, 0.1, 0x05040a], [-0.2, 2.05, -0.2, 0.2, 2.6, 0.2, 0x0a0812]]); someone.visible = false; G.add(someone);
-    G.add(near); Tables.build({ G: near, blocks, canvas, picture, tone, hiss, api: () => api, money, card }); G.visible = false; View.scene.add(G);
+    G.add(near); Tables.build({ G: near, blocks, canvas, picture, tone, hiss, api: () => api, money, card, tint: c => want.set(...c) }); G.visible = false; View.scene.add(G);
   }
   const tone = (...a) => api.sound.tone(...a), hiss = (...a) => api.sound.hiss(...a), $ = id => document.getElementById(id);
   // The purse. Shown = what you have been told about so far: a win is yours at once, but the wheel is still turning
@@ -70,7 +70,7 @@ vec3 o=mix(c*warm*l*s*1.15,c,clamp(glow,0.,1.))*max(1.,glow);float d=length(P-ca
   }
   // Every frame while the hall is open. True while a table has you
   function step(dt, walking) {
-    clock += dt; U.t.value = clock % 1000; const p = api.player.p; for (const k of ['x', 'z']) if (Math.abs(p[k]) > FAR) { const d = -Math.sign(p[k]) * PER; api.shift(k === 'x' ? d : 0, k === 'z' ? d : 0); if (someone.visible) someone.position[k] += d; }
+    clock += dt; U.t.value = clock % 1000; U.W.value.lerp(want, Math.min(1, dt * 4)); const p = api.player.p; for (const k of ['x', 'z']) if (Math.abs(p[k]) > FAR) { const d = -Math.sign(p[k]) * PER; api.shift(k === 'x' ? d : 0, k === 'z' ? d : 0); if (someone.visible) someone.position[k] += d; }
     if (p.y < -5) { api.player.reset(START); api.face(); } follow(api.player.p); haunt(dt, api.player.p); return Tables.step(dt, walking);
   }
   return { def, START, enter, leave, step, use: n => Tables.use(n), KIND, PER, FAR, get on() { return built && G.visible; }, get held() { return Tables.busy; }, get busy() { return Tables.busy; }, get duck() { return Tables.busy ? 0.8 : 1; }, get cine() { return Tables.seat; }, get someone() { return someone; } };

@@ -1,5 +1,5 @@
 // Trainers: one place for each way of moving. First a room to try it in, with a short thing to do. Then a small course that needs nothing else.
-// After that the place is yours, to practise as long as you like. No medals, no rivals, no clock. 
+// After that the place is yours, to practice as long as you like. No medals, no rivals, no clock. 
 const Trainer = (() => {
   const say = n => Array.from({ length: n }, (_, k) => k), sin = Math.sin;
   const pad = (S, a, b0, b1, h, len, m = 'top') => { S.box(a, b0, h - 2, a + len, b1, h, m); S.way(a + 2, (b0 + b1) / 2, h); S.way(a + len - 2, (b0 + b1) / 2, h); };
@@ -66,7 +66,7 @@ const Trainer = (() => {
   const link = (s, a) => { S = s; api = a; Meter.link(s); };
   const show = t => { if (!box) { box = document.createElement('div'); box.id = 'coach'; box.className = 'hud'; document.body.append(box); } if (t !== words) { words = t; box.innerHTML = t; } box.hidden = !t; };
   function begin(d) { at = d && d.trainer ? d : null; n = 0; tipN = -1; tipT = 0; air = null; Meter.begin(); if (!at) return show(''); need = L[at.trainer].task[1]; free = done(at.trainer) || !at.room; draw(); }
-  const line = () => { const q = L[at.trainer], t = q.task; if (tipT > 0) return `<p>${key(q.tips[tipN])}</p>`; const more = `<small><b>${api.key('use')}</b> a tip</small> <small><b>${api.key('sandbox')}</b> settings</small>`; return at.room ? free ? `<p>Practise as long as you like${t[0] === 'score' && air && air.last ? `. Last turn <b>${air.last}</b>, best <b>${air.best}</b>` : ''}</p>${more}` : `<p>${t[2]}</p><i class="pips">${need > 10 ? `<s style="width:${n / need * 100}%"></s>` : say(need).map(k => `<u${k < n ? ' class="on"' : ''}></u>`).join('')}</i>${more}` : more; };
+  const line = () => { const q = L[at.trainer], t = q.task; if (tipT > 0) return `<p>${key(q.tips[tipN])}</p>`; const more = `<small><b>${api.key('use')}</b> a tip</small> <small><b>${api.key('sandbox')}</b> settings</small>`; return at.room ? free ? `<p>Practice as long as you like${t[0] === 'score' && air && air.last ? `. Last turn <b>${air.last}</b>, best <b>${air.best}</b>` : ''}</p>${more}` : `<p>${t[2]}</p><i class="pips">${need > 10 ? `<s style="width:${n / need * 100}%"></s>` : say(need).map(k => `<u${k < n ? ' class="on"' : ''}></u>`).join('')}</i>${more}` : more; };
   const draw = () => { if (at) show(line()); };
   function hit(k = 1) { if (!at || !at.room || free) return draw(); n = Math.min(need, n + k); if (Math.floor(n) > Math.floor(n - k)) api.tick(n / need); if (n < need) return draw(); free = true; (S.trained = S.trained || {})[at.trainer] = S.trained[at.trainer] || 1; api.passed(L[at.trainer], at.trainer); draw(); }
   function event(e, d) { if (!at) return; const t = L[at.trainer].task[0]; if (t === e || t === e + ' ' + d) hit(); }
@@ -82,7 +82,7 @@ const Trainer = (() => {
   const finished = () => { if (!at) return; if (at.room) return; (S.trained = S.trained || {})[at.trainer] = 2; };
 
   // ---------- its page ----------
-  const list = c => `<div class="dhead"><div><h3>Trainers</h3><p class="note">A room to practise in, then a short course. No clock and no medals.</p></div></div><div class="dbody"><div class="trs">${(FOR[c] || []).map(k => { const q = L[k], v = S.trained && S.trained[k] || 0; return `<div class="tr${v > 1 ? ' got' : ''}"><i class="film" style="background-image:url(${api.pic(get('tr_' + k + '2'))})"></i><b>${q.name}</b><span>${q.task[2]}</span><div class="row tight"><button class="go" data-train="tr_${k}">${v ? 'Practise' : 'Learn'}</button><button data-train="tr_${k}2"${v || S.dev ? '' : ' disabled title="Learn it first"'}>Short course</button></div></div>`; }).join('')}</div></div>`;
+  const list = c => `<div class="dhead"><div><h3>Trainers</h3><p class="note">A room to practice in, then a short course. No clock and no medals.</p></div></div><div class="dbody"><div class="trs">${(FOR[c] || []).map(k => { const q = L[k], v = S.trained && S.trained[k] || 0; return `<div class="tr${v > 1 ? ' got' : ''}"><i class="film" style="background-image:url(${api.pic(get('tr_' + k + '2'))})"></i><b>${q.name}</b><span>${q.task[2]}</span><div class="row tight"><button class="go" data-train="tr_${k}">${v ? 'Practice' : 'Learn'}</button><button data-train="tr_${k}2"${v || S.dev ? '' : ' disabled title="Learn it first"'}>Short course</button></div></div>`; }).join('')}</div></div>`;
   const count = c => { const l = FOR[c] || []; return [l.filter(done).length, l.length]; };
   function page(el) { Meter.page(el, `<div class="row">${at ? '<button class="go" data-trgo>Back to the trainer</button><button data-troff>Leave the trainer</button>' : ''}</div>`); }
   return { L, FOR, list, count, ids, get, link, begin, event, step, tip, finished, page, draw, get on() { return !!at; }, get def() { return at; }, get free() { return free; } };

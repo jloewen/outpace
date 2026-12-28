@@ -3,7 +3,7 @@
   const A = World.add;
 
   // ==================== regions ====================
-  // Colours in one go. hue: a number (jittered) or a list to choose from; the rest are lists to choose from. pats: [top, body, leaf, accent, alt], each a name or a list
+  // Colors in one go. hue: a number (jittered) or a list to choose from; the rest are lists to choose from. pats: [top, body, leaf, accent, alt], each a name or a list
   const paint = (g, t, hue, schemes, moods, pats, haze) => {
     g.hue = (((Array.isArray(hue) ? t.pick(hue) : hue) + t.num(-0.035, 0.035)) % 1 + 1) % 1; g.scheme = t.pick(schemes); g.mood = t.pick(moods);
     if (pats) g.pats = pats.map(p => Array.isArray(p) ? t.pick(p) : p); if (haze !== undefined) g.haze = Math.min(1, haze * t.num(0.8, 1.2));
@@ -455,7 +455,7 @@
     const mat = m.pick(['trim', 'white', 'accent', 'dark', 'wood']), kind = m.int(0, 2), r = m.pick([0.7, 1, 1.4]);
     for (const b of K.order(K.flat.filter(b => b.h[1] > 1.4 && Math.min(b.h[0], b.h[2]) > r + 0.6), b => b.h[1] + b.h[0])) { if (K.left < 5) break; const y0 = b.y - b.h[1], y1 = K.top(b); for (let q = 0; q < 4; q++) { const x = b.x + (q & 1 ? 1 : -1) * (b.h[0] + 0.2 - r / 2), z = b.z + (q & 2 ? 1 : -1) * (b.h[2] + 0.2 - r / 2), P = (y, u, w) => [x - w / 2, y, z - w / 2, x + w / 2, u, z + w / 2, mat]; if (kind === 0) K.put(P(y0 + 0.1, y1 + 0.1, r), { skip: b }); else if (kind === 1) K.put(P(y0 + 0.1, y1 + r * 1.6, r), { skip: b }); else { const n = Math.min(6, (y1 - y0) / 2.4 | 0); for (let s = 0; s < n; s++) K.put(P(y0 + (y1 - y0) * (s + 0.1) / n, y0 + (y1 - y0) * (s + 0.6) / n, r * (s & 1 ? 1.35 : 1)), { skip: b }); } } }
   });
-  M('Colour bands', ['civic', 'rock', 'boost'], 0.25, 80, (m, K) => { // the same stripes at the same heights on everything tall, like old waterlines
+  M('Color bands', ['civic', 'rock', 'boost'], 0.25, 80, (m, K) => { // the same stripes at the same heights on everything tall, like old waterlines
     const mats = K.shuf(['accent', 'alt', 'trim', 'white', 'leaf']).slice(0, 2), gap = m.num(7, 14), o = m.r() * gap, h = m.num(0.8, 2.4), two = m.chance(0.5);
     for (const b of K.order(K.flat.filter(b => b.h[1] > 2.5 && Math.min(b.h[0], b.h[2]) > 1), b => b.h[1])) { if (K.left < 8) break; const y0 = b.y - b.h[1], y1 = K.top(b); for (let y = Math.ceil((y0 - o) / gap) * gap + o, n = 0; y + h < y1 - 0.3 && n < 4; y += gap, n++) for (let q = 0; q < 4; q++) { const e = K.edge(b, q), c = q < 2 ? 0.12 : 0; K.on(e, e.lo - c, y, e.hi + c, y + h, 0, 0.12, mats[0]); if (two) K.on(e, e.lo - c, y - h * 0.6, e.hi + c, y - h * 0.3, 0, 0.12, mats[1]); } }
   });

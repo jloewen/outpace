@@ -1,13 +1,13 @@
 // Turns a cell's blocks into triangles: plain arrays, no Three.js and nothing on screen, so a background thread can do it too.
 const Mesher = (() => {
   const SMALL = 2.6, QUADS = 40000, LIN = new Map(); // blocks smaller than SMALL are left out of distant cells
-  const flat = v => { v /= 255; return (v < 0.04045 ? v * 0.0773993808 : Math.pow(v * 0.9478672986 + 0.0521327014, 2.4)) * 255; }; // screen colour to light
+  const flat = v => { v /= 255; return (v < 0.04045 ? v * 0.0773993808 : Math.pow(v * 0.9478672986 + 0.0521327014, 2.4)) * 255; }; // screen color to light
   const lin = c => { let v = LIN.get(c); if (!v) LIN.set(c, v = [flat(c >> 16 & 255), flat(c >> 8 & 255), flat(c & 255)]); return v; };
   let cap = 4096, VP = new Float32Array(cap * 12), VN = new Int8Array(cap * 16), VK = new Uint8Array(cap * 16), nq = 0; // scratch, grown as needed
   const grow = () => { if (nq < cap) return; cap *= 2; const g = (A, k) => { const a = new A.constructor(cap * k); a.set(A); return a; }; VP = g(VP, 12); VN = g(VN, 16); VK = g(VK, 16); };
-  // Fading colours swing between two shades as you climb, so whole towers blend from one to the other
+  // Fading colors swing between two shades as you climb, so whole towers blend from one to the other
   let hiNow = null, cyNow = 0; const swing = y => 0.5 - 0.5 * Math.cos(y / 230 * 6.283);
-  let patNow = 8; // pattern id travels in the colour's alpha
+  let patNow = 8; // pattern id travels in the color's alpha
   // One face of an axis-aligned block. ax = facing axis, s = side, at = plane, then the two spans
   function quad4(ax, s, at, a0, a1, b0, b1, col) {
     grow(); const u = (ax + 1) % 3, v = (ax + 2) % 3, q = nq * 12, n = nq * 16, c = s > 0 ? [a0, b0, a1, b0, a1, b1, a0, b1] : [a0, b0, a0, b1, a1, b1, a1, b0];
@@ -18,7 +18,7 @@ const Mesher = (() => {
     grow(); const q = nq * 12, n = nq * 16, u = P[1].map((v, k) => v - P[0][k]), w = P[2].map((v, k) => v - P[0][k]), N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...N) || 1;
     for (let k = 0; k < 4; k++) { for (let m = 0; m < 3; m++) { VP[q + k * 3 + m] = P[k][m]; VN[n + k * 4 + m] = Math.round(N[m] / l * 127); VK[n + k * 4 + m] = col[m]; } VK[n + k * 4 + 3] = patNow; } nq++;
   }
-  // Every face of a block, as [axis, side, plane, span, span, block]. x, y, z = where the mesh is centred
+  // Every face of a block, as [axis, side, plane, span, span, block]. x, y, z = where the mesh is centerd
   function facesOf(b, cx, cy, cz, out) {
     if (b.hid) return; // solid, but something else is drawn there
     if (b.quad) { // a piece of a smooth curve: its four corners, and as thick as it is
@@ -26,7 +26,7 @@ const Mesher = (() => {
     }
     const side = (ax, s, at, a0, a1, b0, b1) => out.push({ ax, s, at, a0, a1, b0, b1, b, home: true }), x = b.x - cx, y = b.y - cy, z = b.z - cz;
     if (!b.step) { const [p, q, r] = b.h; side(0, 1, x + p, y - q, y + q, z - r, z + r); side(0, -1, x - p, y - q, y + q, z - r, z + r); side(1, 1, y + q, z - r, z + r, x - p, x + p); side(1, -1, y - q, z - r, z + r, x - p, x + p); side(2, 1, z + r, x - p, x + p, y - q, y + q); side(2, -1, z - r, x - p, x + p, y - q, y + q); return; }
-    // Slopes are smooth to run on but drawn as half-metre steps
+    // Slopes are smooth to run on but drawn as half-meter steps
     const s = b.step, du = s.u1 - s.u0, dy = s.y1 - s.y0, n = Math.max(1, Math.round(Math.min(du * 2, Math.abs(dy) * 2))), o = s.ax ? cz : cx, w = s.w - (s.ax ? cx : cz), w0 = w - s.wide / 2, w1 = w + s.wide / 2, ax = s.ax ? 2 : 0;
     const across = (sd, at, a, d) => ax ? side(2, sd, at, w0, w1, a, d) : side(0, sd, at, a, d, w0, w1);
     for (let m = 0; m < n; m++) {
