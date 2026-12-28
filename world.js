@@ -114,6 +114,7 @@ const World = (() => {
   function spireAt(i, j, k) { if (!column(i, j)) return null; const home = i === 1 && j === 0, c = home ? 0 : Math.floor((k + Math.floor(hash(i, j, 0, 97) * EVERY)) / EVERY); if (home) { if (k >= -2 && k < 4) return { k0: -2, n: 6 }; if (k > -20 && k < 20) return null; } const c2 = Math.floor((k + Math.floor(hash(i, j, 0, 97) * EVERY)) / EVERY), k0 = c2 * EVERY - Math.floor(hash(i, j, 0, 97) * EVERY) + 2 + Math.floor(hash(i, j, c2, 98) * 4), n = 3 + Math.floor(hash(i, j, c2, 99) * (TALLEST - 2)); return hash(i, j, c2, 96) < 0.7 && k >= k0 && k < k0 + n ? { k0, n } : null; }
   const isSpire = (i, j, k) => !!spireAt(i, j, k), byRoof = (i, j, k) => isSpire(i, j, k - 1) || isSpire(i, j, k - 2) || isSpire(i, j, k + 1); // room to stand on the roof, and nothing jammed under the foot
   // Shafts of open air, 256 m across and most of 500 m tall, wander through the world. Nothing but sky and the odd hoop
+  const coiled = (i, j, k) => { const I = Math.floor(i / 2), J = Math.floor(j / 2), c = Math.floor((k + hash(I, J, 0, 93) * 10) / 10); return hash(I, J, c, 97) < 0.55; }; // half the shafts have a ramp in them, the others a string of hoops
   const shaft = (i, j, k) => { const c = Math.floor((k + hash(Math.floor(i / 2), Math.floor(j / 2), 0, 93) * 10) / 10); return !isHome(i, j, k) && !isHome(i - 1, j, k) && !isHome(i + 1, j, k) && !isHome(i, j - 1, k) && !isHome(i, j + 1, k) && hash(Math.floor(i / 2), Math.floor(j / 2), c, 91) < 0.13 * OPT.holes; };
   function deck(i, j, k) {
     const q = key(i, j, k); let d = memoDeck.get(q); if (d !== undefined) return d;
@@ -278,7 +279,12 @@ const World = (() => {
     for (const v of all.vols) { if (v.type === "hoop") home(v.x, v.y, v.z).vols.push(v); else home((v.lo[0] + v.hi[0]) / 2, (v.lo[1] + v.hi[1]) / 2, (v.lo[2] + v.hi[2]) / 2).vols.push(v); }
     // Scenery that shares its cell with nothing solid is gathered into bigger lots: the same picture in far fewer draws
     { const lots = new Map(); for (const [q, c] of map) { if (c.boxes.length || c.vols.length) continue; const id = [c.i, c.j, c.k].map(v => Math.floor(v / 3)).join(), l = lots.get(id); if (!l) { lots.set(id, c); continue; } for (const b of c.deco) l.deco.push(b); for (let a = 0; a < 3; a++) { l.lo[a] = Math.min(l.lo[a], c.lo[a]); l.hi[a] = Math.max(l.hi[a], c.hi[a]); } map.delete(q); } }
-    for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], every: all.movers || [], swaps: (all.movers || []).some(b => b.laps), rails: all.rails || null, belts: all.belts || null, boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; return course;
+    for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], every: all.movers || [], swaps: (all.movers || []).some(b => b.laps), rails: all.rails || null, belts: all.belts || null, boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; if (def.lot) { course.top = -1; for (let n = 0; n < 4; n++) grow(); } return course;
+  }
+  // The next piece of a course that is built as you go. One cell each, straight up
+  function grow() {
+    const n = ++course.top, z = course.zone, c = { i: 0, j: 0, k: n, q: key(0, 0, n), z, boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }, pal = course.def.looks && course.def.looks(n), K = maker(c, pal ? { ...z, mat: palette(pal, course.def.pats, 0.99) } : z);
+    course.def.lot(K, c, n); for (const v of c.vols) if (v.type === 'hoop') rings(K, v); index(c); course.map.set(c.q, c); nearKey = null; if (typeof View !== 'undefined') View.more();
   }
   // A level's blocks for a picture of it, without going there. No level: a piece of the sandbox as it is set up now
   function sketch(def, look) {
@@ -361,7 +367,7 @@ const World = (() => {
       const free = (p, d, max, m = 1.6) => { for (let s = 3; s < max; s += 3) if (hit(p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s, m)) return s; return max; };
       const unit = (a, b) => { const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...v) || 1; return v.map(x => x / l); };
       const string = (P, tier, cap, rad, str = q + ":" + nextId) => P.forEach((p, n) => { const a = P[Math.max(0, n - 1)], b = P[Math.min(P.length - 1, n + 1)]; c.vols.push({ id: nextId++, type: 'hoop', x: p[0], y: p[1], z: p[2], d: unit(a, b), rad, tier: tier(n), cap, str, next: P[n + 1], prev: P[n - 1] }); });
-      if (shaft(i, j, k)) spiral(); else {
+      if (shaft(i, j, k)) { if (coiled(i, j, k)) coil(); else spiral(); } else {
         const D0 = D && !D.spire ? D : null, lanes = [], tall = !full(i, j, k + 1), under = [1, 2].map(n => deck(i, j, k - n)).find(Boolean);
         for (const ax of [0, 1]) for (const a of [-1, 0]) for (let kk = k - 1; kk <= k + 2; kk++) { const l = link(i + (ax ? 0 : a), j + (ax ? a : 0), kk, ax); if (!l) continue; const w = (l.A.w + l.B.w) / 2 + (l.slide ? 6 : -6), y0 = Math.min(l.A.y, l.B.y) - 6, y1 = Math.max(l.A.y, l.B.y) + 9; lanes.push(ax ? [w - 9, y0, l.A.u, w + 9, y1, l.B.u] : [l.A.u, y0, w - 9, l.B.u, y1, w + 9]); }
         const y0 = D0 ? D0.y + 3 : k * L - 22, y1 = k * L + (tall ? 58 : 20);
@@ -386,6 +392,16 @@ const World = (() => {
         const p = [v.x, v.y, v.z]; if (!v.tier) { const m = Math.min(free(p, v.d, 48), free(p, v.d.map(x => -x), 48)); v.tier = m < 15 ? 1 : m < 33 ? t.pick([1, 2]) : t.pick([1, 2, 2, 3]); }
         if (!whole) { c.bare = true; continue; } // rings are only for looks
         rings(K, v);
+      }
+      // Or a surf ramp that winds down the whole shaft, 420 m of it, facing inwards. Planks lead over its edge
+      function coil() {
+        const I = Math.floor(i / 2), J = Math.floor(j / 2), o = hash(I, J, 0, 93) * 10, cc = Math.floor((k + o) / 10), q = tools(stream(I, J, cc, 98)), k0 = Math.ceil(cc * 10 - o), hi = (k0 + 9) * L + 6, X = (I * 2 + 0.5) * C, Z = (J * 2 + 0.5) * C, turn = q.pick([1, -1]), a0 = q.num(0, 6.28), R = 96, w = 34, drop = q.num(0.24, 0.3), J7 = 7, da = 9 / R, N = Math.floor((9 * L - 40) / (drop * 9)), sub = (p, b) => p.map((v, n) => v - b[n]), X3 = (p, b) => [p[1] * b[2] - p[2] * b[1], p[2] * b[0] - p[0] * b[2], p[0] * b[1] - p[1] * b[0]], U1 = v => { const l = Math.hypot(...v) || 1; return v.map(e => e / l); };
+        const at = (n, e) => { const a = a0 + turn * n * da, r = R - w * e; return [X + Math.cos(a) * r, hi - n * 9 * drop - w * (1.25 * e - 0.525 * e * e), Z + Math.sin(a) * r]; };
+        for (let n = 0; n < N; n++) { const m = at(n + 0.5, 0.5); if (idx(m[0]) !== i || idx(m[2]) !== j || lev(m[1]) !== k) continue;
+          for (let e = 0; e < J7; e++) { let G = [at(n, e / J7), at(n + 1, e / J7), at(n + 1, (e + 1) / J7), at(n, (e + 1) / J7)], rim = (e ? 0 : 1) | (n === N - 1 ? 2 : 0) | (e === J7 - 1 ? 4 : 0) | (n ? 0 : 8); const F = U1(sub(G[1], G[0]).map((v, x) => v + G[2][x] - G[3][x])), c0 = sub(G[3], G[0]).map((v, x) => v + G[2][x] - G[1][x]), d = c0[0] * F[0] + c0[1] * F[1] + c0[2] * F[2], D3 = U1(c0.map((v, x) => v - F[x] * d)); let U = X3(F, D3); if (U[1] < 0) U = U.map(v => -v);
+            const mid = [0, 1, 2].map(x => (G[0][x] + G[1][x] + G[2][x] + G[3][x]) / 4 - U[x] * 0.5), hw = (Math.hypot(...sub(G[3], G[0])) + Math.hypot(...sub(G[2], G[1]))) / 4 + 0.03, hl = (Math.hypot(...sub(G[1], G[0])) + Math.hypot(...sub(G[2], G[3]))) / 4 + 0.03, up = X3(sub(G[1], G[0]), sub(G[2], G[0])); if (up[1] < 0) { G = [G[3], G[2], G[1], G[0]]; rim = (rim & 4 ? 1 : 0) | (rim & 2) | (rim & 1 ? 4 : 0) | (rim & 8); }
+            K.solid(mid, [hw, 0.5, hl], [D3, U, F], { kind: 'surf', quad: G, rim, top: e === 0, m: e === 0 ? 'white' : e === J7 - 1 ? 'accent' : e === 3 ? 'top' : n >> 2 & 1 ? 'alt' : 'slide' }); }
+          if (n % 17 === 4) { const a = a0 + turn * (n + 0.5) * da, y = hi - (n + 0.5) * 9 * drop, s = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? 0 : 1, g = Math.sign(s ? Math.sin(a) : Math.cos(a)), px = X + Math.cos(a) * R, pz = Z + Math.sin(a) * R; if (s) K.block(px - 4, y + 0.4, Math.min(pz, Z + g * 132), px + 4, y + 1.4, Math.max(pz, Z + g * 132), 'accent'); else K.block(Math.min(px, X + g * 132), y + 0.4, pz - 4, Math.max(px, X + g * 132), y + 1.4, pz + 4, 'accent'); } }
       }
       // One long spiral through the whole height of a shaft. Each cell hangs up its own stretch
       function spiral() {
@@ -476,14 +492,19 @@ const World = (() => {
   function around(x, y, z) {
     if (solo) return solo;
     const i = idx(x), j = idx(z), k = lev(y), q = key(i, j, k); if (q === nearKey) return nearList;
-    nearKey = q; nearVols = null; nearList = []; const far = course ? 3 : 2; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -far; d <= far; d++) { const c = cell(i + a, j + b, k + d); if (c.boxes.length || c.vols.length) nearList.push(c); } return nearList;
+    nearKey = q; nearVols = null; nearList = []; const far = course ? 3 : 2; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -far; d <= far; d++) { const c = cell(i + a, j + b, k + d); if (c.boxes.length || c.vols.length) nearList.push(c); } if (guest && !course) nearList.push(guest); return nearList;
   }
+  // Something that stands in the sandbox but does not belong to it: the runner's house. build(K) lays its boxes; nothing of it is drawn here
+  let roam = null; // things that move through the sandbox: the train
+  let guest = null; function extra(build) { guest = null; nearKey = null; if (!build) return; const c = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }; build(maker(c, { mat: {} })); for (const b of c.boxes) b.hid = true; index(c); guest = c; }
+  // Is there nothing solid in this piece of the sandbox?
+  function clear(lo, hi) { const was = course; course = null; try { return empty(lo, hi); } finally { course = was; } } function empty(lo, hi) { for (let i = idx(lo[0]) - 1; i <= idx(hi[0]) + 1; i++) for (let j = idx(lo[2]) - 1; j <= idx(hi[2]) + 1; j++) for (let k = lev(lo[1]) - 1; k <= lev(hi[1]) + 1; k++) for (const b of cell(i, j, k).boxes) { const e = a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2]; if (b.x + e(0) > lo[0] && b.x - e(0) < hi[0] && b.y + e(1) > lo[1] && b.y - e(1) < hi[1] && b.z + e(2) > lo[2] && b.z - e(2) < hi[2]) return false; } return true; }
   const touches = (c, x0, y0, z0, x1, y1, z1) => x1 > c.lo[0] && x0 < c.hi[0] && y1 > c.lo[1] && y0 < c.hi[1] && z1 > c.lo[2] && z0 < c.hi[2];
   // Sphere against nearby boxes; calls hit(nx,ny,nz,depth,box) for overlaps
   function sphere(px, py, pz, r, hit) {
-    const near = around(px(), py(), pz()), more = course && course.movers.length ? 1 : 0;
+    const near = around(px(), py(), pz()), free = course ? course.movers : roam || [], more = free.length ? 1 : 0;
     for (let w = 0; w < near.length + more; w++) {
-      const c = near[w]; let list = c ? null : course.movers; if (c) {
+      const c = near[w]; let list = c ? null : free; if (c) {
         if (!touches(c, px() - r, py() - r, pz() - r, px() + r, py() + r, pz() + r)) continue;
         const n = c.size, at = (v, a) => clamp(Math.floor((v - c.lo[a]) / G), 0, n[a] - 1); list = c.grid.get((at(px(), 0) * 64 + at(py(), 1)) * 64 + at(pz(), 2)); if (!list) continue;
       }
@@ -504,10 +525,10 @@ const World = (() => {
   // Nearest box along a unit ray, or null
   function ray(ox, oy, oz, dx, dy, dz, max, skipTrees) {
     let best = null, bt = max; const ex = ox + dx * max, ey = oy + dy * max, ez = oz + dz * max;
-    const near = around(ox, oy, oz), more = course && course.movers.length ? 1 : 0;
+    const near = around(ox, oy, oz), free = course ? course.movers : roam || [], more = free.length ? 1 : 0;
     for (let w = 0; w < near.length + more; w++) {
       const c = near[w]; if (c && !touches(c, Math.min(ox, ex) - 0.1, Math.min(oy, ey) - 0.1, Math.min(oz, ez) - 0.1, Math.max(ox, ex) + 0.1, Math.max(oy, ey) + 0.1, Math.max(oz, ez) + 0.1)) continue;
-      for (const b of c ? c.boxes : course.movers) {
+      for (const b of c ? c.boxes : free) {
         if (skipTrees && b.kind === 'tree') continue;
         const x = b.x - ox, y = b.y - oy, z = b.z - oz, m = x * dx + y * dy + z * dz;
         if (m < -b.r || m > bt + b.r || x * x + y * y + z * z - m * m > b.r * b.r) continue;
@@ -543,5 +564,5 @@ const World = (() => {
   // Rails of the sandbox near you, cell by cell
   const railed = (x, y, z) => { const i = idx(x), j = idx(z), k = lev(y), o = []; if (!course) for (const [q, c] of cells) if (c.rails && Math.abs(c.i - i) < 4 && Math.abs(c.j - j) < 4 && Math.abs(c.k - k) < 6) o.push(c); return o; };
   const surfNear = (x, y, z) => around(x, y, z).some(c => c.boxes.some(b => b.kind === 'surf' && Math.hypot(b.x - x, b.z - z) < Math.hypot(b.h[0], b.h[2]) + 6 && Math.abs(b.y - y) < 14));
-  const API = { surfNear, railOf, railed, TOYS, USUAL, kinds: () => LIB.region.map(e => e.name), load, sketch, stamp, clock, lapTo, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, secret, secretNear, beacon, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } }; return API;
+  const API = { surfNear, railOf, railed, TOYS, USUAL, kinds: () => LIB.region.map(e => e.name), set roam(l) { roam = l; }, load, grow, biome(x, y, z) { const was = course; course = null; try { return zone(idx(x), idx(z), lev(y)).name; } finally { course = was; } }, extra, clear, sketch, stamp, clock, lapTo, get course() { return course; }, C, L, LIB, PAT, add, maker, tools, stream, index, vols, set solo(v) { solo = v; }, set lint(v) { lint = v; }, get lint() { return lint; }, cell, deck, link, sideUse, zone, drop, warm, missing, close, install, ids(n) { nextId = n; }, trim, visit, secret, secretNear, beacon, reseed, setup, opt: OPT, mega, idx, lev, key, sphere, ray, below, catcher, isSpire, get seed() { return SEED; }, get loaded() { return cells.size; }, get seenCount() { return seen.size; } }; return API;
 })();

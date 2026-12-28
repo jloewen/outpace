@@ -11,10 +11,10 @@ YOU  Pick a server for online play (costs money)
 AI   Online boards and races (after that)
 
 QUESTIONS FOR YOU
-1. Is turning with A and D right now?
-2. Is surfing smooth now?
-3. Is the weather calm enough?
-4. Is the house fun to fill?
+1. Is surfing smooth now?
+2. Is the flood too slow or too fast?
+3. Too much horror, too little, or right?
+4. Is the train too hard to catch?
 5. Real name and icon for a store page?
 
 
@@ -26,11 +26,9 @@ ADD LATER (all AI)
 [ ] 5. Doors in your house that lead to levels
 [ ] 6. A radio in the house that plays your songs
 [ ] 7. A shop keeper with too many arms
-[ ] 8. Night in the sandbox, with lamps
-
-BEING BUILT NOW (next version)
-Swinging rails, flood tower, own sandbox races, giant train,
-trainers, furniture, visiting houses, moving titles, sandbox surf
+[ ] 8. Get inside the train
+[ ] 9. Feed the cats, or do not
+[ ] 10. Flood tower with other floods: sand, teeth, light
 
 MAYBE REMOVE
 [ ] 1. Menu shapes nobody picks (there are 6)

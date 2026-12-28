@@ -41,6 +41,13 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `home.js` | Your house: 18 rooms, and the page where you build it |
 | `rank.js` | Experience, levels and the stars you spend |
 | `finds.js` | The hidden thing in every level |
+| `trainer.js` | The ten trainers: a room and a short course for each move |
+| `flood.js` | The flood tower |
+| `records.js` | Results of everything timed or scored, with game version, world and rules, ready for a shared board |
+| `courses.js` | Races you lay out yourself in the sandbox |
+| `train.js` | The train in the sandbox |
+| `odd.js` | The dread: what moves behind the menus, the lines on the pages, and when it notices you. One switch in Dev mode |
+| `stuff.js` | Furniture, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |
 | `social.js` | Leaderboards, friends, ghosts and sharing. A run is sent as the keys that were pressed, and played back before it counts |

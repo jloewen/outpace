@@ -237,6 +237,9 @@ class Player {
     this.pre = { x: v.x, z: v.z }; this.rag = new Ragdoll({ x: this.p.x + n.x * 0.2, y: this.p.y + n.y * 0.25, z: this.p.z + n.z * 0.2 }, { x: (v.x - n.x * d) * k + n.x * 4, y: Math.min(14, Math.max(4, (v.y - n.y * d) * k + n.y * 7)), z: (v.z - n.z * d) * k + n.z * 4 }, Math.atan2(v.x, v.z)); this.state = 'rag'; this.emit('crash', 40);
   }
 
+  // Knocked over by something big: thrown as fast as it says
+  tumble(v) { if (TUNE.kind) return; this.pre = { x: v.x, z: v.z }; this.rag = new Ragdoll({ ...this.p }, { ...v }, Math.atan2(v.x, v.z)); this.state = 'rag'; this.emit('crash', 60); }
+
   // ---------- drifting ----------
   // Only a long slide that keeps turning the same way builds it, and it pays when you straighten out or jump
   driftStep(wx, wz, wl, dt) {
@@ -307,7 +310,16 @@ class Player {
     const e = this.railAt(r.r, r.r.len), f = Math.hypot(e.t[0], e.t[2]) || 1, L = r.r.next, out = L.map(n => { const o = this.railAt(n, Math.min(n.len, 30)), x = o.x - e.x, z = o.z - e.z; return (x * -e.t[2] + z * e.t[0]) / f; }); let best = 0, top = -1e9;
     L.forEach((n, k) => { const v = Math.abs(r.lean) > 0.2 ? out[k] * Math.sign(r.lean) : -Math.abs(out[k]) - k * 0.01; if (v > top) { top = v; best = k; } }); return L[best];
   }
+  // The rail a swing can reach: ahead of you or where you push, 7 to 34 m off, with nothing in between
+  railAhead(x, z, r) {
+    const p = this.p, l = Math.hypot(x, z) || 1; let best = null, bv = -1e9; for (const w of World.vols(p.x, p.y, p.z)) { if (w.type !== 'rail' || w.rail === r.r || w.rail === r.r.next) continue; const P = w.rail.P; for (let n = w.i0; n <= w.i1; n++) { const q = P[n], dx = q[0] - p.x, dz = q[2] - p.z, d = Math.hypot(dx, dz), h = q[1] - Player.HANG - p.y, c = (dx * x + dz * z) / (d * l || 1); if (d < 7 || d > 34 || h > 7 || h < -16 || c < 0.45) continue; const v = c * 14 - Math.abs(d - 17) * 0.5 - Math.abs(h) * 0.5; if (v <= bv) continue; const s = w.rail.S[n], a = this.railAt(w.rail, s), way = a.t[0] * this.v.x + a.t[2] * this.v.z < 0 ? -1 : 1; if ((way > 0 ? w.rail.len - s : s) < 8) continue; const D = Math.hypot(dx, h, dz); if (World.ray(p.x, p.y + 0.6, p.z, dx / D, h / D, dz / D, D)) continue; bv = v; best = { x: q[0], y: q[1] - Player.HANG, z: q[2], r: w.rail, s, way }; } } return best;
+  }
+  flyStep(dt) {
+    const r = this.rail, o = r.fly, p = this.p, a = o.a, b = o.b; o.t += dt; const k = Math.min(1, o.t / o.T), y = k => a.y + (b.y - a.y) * k + 4 * o.up * k * (1 - k); this.v.x = (b.x - a.x) / o.T; this.v.z = (b.z - a.z) / o.T; this.v.y = (y(Math.min(1, k + 0.02)) - y(k)) / (0.02 * o.T); p.x = a.x + (b.x - a.x) * k; p.z = a.z + (b.z - a.z) * k; p.y = y(k); this.ground = false; this.state = 'grind'; const f = Math.hypot(this.v.x, this.v.z) || 1; this.dir = { x: this.v.x / f, z: this.v.z / f };
+    if (k < 1) return; r.fly = null; r.r = b.r; r.s = b.s; r.way = b.way; r.x = r.y = r.z = 0; r.under = 1; r.held = false; r.sw = 0; r.lean = 0; this.lastRail = b.r; this.ground = true; this.emit('grind', true);
+  }
   grind(i, dt, wx, wz, wl) {
+    if (this.rail.fly) return this.flyStep(dt);
     const T = TUNE, r = this.rail, p = this.p, v = this.v, from = { ...p }; let q = this.railAt(r.r, r.s); const ty = q.t[1] * r.way, tuck = !!i.slide;
     // Pushing sideways leans you. Lean into a bend and it speeds you up, lean at a fork and that is the way you go. Crouch and you swing down under the rail, where whatever stands on it goes over you
     const f0 = Math.hypot(q.t[0], q.t[2]) || 1, side0 = wl ? (wx * -q.t[2] + wz * q.t[0]) / f0 * r.way : 0; if (dt) { r.lean += (side0 - r.lean) * Math.min(1, 9 * dt); if (!i.slide) r.held = false; }
@@ -327,6 +339,9 @@ class Player {
     let hit = null; if (World.course) /* in the sandbox a corner of the next island may poke through a rail: that never throws you off */ for (const h of tuck || r.under > 0.3 ? [0.75] : [0.75, 1.35]) World.sphere(() => p.x - t[2] * r.lean * 0.55, () => p.y + h, () => p.z + t[0] * r.lean * 0.55, 0.34, (x, y, z, d, b) => { if (Math.abs(y) < 0.5 && x * t[0] + z * t[2] < -0.45 && b.kind !== 'tree') { const l = Math.hypot(x, z) || 1; hit = { x: x / l, z: z / l, key: b.id + ':rail' }; } });
     const off = () => { this.rail = null; this.ground = false; this.railLock = 0.3; this.state = 'air'; this.rising = false; this.jumped = true; this.dropLock = true; this.dove = false; this.setH(t[0], t[2], r.v * Math.max(0.6, f)); if (f < 0.97) this.carry = Math.max(this.carry, r.v); };
     if (hit && this.shield <= 0) { off(); this.wall = hit; this.wallT = 0.12; this.wallAge = 0; this.pre = { x: v.x, z: v.z }; const w = -(v.x * hit.x + v.z * hit.z); if (w > 14) { this.crash = { t: T.crashGrace, hit: Math.max(w, 27) }; this.setH(1, 0, 0); v.y = 0; this.state = 'crash'; this.emit('impact', w); } return; }
+    // Hanging under a rail you swing. Jump on the way up of the swing and you are thrown at the next rail, and hang on to that
+    if (r.under > 0.6 && dt) r.sw = (r.sw || 0) + dt * 6.2;
+    if (this.buf > 0 && dt && r.under > 0.6) { const to = this.railAhead(wl ? wx : t[0] / f, wl ? wz : t[2] / f, r); if (to) { const good = Math.sin(r.sw || 0) > 0.2, d = Math.hypot(to.x - p.x, to.z - p.z), sp = Math.max(18, r.v); r.v = sp + (good ? this.gain(4) : 0); r.fly = { a: { ...p }, b: to, t: 0, T: Math.max(0.3, d / sp), up: 1.2 + d * 0.09 }; this.buf = 0; this.chain++; if (good) this.emit('perfect', 'swing'); this.emit('jump'); return; } }
     if (this.buf > 0 && dt) { off(); const side = wl ? wx * -t[2] / f + wz * t[0] / f : 0, y0 = v.y; v.y = Math.max(y0 * 0.6, 0) + T.jump * (1 + 0.12 * r.under); if (Math.abs(side) > 0.35) { const s0 = this.speed; v.x += -t[2] / f * Math.sign(side) * T.railHop; v.z += t[0] / f * Math.sign(side) * T.railHop; this.setH(v.x, v.z, Math.max(s0, 14)); } this.rising = true; this.buf = 0; this.emit('jump'); }
     else if (end) { off(); if (kind === 3 && r.r.to && r.way > 0) { this.aimed({ to: r.r.to, land: true }, r.v); this.rising = false; this.chain++; this.emit('launch', r.v); } else { v.y = t[1] * r.v; this.coy = T.coyote; } }
     this.hoops(from, dt);

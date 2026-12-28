@@ -1,0 +1,78 @@
+// Trainers: one place for each way of moving. First a room to try it in, with a short thing to do. Then a small course that needs nothing else.
+// After that the place is yours, to practise as long as you like. No medals, no rivals, no clock. Somebody down there keeps count
+const Trainer = (() => {
+  const say = n => Array.from({ length: n }, (_, k) => k), sin = Math.sin;
+  const pad = (S, a, b0, b1, h, len, m = 'top') => { S.box(a, b0, h - 2, a + len, b1, h, m); S.way(a + 2, (b0 + b1) / 2, h); S.way(a + len - 2, (b0 + b1) / 2, h); };
+  // Things that stand about and look. None of them can be touched
+  const eye = (S, a, b, h, r) => { S.deco(a, b - r, h - r * 0.62, a + 1, b + r, h + r * 0.62, 'white'); S.deco(a, b - r * 0.7, h - r, a + 1, b + r * 0.7, h + r, 'white'); S.deco(a - 0.4, b - r * 0.42, h - r * 0.42, a, b + r * 0.42, h + r * 0.42, 'accent'); S.deco(a - 0.7, b - r * 0.2, h - r * 0.2, a - 0.4, b + r * 0.2, h + r * 0.2, 'dark'); };
+  const teeth = (S, a0, a1, b, h, s = 1) => { for (let a = a0, k = 0; a < a1; a += 4, k++) S.deco(a, b, h, a + 3.4, b + 3 * s, h + 3 + (k * 7 % 3), 'white'); };
+  const foot = (S, a, b, h, m) => { S.deco(a, b, h, a + 9, b + 5, h + 3, m); S.deco(a, b + 1, h + 3, a + 4, b + 4, h + 20, m); for (const k of say(4)) S.deco(a + 9, b + k * 1.25, h, a + 10.6, b + k * 1.25 + 1, h + 2 - k * 0.3, m); };
+
+  // id: name, what it says on the door, the task (event, how often, words), tips, the room, the course
+  const L = {
+    jump: { name: 'Jumping', line: 'The ground is a suggestion', task: ['airjump', 5, 'Jump again in the air'], tips: ['Hold {jump} for a higher jump, tap it for a low one.', 'Press {jump} again in the air. It costs a little stamina.', 'You can still jump for a moment after you have left the edge.'],
+      room(S) { S.gate('start', { w: 12 }); pad(S, 0, -12, 12, 0, 14); for (const k of say(6)) pad(S, 20 + k * 17, -7, 7, k % 2 * 3, 11, k & 1 ? 'alt' : 'top'); foot(S, 40, 22, -14, 'accent'); foot(S, 72, -30, -10, 'body'); pad(S, 122, -12, 12, 0, 12); },
+      run(S) { S.gate('start'); pad(S, 6, -7, 7, 0, 10); pad(S, 25, -6, 6, 1, 10); pad(S, 46, -6, 6, 5, 10); pad(S, 68, -5, 5, 9, 9, 'alt'); S.go(80, 0, 9); S.gate(); pad(S, 8, -6, 6, 2, 9); pad(S, 30, -9, 1, 5, 9); pad(S, 52, -2, 8, 8, 9); eye(S, 82, 0, 24, 9); S.go(66, 2, 8); } },
+    slide: { name: 'Sliding', line: 'Gravity with your stomach', task: ['slide', 6, 'Slide'], tips: ['Hold {slide} on a slope and you gain speed all the way down.', 'Press {slide} just before you land from a fall. That turns the fall into speed.', 'Jump out of a slide. You keep everything.'],
+      room(S) { S.gate('start', { w: 12 }); let a = 14, h = 0; for (const k of say(3)) { S.slide(a, h, a + 60, h - 22, { w: 18 }); pad(S, a + 60, -10, 10, h - 22, 18); a += 78; h -= 22; } teeth(S, 20, 90, 14, -14); teeth(S, 100, 170, -17, -36, 1); pad(S, a, -12, 12, h, 14); },
+      run(S) { S.gate('start'); S.slide(14, 0, 74, -24, { w: 12 }); pad(S, 74, -7, 7, -24, 12); S.go(100, 0, -26); S.gate(); S.slide(14, 0, 84, -28, { w: 12, bend: t => 12 * sin(t * 3.14) }); pad(S, 84, -7, 7, -28, 10); S.go(112, 0, -30); } },
+    dash: { name: 'Dash jumps', line: 'Leave when the ring is yellow', task: ['perfect dash', 3, 'Dash, then jump while the ring is yellow'], tips: ['Press {dash}. A ring closes. Press {jump} the moment it turns yellow.', 'Too early gives you nothing extra. Too late gives you nothing at all.', 'You can dash in the air as well, and then jump out of that.'],
+      room(S) { S.gate('start', { w: 14 }); pad(S, 14, -14, 14, 0, 160); for (const k of say(5)) S.deco(30 + k * 28, -14, 0.02, 34 + k * 28, 14, 0.1, 'accent'); eye(S, 190, 0, 22, 16); for (const s of [-1, 1]) for (const k of say(5)) S.deco(24 + k * 30, s * 18 - 2, -8, 28 + k * 30, s * 18 + 2, 8 + k * 5, 'body'); },
+      run(S) { S.gate('start'); pad(S, 14, -8, 8, 0, 24); pad(S, 55, -8, 8, 0, 26); pad(S, 98, -8, 8, 0, 26, 'alt'); S.go(141, 0, -1); S.gate(); pad(S, 14, -8, 8, 0, 20); pad(S, 52, -8, 8, 0, 26); S.go(97, 0, -1); } },
+    wallrun: { name: 'Wall running', line: 'Sideways is also a floor', task: ['wall', 5, 'Run along a wall'], tips: ['Jump at a wall and keep moving forward along it.', 'It costs no stamina, but it does not last. Leave before you drop.', 'Come in fast and at a slant. Straight into it is just an accident.'],
+      room(S) { S.gate('start', { w: 14 }); pad(S, 14, -14, 14, 0, 110); for (const s of [-1, 1]) { S.wall(20, s * 14 + (s < 0 ? -3 : 0), 0, 120, s * 14 + (s < 0 ? 0 : 3), 20); } S.wall(30, -1, 0, 60, 1, 14); S.wall(76, -1, 0, 108, 1, 14); teeth(S, 20, 118, -14, 20); teeth(S, 20, 118, 11, 20); },
+      run(S) { S.gate('start'); S.wall(8, 7, -8, 40, 10, 16); S.way(16, 5.5, 3); S.way(32, 5.5, 3); pad(S, 36, -9, 9, -3, 22); S.wall(50, -10, -10, 80, -7, 14); S.way(58, -5.5, 1); S.way(72, -5.5, 1); S.go(77, 0, -5); S.gate(); S.wall(8, 7, -10, 42, 10, 16); S.way(16, 5.5, 3); S.way(34, 5.5, 3); pad(S, 38, -9, 9, -3, 22, 'alt'); S.go(68, 0, -3); } },
+    walljump: { name: 'Wall jumps', line: 'Kick the building', task: ['walljump', 8, 'Jump off a wall'], tips: ['Press {jump} while you are on a wall. It throws you to the other side.', 'Jump the instant you touch it for more speed.', 'It gives stamina back. Two walls and patience will take you anywhere.'],
+      room(S) { S.gate('start', { w: 6 }); pad(S, 14, -6, 6, 0, 70); for (const s of [-1, 1]) S.wall(18, s < 0 ? -9 : 6, 0, 84, s < 0 ? -6 : 9, 46); S.box(80, -6, 20, 84, 6, 22, 'alt'); S.box(56, -6, 11, 62, 6, 12.5, 'top'); eye(S, 90, 0, 36, 7); },
+      run(S) { S.gate('start', { w: 6 }); pad(S, 14, -6, 6, 0, 12); for (const s of [-1, 1]) S.wall(18, s < 0 ? -9 : 6, 0, 32, s < 0 ? -6 : 9, 34); S.box(26, -6, 0, 32, 6, 13, 'body'); for (const [q, y] of [[-5, 4], [5, 9], [0, 13]]) S.way(22, q, y); S.way(29, 0, 13); S.go(33, 0, 13); S.gate('check', { w: 6 }); for (const s of [-1, 1]) S.wall(15, s < 0 ? -9 : 6, -14, 46, s < 0 ? -6 : 9, 16); for (const k of say(2)) S.way(24 + k * 12, k % 2 ? 4.5 : -4.5, 2); S.go(47, 0, -5); } },
+    hop: { name: 'Bunny hops', line: 'Landing is for other people', task: ['hop', 10, 'Jump again the instant you land'], tips: ['Press {jump} just before you touch the ground, again and again. Each good hop adds speed.', 'It works best while you are slow. Later on, turn in the air for more.', 'Do not look at the rabbit.'],
+      room(S) { S.gate('start', { w: 20 }); pad(S, 14, -20, 20, 0, 180); for (const k of say(9)) S.deco(26 + k * 18, -20, 0.02, 28 + k * 18, 20, 0.1, k & 1 ? 'white' : 'accent'); for (const s of [-1, 1]) { S.deco(204, s * 5 - 2, 0, 207, s * 5 + 2, 34, 'white'); S.deco(203.6, s * 5 - 1, 4, 204, s * 5 + 1, 30, 'accent'); } S.deco(203, -11, -14, 212, 11, 6, 'white'); for (const s of [-1, 1]) S.deco(202.6, s * 5 - 1, -3, 203, s * 5 + 1, 0, 'dark'); },
+      run(S) { S.gate('start'); for (const k of say(9)) pad(S, 16 + k * 14, -7, 7, -k * 0.5, 8, k & 1 ? 'alt' : 'top'); S.go(144, 0, -4.5); S.gate(); for (const k of say(6)) pad(S, 16 + k * 15, -7, 7, 0, 8); S.go(108, 0, 0); } },
+    strafe: { name: 'Strafe turns', line: 'Let go of forward. Trust nobody', task: ['score', 5, 'Turn in the air and score 50 or more'], tips: ['In the air, let go of {fwd}. Hold only {left} or {right}.', 'Turn the mouse the same way, smoothly. Too fast or too slow and it gives nothing.', 'Swap sides on every jump: {left} and turn left, then {right} and turn right.', 'Bunny hop as you land and the speed keeps adding up.'],
+      room(S) { S.gate('start', { w: 34 }); pad(S, 14, -34, 34, 0, 230); for (const k of say(11)) { const b = 14 * sin(k * 1.05); S.deco(30 + k * 19, b - 2, 0.02, 34 + k * 19, b + 2, 0.12, 'accent'); } eye(S, 254, -20, 26, 12); eye(S, 254, 20, 26, 12); },
+      run(S) { S.gate('start'); let b = 0; for (const k of say(8)) { b = 13 * sin(k * 0.9); pad(S, 18 + k * 20, b - 8, b + 8, 0, 12, k & 1 ? 'alt' : 'top'); } S.go(182, b, -1); S.gate(); for (const k of say(6)) { const c = 15 * sin(k * 1.05); pad(S, 18 + k * 21, c - 8, c + 8, 0, 12); } S.go(150, 0, -2); } },
+    surf: { name: 'Surfing', line: 'Lean on it. It likes that', task: ['surfT', 12, 'Ride for 12 seconds', 's'], tips: ['Jump on and hold the key that points into the slope. That is all you need.', 'Look along the ramp and you go along the ramp.', 'Look a little up to climb it, a little down to pick up speed.'],
+      room(S) { S.gate('start', { w: 14 }); pad(S, 14, -10, 10, 0, 10); let a = 30; for (const k of say(3)) { const s = k % 2 ? 1 : -1, x = a; S.surf(t => [x + t * 150, -s * 6, -8 - k * 26 - t * 26], s, 30, 152); for (const t of [0.05, 0.3, 0.6, 0.95]) S.way(x + t * 150, s * 6, -14 - k * 26 - t * 26); a += 165; } teeth(S, 60, 300, 40, -40); pad(S, a + 4, -40, 40, -104, 60); },
+      run(S) { S.gate('start', { w: 14 }); S.surf(t => [24 + t * 170, 6, -8 - t * 34], -1, 30, 174); for (const t of [0.05, 0.3, 0.6, 0.95]) S.way(24 + t * 170, -6, -14 - t * 34); S.surf(t => [212 + t * 170, -6, -52 - t * 34], 1, 30, 174); for (const t of [0.05, 0.3, 0.6, 0.95]) S.way(212 + t * 170, 6, -58 - t * 34); pad(S, 392, -30, 30, -104, 40); S.go(440, 0, -104); } },
+    rail: { name: 'Rails', line: 'Stand on the string', task: ['grind', 5, 'Land on a rail'], tips: ['Come down onto a rail and you stay on it. {jump} takes you off.', 'Hold {slide} to hang under it.', 'Push {left} or {right} as you jump to reach the rail beside you.', 'Hang, then jump as you swing up in front. It throws you at the next rail.'],
+      room(S) { S.gate('start', { w: 14 }); pad(S, 14, -14, 14, 0, 12); for (const [q, m] of [[-9, 0], [0, 3], [9, 0]]) S.rail(say(9).map(k => [24 + k * 16, q + 2 * sin(k + q), 1 + m + sin(k * 0.8) * 1.5])); for (const k of say(5)) S.way(26 + k * 30, 0, 4); pad(S, 156, -14, 14, 0, 14); eye(S, 180, 0, 20, 10); },
+      run(S) { S.gate('start'); pad(S, 14, -7, 7, 0, 8); S.rail(say(8).map(k => [20 + k * 13, 4 * sin(k * 0.7), 1 - k * 1.2])); for (const k of [1, 3, 5, 7]) S.way(20 + k * 13, 4 * sin(k * 0.7), 1 - k * 1.2); S.rail(say(7).map(k => [112 + k * 14, 4 * sin(4.9) + 7, -9 - k])); for (const k of [1, 3, 6]) S.way(112 + k * 14, 4 * sin(4.9) + 7, -9 - k); S.go(200, 3, -18); } },
+    ledge: { name: 'Ledges', line: 'Your fingers know what to do', task: ['grab', 4, 'Catch an edge'], tips: ['Miss a platform by a little and you catch its edge by yourself.', 'Press {jump} to climb up.', 'Press {slide} as you come up and you shoot forward instead.'],
+      room(S) { S.gate('start', { w: 14 }); pad(S, 14, -14, 14, 0, 30); let h = 0; for (const k of say(5)) { h += 6; S.box(34 + k * 11, -14, -4, 45 + k * 11, 14, h, k & 1 ? 'body' : 'stone'); S.way(40 + k * 11, 0, h); } for (const k of say(4)) S.deco(48 + k * 3, 17, 0, 50 + k * 3, 19, 26 + (k % 3) * 4, 'accent'); S.deco(46, 17, -8, 61, 20, 14, 'accent'); },
+      run(S) { S.gate('start'); let h = 0; pad(S, 14, -7, 7, 0, 8); for (const k of say(3)) { h += 6; S.box(22 + k * 14, -7, h - 12, 36 + k * 14, 7, h, k & 1 ? 'body' : 'stone'); S.way(26 + k * 14, 0, h); S.way(33 + k * 14, 0, h); } S.go(64, 0, h); S.gate(); S.box(24, -7, -6, 38, 7, 6, 'body'); S.way(28, 0, 6); S.way(35, 0, 6); S.go(42, 0, 6); } }
+  };
+  const PALS = ['Miami', 'Sugar', 'Blank', 'Ember'], ids = Object.keys(L), defs = {};
+  // tr_jump is the room, tr_jump2 the course
+  function get(id) {
+    const m = /^tr_([a-z]+)(2?)$/.exec(id || ''), q = m && L[m[1]]; if (!q) return null; if (defs[id]) return defs[id];
+    const n = ids.indexOf(m[1]), room = !m[2];
+    return defs[id] = Levels.ready({ id, name: q.name, trainer: m[1], room, pal: PALETTES[(n * 7 + 3) % PALETTES.length].name, pats: ['tile', 'plain', 'plain', 'plain', 'plain'], seed: 31 + n, free: true, dry: true, fall: 34, clear: 1.2, build(S) { q[room ? 'room' : 'run'](S); S.gate('finish'); } });
+  }
+
+  // ---------- keeping count ----------
+  let S, api, at = null, n = 0, need = 0, tipN = -1, tipT = 0, words = '', air = null, box = null, flash = 0, free = false;
+  const done = k => !!(S.trained && S.trained[k]), key = t => t.replace(/\{(\w+)\}/g, (_, a) => `<b>${api.key(a)}</b>`);
+  const link = (s, a) => { S = s; api = a; };
+  const show = t => { if (!box) { box = document.createElement('div'); box.id = 'coach'; box.className = 'hud'; document.body.append(box); } if (t !== words) { words = t; box.innerHTML = t; } box.hidden = !t; };
+  function begin(d) { at = d && d.trainer ? d : null; n = 0; tipN = -1; tipT = 0; air = null; if (!at) return show(''); need = L[at.trainer].task[1]; free = done(at.trainer) || !at.room; draw(); }
+  const line = () => { const q = L[at.trainer], t = q.task; if (tipT > 0) return `<p>${key(q.tips[tipN])}</p>`; const more = `<small><b>${api.key('use')}</b> a tip</small>`; return at.room ? free ? `<p>Practise as long as you like${t[0] === 'score' && air && air.last ? `. Last turn <b>${air.last}</b>, best <b>${air.best}</b>` : ''}</p>${more}` : `<p>${t[2]}</p><i class="pips">${need > 10 ? `<s style="width:${n / need * 100}%"></s>` : say(need).map(k => `<u${k < n ? ' class="on"' : ''}></u>`).join('')}</i>${more}` : more; };
+  const draw = () => { if (at) show(line()); };
+  function hit(k = 1) { if (!at || !at.room || free) return draw(); n = Math.min(need, n + k); if (Math.floor(n) > Math.floor(n - k)) api.tick(n / need); if (n < need) return draw(); free = true; (S.trained = S.trained || {})[at.trainer] = S.trained[at.trainer] || 1; api.passed(L[at.trainer], at.trainer); draw(); }
+  function event(e, d) { if (!at) return; const t = L[at.trainer].task[0]; if (t === e || t === e + ' ' + d) hit(); }
+  // A strafe turn is judged in the air: how much of the time it was gaining, and how much it gained
+  function step(dt, p, inp) {
+    if (!at) return; if (tipT > 0 && (tipT -= dt) <= 0) draw(); const t = L[at.trainer].task[0]; if (t === 'surfT' && p.surf > 0) hit(dt);
+    if (t !== 'score') return; if (!air) air = { on: false, best: 0, last: 0 }; const a = air, s = Math.hypot(p.v.x, p.v.z), free0 = !p.ground && !p.rail && p.state !== 'wall';
+    if (free0) { if (!a.on) Object.assign(a, { on: true, s0: s, top: s, t: 0, good: 0, was: s, turn: 0, h: Math.atan2(p.v.x, p.v.z) }); a.t += dt; if (inp.side) { if (s > a.was + 1e-4) a.good += dt; } const h = Math.atan2(p.v.x, p.v.z); a.turn += Math.abs(Math.atan2(sin(h - a.h), Math.cos(h - a.h))); a.h = h; a.was = s; a.top = Math.max(a.top, s); }
+    else if (a.on) { a.on = false; if (a.t > 0.35 && a.good > 0.1) { const v = a.last = Math.min(100, Math.round(60 * a.good / a.t + Math.min(40, a.turn * 45))); a.best = Math.max(a.best, v); api.score(v, a.top - a.s0); if (v >= 50) hit(); else draw(); } }
+  }
+  const tip = () => { if (!at) return false; tipN = (tipN + 1) % L[at.trainer].tips.length; tipT = 7; draw(); return true; };
+  // The end of the course: nothing stops, you are simply back at the start
+  const finished = () => { if (!at) return; if (at.room) return; (S.trained = S.trained || {})[at.trainer] = 2; };
+
+  // ---------- its page ----------
+  function page(el) {
+    el.innerHTML = `<div class="trs">${ids.map(k => { const q = L[k], v = S.trained && S.trained[k] || 0; return `<div class="tr${v > 1 ? ' got' : ''}"><i class="film" style="background-image:url(${api.pic(get('tr_' + k + '2'))})"></i><b>${q.name}</b><span>${q.line}</span><div class="row tight"><button class="go" data-train="tr_${k}">${v ? 'Practise' : 'Learn'}</button><button data-train="tr_${k}2"${v || S.dev ? '' : ' disabled title="Learn it first"'}>Short course</button></div></div>`; }).join('')}</div>`;
+  }
+  return { L, ids, get, link, begin, event, step, tip, finished, page, draw, get on() { return !!at; }, get def() { return at; }, get free() { return free; } };
+})();
