@@ -18,6 +18,6 @@ const Rank = (() => {
   const can = (lv, cost) => free() ? '' : at(S.xp).lv < lv ? 'Reach level ' + lv : left() < cost ? cost - left() + ' more star' + (cost - left() > 1 ? 's' : '') : '';
   const buy = (k, lv, cost) => { if (can(lv, cost)) return false; (S.starBuys = S.starBuys || {})[k] = cost; return true; };
   // An old save: everything already done counts as if it had just been done, and nobody ends up owing stars
-  function carry(medalOf) { let x = 0; for (const d of Levels.list) if (real(d) && S.best && S.best[d.id]) { const m = medalOf(d), v = S.stars && S.stars[d.id] || 0; x += base(d) * (2 + m * 0.5 + 0.4 * [1, 2, 4].filter(k => v & k).length); } S.xp = Math.round(x); const over = used() - stars(); if (over > 0) S.starGift = over; }
+  function carry(medalOf) { let x = 0; for (const d of Levels.list) if (real(d) && S.best && S.best[d.id]) { const m = medalOf(d), v = S.stars && S.stars[d.id] || 0; x += base(d) * (2 + m * 0.5 + 0.4 * [1, 2, 4].filter(k => v & k).length); } S.xp = Math.max(S.xp || 0, Math.round(x)); const over = used() - stars(); if (over > 0) S.starGift = over; }
   return { link: (s, f, u) => { S = s; free = f; spent = u; }, at, need, worth, base, real, stars, used, left, add, can, buy, carry, EACH, get now() { return at(S.xp); }, get lv() { return at(S.xp).lv; } };
 })();

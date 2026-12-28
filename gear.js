@@ -38,7 +38,28 @@ farm|Down on the farm|hat straw,back satchel,shoe wellies|fall 9be8c0 3fae5a ffe
 circus|Clowning around|hat jester,face nose,back bunch,shoe clown|round ff4d5e ffe45c 4fd06a 3da0ff
 burrow|Burrow|hat bunny,face whisk,shoe bunny|fall ff9ad0 ffffff ffd3e2
 olymp|Olympus|hat laurel,back wings,shoe winged|round fff0a0 ffffff ffc62b
-forge|Blast off|hat rocket,back jet,shoe rocket|low ff8a2a ffc62b e23b3b`.split('\n').map(l => { const [id, name, parts, fx] = l.split('|'), [how, ...c] = fx.split(' '); return { id, name, parts: parts.split(',').map(p => p.split(' ')), how, colors: c.map(q => parseInt(q, 16)) }; });
+forge|Blast off|hat rocket,back jet,shoe rocket|low ff8a2a ffc62b e23b3b
+pirate|Pirate|hat pirate,face patch,back anchor,shoe boots|round 2f8fd8 ffffff ffc62b
+ninja|Ninja|hat ninja,face mask,back katana|low 5a4a7a 2a2140 c23046
+knight|Knight|hat knight,back shield,shoe armor|rise d6deea ffffff ffc62b
+viking|Viking|hat viking,face beard,back shield,shoe boots|fall e4f4ff ffffff 9fc0e0
+wizard|Wizard|hat wizard,face beard,shoe elf|round b06cf0 6fe0ff ffe45c
+witch|Witch|hat witch,face liar,back bat,shoe elf|rise 7fe06a b06cf0 5a2a7a
+chef|Chef|hat chef,face tash,shoe clogs|rise ffffff ffcf7a ff8a5a
+case|Detective|hat deer,face monocle,back umbrella|low 8a90a8 c9d1dc 5a6078
+robot|Robot|hat robot,face screen,back arms,shoe hover|round 3df0ff ffffff 5fe08a
+loud|Rock band|hat mohawk,face shades,back guitar,shoe plat|low ff4d8d ffe45c 7a4ff0
+disco|Disco|hat disco,face deal,back boombox,shoe roller|round ff7be0 6fe0ff ffe45c
+spook|Halloween|hat pumpkin,face skull,back bat|fall ff8a2a 8a4fd0 2a1a3a
+pond|Pond|hat frog,back shell,shoe duck|round 5fae4a 9be8c0 59c8ff
+bear|Bear|hat bear,face blush,back teddy,shoe paws|fall c98a5a ffd3e2 8a5a38
+hike|Hiking trip|hat campfire,back pack,shoe boots|rise ffb03a 5fae4a ff6f4a
+speed|Racer|hat goggles,face laser,back flag,shoe high|low ff3d3d ffffff ffc62b
+sky|Sky high|hat storm,back fairy,shoe spring|fall bdf0ff ffffff 7cc4ff
+flat|Fish market|hat fish,back fishy,shoe fish|round 59c8ff ff8a5a ffffff
+late|Last train|hat conductor,face tash,back clock|low ffc62b 5a1f3a 0d0a16
+empty|Nobody home|hat exit,face window,back door,shoe slip|fall c9b36a 1f8a5a fff3cc
+body|Spare parts|hat brain,face more,back lungs|rise c8413f ffb0a0 fff2c8`.split('\n').map(l => { const [id, name, parts, fx] = l.split('|'), [how, ...c] = fx.split(' '); return { id, name, parts: parts.split(',').map(p => p.split(' ')), how, colors: c.map(q => parseInt(q, 16)) }; });
   const wears = (w, s) => s.parts.every(([k, v]) => String(w[k]) === v), setOf = w => SETS.find(s => wears(w, s)) || null;
-  return { SHOES, SETS, wears, setOf };
+  return { PAY: 500, SHOES, SETS, wears, setOf };
 })();

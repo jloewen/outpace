@@ -29,7 +29,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `lv_d.js` | First Steps and the other levels made from those blocks, one line of text each |
 | `lv_e.js` | Rails and moving things: their blocks and levels |
 | `lv_f.js`, `lv_g.js` | Surf ramps, balloons, ropes, city blocks, doors that lead elsewhere, the surf and city levels, monuments |
-| `surreal.js` | The huge things in the distance that move and watch you |
+| `surreal.js` | The huge things in the distance: creatures that stand and watch in some levels, and a train far off in the fog |
 | `rivals.js`, `rivals_d.js` | The four rivals and the lines they run |
 | `endless.js` | The endless run |
 | `tricks.js` | The 22 tricks and the page where you pick three |
@@ -40,7 +40,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `title.js` | The starting screen: which maps turn in the background, the wipes, and its lettering. `Title.add` takes more maps |
 | `worlds.js` | Making your own sandbox: ready-made worlds, sky, rules and world codes |
 | `events.js` | Sandbox weather, disasters, rare events and the items they leave |
-| `home.js` | Your house: its rooms, the doors that lead to levels, and its page in the menu |
+| `home.js` | Your house: a building you walk around in that grows new rooms as you explore, its beds and its Casino door, and its page in the menu |
 | `furnish.js` | Building in the house, full screen: furniture, doors, rooms and colors. Drag things in, around and back |
 | `rank.js` | Experience, levels and the stars you spend |
 | `finds.js` | The hidden thing in every level |
@@ -50,7 +50,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `records.js` | Results of everything timed or scored, with game version, world and rules, ready for a shared board |
 | `courses.js` | Races you lay out yourself in the sandbox |
 | `train.js` | The train in the sandbox, and the hatch in its roof |
-| `nook.js` | Small rooms behind doors that look slightly wrong, and the inside of the train |
+| `nook.js` | The rooms behind doors that look slightly wrong, the long Casino hallway, and the inside of the train |
+| `dream.js` | The dream: go to sleep in a bed. What you do not look at changes |
 | `guide.js` | What a locked thing is and how to open it, and one short card when something opens |
 | `howto.js` | How to play: small moving scenes and a practice strip |
 | `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
@@ -61,7 +62,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `social.js` | Leaderboards, friends, ghosts and sharing. A run is sent as the keys that were pressed, and played back before it counts |
 | `net.js` | Playing together: the part a server will plug into. Two windows on one computer can already race (Settings, Dev mode, Test room) |
 | `feedback.js` | The feedback page and its file |
-| `presets.js` | Settings in one go, and keys laid out like other games |
+| `presets.js`, `tune.js` | Settings in one go, keys laid out like other games, and "Optimize for this computer", which times the game and asks before it changes anything |
 | `tour.js` | The first-time tutorials: one list of words per page and place |
 | `clips.js` | Sounds from your own files for the music editor |
 | `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |
@@ -77,7 +78,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `tables.js` | The games in the Casino, and its four floors |
 | `prove.js`, `bot.js` | The designer's "Can it be finished?" check, and playing a run back to see if its time is real |
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
-| `replay.js` | Recording, packing and playing back runs |
+| `replay.js` | Recording, packing and playing back runs, and what a ghost does after the finish |
 | `wear.js` | Everything to wear, and the wardrobe page |
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |

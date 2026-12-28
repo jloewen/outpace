@@ -35,7 +35,7 @@ const TUNE = {
   trickTime: 0.6,                          // seconds a trick takes. Touch anything before it is over and you fall
   drift: 9, driftFrom: 50, driftFull: 115, // a slide that keeps turning: the most it pays, and how many meters of it before it pays anything, and before it pays all
   push: 1, thin: 1.5, thinFrom: 25, lights: 0.4, strip: 0.75, hoopLow: 0.75,             // how much every boost pays: dashes, wall jumps, landings, drifts and hoops, then speed strips, then the least a hoop leaves you with
-  strafe: 1.5, strafeAcc: 50, sideTurn: 0.5, strafeCap: 95,  // air strafing: hold left or right alone and turn with it. The first number is what a turn pays, the second how sharp it may be, the third where it stops paying
+  strafe: 1.5, strafeAcc: 50, sideTurn: 0.5, strafeCap: 95, carve: 0.45,  // air strafing: hold left or right alone and turn with it. The first number is what a turn pays, the second how sharp it may be, the third where it stops paying. carve = how much tighter a smooth turn is, on the ground and in the air. It keeps your speed
   surfAcc: 170, surfRise: 9, surfPush: 40,  // surf ramps: grip, how fast you climb or drop when you press into or away from the slope, and the speed they bring you up to by themselves
   rubber: 0,                               // sandbox only: how much of a fall the ground gives back
   airLoss: 0.12,                           // how fast speed past `soft` bleeds off in the air
@@ -80,7 +80,7 @@ class Player {
     this.dashT = -1; this.dashAir = false; this.dashSpd = 0; this.dir = { x: 0, z: -1 }; this.dashCd = 0;
     this.slide = false; this.slideCd = 0; this.slideMin = 0;
     this.wall = null; this.wallT = 0; this.wallAge = 9; this.wallRun = 0; this.wallLock = 0; this.wallHops = 0; this.lastWall = null; this.fat = 1; this.pre = { x: 0, z: 0 };
-    this.ice = this.mag = this.charge = this.bumpT = this.surf = 0; this.surfN = this.surfI = null; this.rope = null; this.ropeLock = 0; this.bal = {}; this.strafed = 0; this.surfOn = 0; this.loose = 0; this.man = null; this.hang = null; this.lead = 0; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.rail = null; this.railLock = 0; this.lastRail = null; this.trick = null; this.trickBuf = 0; this.tricks = 0; this.lastTrick = ''; this.ceil = 0; this.ceilKey = null; this.drift = 0; this.driftWay = 0; this.driftN = 0; this.driftGap = 0; this.head = this.bend = 0; this.plunge = 0; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
+    this.ice = this.mag = this.charge = this.bumpT = this.surf = 0; this.surfN = this.surfI = null; this.rope = null; this.ropeLock = 0; this.bal = {}; this.strafed = 0; this.sway = this.lookV = 0; this.lookA = null; this.surfOn = 0; this.loose = 0; this.man = null; this.hang = null; this.lead = 0; this.ledgeT = 0; this.ledgeLock = 0; this.crash = null; this.rag = null; this.rail = null; this.railLock = 0; this.lastRail = null; this.trick = null; this.trickBuf = 0; this.tricks = 0; this.lastTrick = ''; this.ceil = 0; this.ceilKey = null; this.drift = 0; this.driftWay = 0; this.driftN = 0; this.driftGap = 0; this.head = this.bend = 0; this.plunge = 0; this.getup = 0; this.chain = 0; this.still = 0; this.padN = 0; this.solid = 0; this.hoopId = 0; this.hoopT = 0; this.ride = 0; this.shield = 0; this.inWind = null; this.combo = 0; this.comboT = 0; this.comboLog = []; this.comboTop = 0; this.hoopSg = 0; this.hoopStr = null; this.rush = null; this.corner = false; this.carry = 0; this.soft = false; this.slowT = 0; this.jet = null; this.heavy = 0; this.lat = 0; this.threads = 0; this.drop = this.dropLock = this.dove = this.deep = this.sink = false; this.clean = this.cleanV = this.cleanCd = this.landN = this.pool = 0; this.quick = 4; this.deck = null;
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get dashFrac() { return this.dashT < 0 ? -1 : this.dashT / (this.dashAir ? TUNE.airDashTime : TUNE.dashTime); }
@@ -462,6 +462,12 @@ class Player {
   }
   blockedAbove() { return !!World.ray(this.p.x, this.p.y + 0.5, this.p.z, 0, 1, 0, 1.4); }
 
+  // How cleanly you are carving, 0 to 1: left or right alone, and the view turning the same way without a jerk
+  carve(wx, wz, wl, dt) {
+    const v = this.v, a = wl ? Math.atan2(wx, wz) : null, was = this.lookA, on = wl && this.inp.side && was !== null && was !== undefined && this.speed > 14; this.lookA = this.inp.side ? a : null; let k = 0;
+    if (on) { const d = Math.atan2(Math.sin(a - was), Math.cos(a - was)) / dt, side = Math.sign(v.z * wx - v.x * wz) || 1; this.lookV = (this.lookV || 0) + (d * side - (this.lookV || 0)) * Math.min(1, dt * 10); k = Math.max(0, Math.min(1, (this.lookV - 0.25) / 0.9)) * (this.lookV > 7 ? 0 : 1); } else this.lookV = 0;
+    this.sway += (k - this.sway) * Math.min(1, dt * 12); if (this.sway < 0.001) this.sway = 0;
+  }
   // Rotate horizontal velocity toward a direction without changing its length
   steer(wx, wz, rate, dt) {
     const v = this.v, a = Math.atan2(v.x, v.z), b = Math.atan2(wx, wz);
@@ -469,6 +475,7 @@ class Player {
     const s = this.speed; v.x = Math.sin(a + d) * s; v.z = Math.cos(a + d) * s;
   }
   runMove(wx, wz, wl, dt) {
+    this.carve(wx, wz, wl, dt);
     const T = TUNE, v = this.v, n = this.n, s = this.speed, top = this.top;
     // Too steep to run: momentum drains, then you slide back down
     if (n.y < T.steep) {
@@ -477,7 +484,7 @@ class Player {
     }
     if (s > top * 1.02 && wl) {
       const dot = (v.x * wx + v.z * wz) / s;
-      if (dot > -0.3) { this.steer(wx, wz, (this.ice > 0 ? 1.4 : 5) * (this.inp.side ? T.sideTurn : 1), dt); this.setH(v.x, v.z, Math.max(top, s - T.overDecay * (this.ice > 0 ? 0 : this.corner ? 0.1 : 1) * dt)); } // corners barely cost you speed
+      if (dot > -0.3) { this.steer(wx, wz, (this.ice > 0 ? 1.4 : 5) * (this.inp.side ? T.sideTurn * (1 + T.carve * this.sway) : 1), dt); this.setH(v.x, v.z, Math.max(top, s - T.overDecay * (1 - this.sway) * (this.ice > 0 ? 0 : this.corner ? 0.1 : 1) * dt)); } // corners barely cost you speed
       else this.setH(v.x, v.z, s - T.stop * (this.ice > 0 ? 0.08 : 1) * dt);
     } else {
       const dx = wx * top * wl - v.x, dz = wz * top * wl - v.z, d = Math.hypot(dx, dz), m = (wl ? T.accel * (this.ice > 0 ? 0.3 : 1) * (this.inp.side && s > 6 ? T.sideTurn : 1) : T.stop * (this.ice > 0 ? 0.03 : 1)) * dt;
@@ -496,6 +503,7 @@ class Player {
     v.x *= k; v.y *= k; v.z *= k;
   }
   airMove(wx, wz, wl, dt) {
+    this.carve(wx, wz, wl, dt);
     const T = TUNE, v = this.v, s = this.speed;
     // Long falls drift gently toward the next island, so you never drop forever
     if (v.y < -34 && this.airT > 1 && this.dashT < 0 && !this.drop) {
@@ -506,7 +514,7 @@ class Player {
     const B = this.bank; if (B && (B.t -= dt) > 0) { const d = wx * B.x + wz * B.z; if (d < 0) { wx -= B.x * d; wz -= B.z * d; wl = Math.hypot(wx, wz); if (wl < 0.05) { v.x += B.x * 6 * dt; v.z += B.z * 6 * dt; return; } wx /= wl; wz /= wl; } }
     if (this.surf > 0) return this.surfMove(wx, wz, wl, dt);
     if (!wl) { this.setH(v.x, v.z, Math.max(0, s - (T.strafe ? 0.5 : 3) * dt)); return; }
-    if (T.strafe && this.inp.side && s > 7 && this.wallLock <= 0) { this.strafe(wx, wz, T.strafe, T.strafeAcc, dt); const g = this.speed; if (g > s) this.strafed += g - s; if (g > T.soft * this.mult) this.setH(v.x, v.z, g - (g - T.soft * this.mult) * T.airLoss * 0.5 * dt); if (this.strafed > 3.5) { this.strafed = 0; this.emit('strafe'); } return; }
+    if (T.strafe && this.inp.side && s > 7 && this.wallLock <= 0) { this.strafe(wx, wz, T.strafe, T.strafeAcc, dt); if (this.sway > 0) this.steer(wx, wz, T.carve * this.sway, dt); const g = this.speed; if (g > s) this.strafed += g - s; if (g > T.soft * this.mult) this.setH(v.x, v.z, g - (g - T.soft * this.mult) * T.airLoss * 0.5 * (1 - 0.85 * this.sway) * dt); if (this.strafed > 3.5) { this.strafed = 0; this.emit('strafe'); } return; }
     const ctl = this.wallLock > 0 ? 0.25 : 1;
     const top = this.top; if (s > top && (v.x * wx + v.z * wz) > -0.2 * s) { this.steer(wx, wz, T.airTurn * ctl, dt); this.setH(v.x, v.z, Math.max(top, this.speed - (0.8 + Math.max(0, s - T.soft * this.mult) * T.airLoss) * dt)); }
     else { const dx = wx * top * wl - v.x, dz = wz * top * wl - v.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, T.airAccel * ctl * dt / d); v.x += dx * k; v.z += dz * k; }

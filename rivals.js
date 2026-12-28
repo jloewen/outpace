@@ -29,10 +29,35 @@ const Rivals = (() => {
   }
   // Rival k (0 Prism to 3 Bronze) on level d, as a recording like any other. T is the time to beat
   function get(d, k, T) {
-    const key = d.id + (d.line ? d.line[1].slice(0, 40) : '') + k; if (kept.has(key)) return kept.get(key); if (!has(d)) return null; const L = lines(d).sort((a, b) => Math.abs(Math.log(T * RATE / (a.n - 1))) - Math.abs(Math.log(T * RATE / (b.n - 1))))[0], o = { ...fit(L, T), t: T, rev: Levels.rev(d), ev: [], rags: {}, who: { ...WHO[k], name: nameOf(d, k) } }; if (kept.size > 8) kept.clear(); kept.set(key, o); return o;
+    const key = d.id + (d.line ? d.line[1].slice(0, 40) : '') + k; if (kept.has(key)) return kept.get(key); if (!has(d)) return null; const L = lines(d).sort((a, b) => Math.abs(Math.log(T * RATE / (a.n - 1))) - Math.abs(Math.log(T * RATE / (b.n - 1))))[0], o = { ...fit(L, T), t: T, rev: Levels.rev(d), rank: k, ev: [], rags: {}, who: { ...WHO[k], name: nameOf(d, k) } }; if (kept.size > 8) kept.clear(); kept.set(key, o); return o;
+  }
+  // The quickest rival shows off: hops on the straights, kicks off walls that are close enough, and does a trick in every stretch of air long enough for one.
+  // All of it is what a runner can do (the same jump, the same wall jump, the same time for a trick), and it is never quicker or slower for it. Needs the level to be there, to look for walls and ceilings
+  const SHOW = ['back', 'twist', 'left', 'star', 'barrel', 'right', 'heli', 'layout', 'spin', 'kick', 'scorpion', 'front'], shown = new WeakMap();
+  function flair(t) {
+    const W = typeof World !== 'undefined' && World.course; if (!t || t.rank !== 0 || t.ran || !W) return t; const old = shown.get(t); if (old && old.W === W) return old.o;
+    const H = t.hz, n = t.n, S = t.rows, R = S.slice(), ID = Object.keys(Player.TRICKS), ev = [...t.ev], P = (i, c) => S[i * N + c], ON = i => P(i, 9) & 1 && (P(i, 8) === 0 || P(i, 8) === 2), G = 13, len = (x, y, z) => Math.hypot(x, y, z), hits = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = len(...d); return l > 0.05 && !!World.ray(...a, d[0] / l, d[1] / l, d[2] / l, l); }; let k = 0, count = 0;
+    const trick = (i, last) => { const s = Math.ceil(0.6 * H); if (i + s >= last) return i; const id = SHOW[k++ % SHOW.length], q = ID.indexOf(id); for (let j = 0; j < s; j++) R[(i + j) * N + 19] = 1 + q + Math.min(0.96, j / H / 0.6); ev.push([i, 'trick', Player.TRICKS[id]], [i + s, 'trickDone', 0]); count++; return i + s; };
+    // How high after u seconds: a jump, and with a wall in it a second push at its top
+    const plain = u => u < 0.5 ? G * u - 13 * u * u : 3.25 - 18 * (u - 0.5) ** 2, wall = u => u < 0.5 ? plain(u) : u < 1.077 ? 3.25 + 15 * (u - 0.5) - 13 * (u - 0.5) ** 2 : 7.577 - 18 * (u - 1.077) ** 2, LONG = 1.725, SHORT = 0.925;
+    function hop(i, end) {
+      const v = Math.hypot(P(i, 3), P(i, 5)); if (v < 9) return 0; const steady = m => { if (i + m >= end) return false; for (let j = i; j <= i + m; j++) if (Math.abs(P(j + 1, 1) - 2 * P(j, 1) + P(j - 1, 1)) > 0.4 || len(P(j + 1, 0) - P(j, 0), P(j + 1, 1) - P(j, 1), P(j + 1, 2) - P(j, 2)) > 14) return false; return true; };
+      const go = (T, up, side, reach) => { const m = Math.ceil(T * H); if (!steady(m)) return null; const L = []; let was = null; for (let j = 0; j <= m; j++) { const u = j / H, h = Math.max(0, up(u)), f = v2(i + j), w = !side ? 0 : reach * (u < 0.5 ? Math.sin(u * Math.PI) : 0.5 + 0.5 * Math.cos(Math.min(1, (u - 0.5) / (T - 0.6)) * Math.PI)), q = [P(i + j, 0) - f[1] * side * w, P(i + j, 1) + h, P(i + j, 2) + f[0] * side * w], c = [q[0], q[1] + 0.95, q[2]]; if (j && j < m && (World.ray(c[0], c[1], c[2], 0, 1, 0, 1.3) || was && hits(was, c))) return null; was = c; L.push(q); } return L; };
+      const v2 = j => { const x = P(j, 3), z = P(j, 5), l = Math.hypot(x, z) || 1; return [x / l, z / l]; }, top = Math.round(0.5 * H); let L = null, side = 0;
+      if (i + top < n - 2) for (const s of k % 2 ? [1, -1] : [-1, 1]) { const f = v2(i + top), r = World.ray(P(i + top, 0), P(i + top, 1) + 4.1, P(i + top, 2), -f[1] * s, 0, f[0] * s, 4); if (!r || r.t < 0.8) continue; L = go(LONG, wall, s, r.t - 0.5); if (L) { side = s; break; } }
+      if (!L) L = go(SHORT, plain, 0, 0); if (!L) return 0; const m = L.length - 1; L.forEach((q, j) => { const b = (i + j) * N; for (let c = 0; c < 3; c++) R[b + c] = q[c]; if (j && j < m) { R[b + 8] = 1; R[b + 9] = 0; } });
+      if (side) { const f = v2(i + top), b = (i + top) * N; R[b + 8] = 4; R[b + 9] = 256 | 8; R[b + 10] = f[1] * side; R[b + 11] = -f[0] * side; ev.push([i + top + 1, 'walljump', 0]); } ev.push([i, 'jump', 0]); trick(side ? i + top + 2 : i + 1, i + m); return m;
+    }
+    for (let i = 2; i < n - 3;) {
+      if (ON(i)) { let e = i; while (e < n - 3 && ON(e + 1)) e++; let j = i + 1; while (j < e - 4) { const m = hop(j, e); j += m ? m + 2 + count % 3 : 2; } i = e + 1; continue; }
+      if (P(i, 8) === 9) { let e = i; while (e < n - 3 && P(e + 1, 8) === 9) e++; let j = i + 2; while (j < e) { const q = trick(j, e); if (q === j) break; j = q + Math.round(0.7 * H); } i = e + 1; continue; }
+      if (P(i, 8) === 1 && !(P(i, 9) & 1)) { let e = i; while (e < n - 3 && P(e + 1, 8) === 1 && !(P(e + 1, 9) & 1)) e++; let j = i + 1; while (j < e) { const q = trick(j, e); if (q === j) break; j = q + 2; } i = e + 1; continue; } i++;
+    }
+    for (let i = 1; i < n - 1; i++) if (R[i * N] !== S[i * N] || R[i * N + 1] !== S[i * N + 1] || R[i * N + 2] !== S[i * N + 2]) for (let c = 0; c < 3; c++) R[i * N + 3 + c] = (R[(i + 1) * N + c] - R[(i - 1) * N + c]) * H / 2;
+    const o = { ...t, rows: R, ev, tricks: count }; shown.set(t, { W, o }); return o;
   }
   const has = d => !!(d.line || !d.mine && Rivals.DATA[d.id] && Rivals.DATA[d.id][0] === Levels.rev(d));
   // When this recording goes through each gate, for the counter while you watch it
   function splits(t, gates) { const S = [0]; let j = 1; for (let n = 1; n < gates.length; n++) { const g = gates[n], side = i => [0, 1, 2].reduce((s, c) => s + (t.rows[i * N + c] - g.p[c]) * g.n[c], 0), near = i => Math.hypot(t.rows[i * N] - g.p[0], t.rows[i * N + 1] - g.p[1], t.rows[i * N + 2] - g.p[2]) < 70; let i = j; while (i < t.n && !(side(i - 1) <= 0 && side(i) > 0 && near(i))) i++; if (i >= t.n) S.push(n === gates.length - 1 ? t.t : 0); else { S.push(t.rows[i * N + 21]); j = i; } } return S; }
-  return { WHO, NAMES, nameOf, DATA: {}, get, has, splits };
+  return { WHO, NAMES, nameOf, flair, DATA: {}, get, has, splits };
 })();

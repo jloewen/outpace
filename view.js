@@ -1,7 +1,9 @@
 // Everything you see: streamed voxel world, stickman runner, effects, camera, pixel filter.
 THREE.ColorManagement.enabled = true;
 const View = (() => {
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.debug.checkShaderErrors = false; // asking for errors makes the graphics card stop and wait
+  // What is hidden is not worked out either: rivals that are not here, props that are put away. It catches up the moment it shows again
+  { const O = THREE.Object3D.prototype, all = O.updateMatrixWorld; O.updateMatrixWorld = function (force) { if (!this.visible && !this.isCamera) { this.matrixWorldNeedsUpdate = true; return; } all.call(this, force); }; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
   document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, 0.2, 1500);
@@ -56,6 +58,7 @@ const View = (() => {
           float dash=step(fract(r*(.7+h*.5)-tm*(1.4+h*1.6)+h*7.),.2+.25*prism),ln=step(.86-.24*prism,rnd(sg+40.))*dash*smoothstep(.55,1.1,r+h*.15);
           c=mix(c,mix(vec3(1.),rain(hue+h*.4)*.75+.25,prism),min(.85,ln*heat*(.35+.4*prism))); // streaks flying past the edges
         }
+        c*=mix(vec3(.74,.69,.9),vec3(.93,.905,.97),smoothstep(.04,.76,dot(c,vec3(.3,.59,.11)))); // a little darker all over, and the shadows lean toward violet
         if(cbOn>.5)c=clamp(cb*c,0.,1.);float l=cols;c=floor(c*l+.5+bayer(p)*.4*dithK)/l;gl_FragColor=vec4(c,1.);}` });
   let tinted = null; const PU = post.uniforms, quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post), flatCam = new THREE.Camera(); quad.frustumCulled = false;
   let pixNow = 0;
@@ -75,7 +78,7 @@ const View = (() => {
   // The sky slowly changes with height, so you can feel how far you've climbed or dropped. [above, horizon, below]
   const SKIES = [[0x4a9fe8, 0xdcf1f6, 0x9cc9ea], [0x5f86e4, 0xffe3cf, 0xf2b3a6], [0x4a5cc0, 0xd2c3f4, 0x8f88d6], [0x2fa3b8, 0xdaf6e6, 0x83cdc6], [0x4478d6, 0xfff1c9, 0xf1cd90]].map(a => a.map(c => new THREE.Color(c)));
   const U = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uFar: { value: 480 }, uCam: { value: cam.position }, uPat: { value: 1 }, uNight: { value: 0 }, uEdge: { value: new THREE.Vector4(0, 0, -1, 0) } };
-  const SKYGL = 'uniform vec3 uA,uB,uG;uniform float uFar;uniform vec4 uEdge;vec3 skyCol(float h){return h>0.?mix(uB,uA,pow(min(1.,h),.65)):mix(uB,uG,pow(min(1.,-h),.6));}\n';
+  const SKYGL = 'uniform vec3 uA,uB,uG;uniform float uFar;uniform vec4 uEdge;vec3 skyCol(float h){vec3 uH=uB*vec3(.9,.86,.96);return h>0.?mix(uH,uA,pow(min(1.,h),.65))*mix(vec3(1.),vec3(.72,.68,.88),min(1.,h*1.7)):mix(uH,uG,pow(min(1.,-h),.6));}\n';
   // [sun color, sun strength, sky-light strength] for each kind of weather
   const LAMPS = { day: [0xfff0d6, 0.52, 0.66], dawn: [0xffd9c2, 0.55, 0.62], dusk: [0xffa98a, 0.5, 0.56], mist: [0xffffff, 0.28, 0.8], storm: [0xcfe0ff, 0.36, 0.58], odd: [0xfff4e6, 0.48, 0.66], gold: [0xffc877, 0.66, 0.58], night: [0xa9bcff, 0.3, 0.4, 0x6a6a9c], dark: [0x8fa2ff, 0.16, 0.24, 0x4a4a7a], neon: [0xe4dcff, 0.44, 0.74], plain: [0xffffff, 0.3, 0.98, 0xd3d8e2] }, under = new THREE.Color(0xa9a3c4); let lamp = LAMPS.day, dusky = 0; const lampC = new THREE.Color(0xfff0d6);
   const tint = [new THREE.Color(), new THREE.Color(), new THREE.Color()]; let clear = 1, tintK = 0, tintTo = 0, tintNew = true;
@@ -96,7 +99,7 @@ const View = (() => {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: U,
     vertexShader: 'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: SKYGL + 'varying vec3 q;void main(){gl_FragColor=vec4(skyCol(normalize(q).y),1.);}'
+    fragmentShader: SKYGL + 'varying vec3 q;void main(){vec3 n=normalize(q),a=abs(n),c=skyCol(n.y);float m=max(a.x,max(a.y,a.z));vec2 u=(a.y==m?n.xz:a.x==m?n.zy+7.:n.xy+13.)/m*34.;vec2 g=floor(u),f=fract(u);float r=fract(sin(dot(g,vec2(41.3,289.1)))*4375.5);vec2 o=abs(f-vec2(.3+.4*fract(r*17.),.3+.4*fract(r*31.)));if(r>.9)c+=vec3(.6,.55,.8)*step(max(o.x,o.y),.05+.07*fract(r*53.))*smoothstep(.06,.4,n.y)*(1.1-dot(c,vec3(.33)));gl_FragColor=vec4(c,1.);}'
   }));
   sky.renderOrder = -2; sky.frustumCulled = false; scene.add(sky);
 
@@ -205,7 +208,7 @@ const View = (() => {
   }
   // The huge things far away (surreal.js)
   const horizon = new THREE.Color(), gone0 = { v: { x: 0, z: 0 }, ground: true };
-  function giants(pl, dt) { if (typeof Surreal === 'undefined') return; const kind = C.giants === false || C.wide || C.from ? '' : Surreal.pick(World.course, World.course ? null : C.zoneNow); if (!kind) return Surreal.hide(); let at; if (World.course) { const R = World.course.route, a = R[0], b = R[Math.min(R.length - 1, World.course.one || 1e9) - 1] || a, m = R[R.length >> 1], q = Math.hypot(b[0] - a[0], b[2] - a[2]) > 200 ? b : m; at = Math.atan2(a[0] - q[0], a[2] - q[2]) + 0.3; } horizon.copy(U.uB.value).lerp(U.uA.value, 0.25); Surreal.draw({ scene, cam, reach: C.far, sky: horizon, kind, where: World.course ? World.course.def.id : C.zoneNow && C.zoneNow.id, pal: C.pal && { mat: World.course ? World.course.zone.mat : C.zoneNow && C.zoneNow.mat }, at, p: pl || gone0, look: C.look, still: C.still, dt, clock }); }
+  function giants(pl, dt) { if (typeof Surreal === 'undefined') return; const kind = C.giants === false || C.wide || C.from ? '' : Surreal.pick(World.course, World.course ? null : C.zoneNow); if (!kind) return Surreal.hide(); let at; if (World.course) { const R = World.course.route, a = R[0], b = R[Math.min(R.length - 1, World.course.one || 1e9) - 1] || a, m = R[R.length >> 1], q = Math.hypot(b[0] - a[0], b[2] - a[2]) > 200 ? b : m; at = Math.atan2(a[0] - q[0], a[2] - q[2]) + 0.3; } horizon.copy(U.uB.value).lerp(U.uA.value, 0.25); Surreal.draw({ level: World.course ? String((World.course.def.base || World.course.def).id).split("~")[0] : "", scene, cam, reach: C.far, sky: horizon, kind, where: World.course ? World.course.def.id : C.zoneNow && C.zoneNow.id, pal: C.pal && { mat: World.course ? World.course.zone.mat : C.zoneNow && C.zoneNow.mat }, at, p: pl || gone0, look: C.look, still: C.still, dt, clock }); }
   const clearOf = m => { const s = m.geometry.boundingSphere; const E = C.from || pos; return Math.hypot(m.position.x + s.center.x - E.x, m.position.y + s.center.y - E.y, m.position.z + s.center.z - E.z) - s.radius < Math.max(U.uFar.value, C.wide || 0) + 25; }; // past this it is exactly sky color
   function show(b) { b.on = !!b.m; for (const c of b.has) if (c.near) b.on = false; if (b.m) b.m.visible = b.on && clearOf(b.m); for (const c of b.cells) c.m.visible = !(b.on && b.has.has(c)) && clearOf(c.m); }
   let todo = []; // bunches waiting to be put together: a couple each frame
@@ -272,19 +275,19 @@ const View = (() => {
   let slow = 0.016, ceiling = 1e9, judge = 0, best = 0.05, tryFar = 0, trySlow = 0;
   function adapt(dt) {
     if (C.wide) { U.uFar.value = C.haze || C.wide; post.uniforms.reach.value = C.haze * 1.5 || C.wide; wasWide = true; } // however slow this computer is
-    if (dt > 0.05) return; seenN++; if (dt > best * 1.4 && dt > 0.0055) lateN++; slow += (dt - slow) * 0.04; best = Math.min(best + 0.000002, Math.max(0.004, slow)); judge += dt;
+    if (dt > 0.05) return; seenN++; if (dt > best * 1.4 && dt > 0.0055) lateN++; slow += (dt - slow) * 0.04; best = Math.min(best + 0.0000001, Math.max(0.0025, slow)); judge += dt;
     if (judge > 0.8) {
       judge = 0; const budget = Math.max(best * 1.1, best > 1 / 58 ? 1 / 58 : 0); /* hold whatever rate this screen really runs at, not just 60 */
       // Frames that come late now and then don't show in the average, but you see them. If this very work takes up most of a frame, look less far
-      const late = lateN / Math.max(1, seenN) > 0.05 && work > best * 0.6; lateN = seenN = 0; if (late && !World.course && C.far > 420) { C.far *= 0.93; ceiling = C.far; tryFar = 0; }
-      else if (slow > budget * 1.12 && C.far > 350) {
+      const late = lateN / Math.max(1, seenN) > 0.05 && work > best * 0.6; lateN = seenN = 0; if (late && C.far > 240) { C.far *= 0.9; ceiling = C.far; tryFar = 0; }
+      else if (slow > budget * 1.12 && C.far > 220) {
         if (!tryFar) { tryFar = C.far; trySlow = slow; }
         if (C.far < tryFar * 0.75 && slow > trySlow * 0.93) { C.far = tryFar; best = slow; ceiling = 1e9; tryFar = 0; } // seeing less did not help, so the view is not what is slow: give it back
-        else { C.far *= 0.9; ceiling = C.far; if (slow < trySlow * 0.93) { tryFar = C.far; trySlow = slow; } }
+        else { C.far *= 0.86; ceiling = C.far; if (slow < trySlow * 0.93) { tryFar = C.far; trySlow = slow; } }
       } else if (slow <= budget && work < best * 0.5) { tryFar = 0; if (queue.length < 90) C.far += 60; }
-      ceiling += 3; C.far = Math.max(320, Math.min(C.limit, ceiling, C.far));
+      ceiling += 3; C.far = Math.max(200, Math.min(C.limit, ceiling, C.far));
       // Already seeing as little as it should and still slow: coarser shadows, then none
-      if (C.far > 330 || slow <= budget * 1.1) poor = 0; else if (++poor > 5 && thrift < 2) { poor = 0; best = slow; if (++thrift === 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } else sun.castShadow = false; }
+      if (C.far > 210 || slow <= budget * 1.1) poor = 0; else if (++poor > 5 && thrift < 2) { poor = 0; best = slow; if (++thrift === 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } else sun.castShadow = false; }
     }
     U.uPat.value = World.course ? 1 : C.pats; U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); if (C.wide) { U.uFar.value = C.haze || C.wide; wasWide = true; } else if (wasWide) { wasWide = false; U.uFar.value = (C.far - 70) * clear; } post.uniforms.reach.value = C.wide && C.haze ? C.haze * 1.5 : U.uFar.value;
   }
@@ -510,16 +513,17 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   const bones = []; root.traverse(o => { if (o.isGroup) bones.push([o, V3(), new THREE.Quaternion(), V3()]); });
   // As many of them as you like at once. Each has a body, a color and a stride of its own
   function racer() {
-  const own = rivalM.clone(), rivalG = new THREE.Group(), rivals = parts.map(o => { const m = new THREE.Mesh(o.geometry, own); m.matrixAutoUpdate = false; m.renderOrder = 1; rivalG.add(m); return m; }), RV = { stride: 0, face: Math.PI, stateB: 0, last: '', held: Math.random() * 0.08 }; rivalG.visible = false; scene.add(rivalG);
+  const own = rivalM.clone(), rivalG = new THREE.Group(), rivals = parts.map(o => { const m = new THREE.Mesh(o.geometry, own); m.matrixAutoUpdate = false; m.renderOrder = 1; rivalG.add(m); return m; }), RV = { stride: 0, face: Math.PI, stateB: 0, last: '', held: Math.random() * 0.03, beat: 0, shown: null, tween: 0, kind: '', turned: [0, 0, 0] }; rivalG.visible = false; scene.add(rivalG);
   // One of the four rivals has a color and things of their own on. Your own best run is plain blue
   const rivalK = rivalM.clone(); rivalK.defines = { OWN: 1 }; const rivalX = [hat, facing_, pack].map(o => { const m = new THREE.Mesh(new THREE.BufferGeometry(), rivalK); m.matrixAutoUpdate = false; m.renderOrder = 1; m.visible = false; rivalG.add(m); return { o, m }; }); let rivalW = 0;
   function rivalWear(who) { rivalW = who; own.uniforms.uC.value.setHex(who ? who.tint : 0x4dbdff).multiplyScalar(who ? 0.8 : 1); const w = who && Wear.clean(who.look); [['hat', 'h1', 'h2', Wear.HATS], ['face', 'f1', 'f2', Wear.FACES], ['back', 'b1', 'b2', Wear.BACKS]].forEach(([k, a, b, l], n) => put(rivalX[n].m, w ? Wear.boxes(w[k], w[a], w[b], l, undefined, k === 'face' ? Wear.boxes(w.hat, w.h1, w.h2) : null) : [])); }
   function rival(g, dt) {
-    rivalG.visible = !!g; if (!g) return; own.uniforms.uG.value = rivalK.uniforms.uG.value = C.ghostN || 1; if ((g.who || null) !== rivalW) rivalWear(g.who || null); const s = g.speed; RV.stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt; rivalG.position.set(g.p.x, g.p.y, g.p.z); if ((RV.held += dt) < 1 / C.fps) return; RV.held = 0;
-    const keep = [stride, face, flip, act, stateB]; for (const [o, p, q, k] of bones) { p.copy(o.position); q.copy(o.quaternion); k.copy(o.scale); }
-    RV.stateB = g.state === RV.last ? RV.stateB + 1 : 0; RV.last = g.state; stride = RV.stride; face = RV.face; flip = 0; act = ''; stateB = RV.stateB; if (s > 0.6) face = RV.face = Math.atan2(g.v.x, g.v.z);
-    strike(choose(g), g); root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { rivals[i].matrix.copy(o.matrixWorld); rivals[i].matrixWorldNeedsUpdate = true; }); for (const { o, m } of rivalX) if (m.visible) { m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate = true; }
-    [stride, face, flip, act, stateB] = keep; for (const [o, p, q, k] of bones) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); } root.updateMatrixWorld(true);
+    rivalG.visible = !!g; if (!g) return; own.uniforms.uG.value = rivalK.uniforms.uG.value = C.ghostN || 1; if ((g.who || null) !== rivalW) rivalWear(g.who || null); const s = g.speed; RV.stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt; rivalG.position.set(g.p.x, g.p.y, g.p.z); if ((RV.held += dt) < 1 / Math.max(C.fps, 30)) return; const turnK = 1 - Math.exp(-13 * RV.held); RV.held = 0; // smoother than your own runner: nothing of it lags behind your hands
+    const keep = [stride, face, flip, act, stateB, beat, shown, tween, kind, turned, C.act], ry = root.scale.clone(), rp = root.position.clone(); for (const [o, p, q, k] of bones) { p.copy(o.position); q.copy(o.quaternion); k.copy(o.scale); }
+    RV.stateB = g.state === RV.last ? RV.stateB + 1 : 0; RV.last = g.state; stride = RV.stride; flip = 0; act = ''; stateB = RV.stateB; beat = ++RV.beat; tween = RV.tween; kind = RV.kind; turned = RV.turned; C.act = null; if (s > 0.6) RV.face += angDelta(Math.atan2(g.v.x, g.v.z), RV.face) * turnK; face = RV.face;
+    // Every limb glides toward the pose it should be in, faster for a trick
+    { const t = choose(g), was = RV.shown, w = g.trick ? 0.6 : 0.42; if (was) for (const q in TWEEN) if (t[q] != null && was[q] != null) t[q] = was[q] + (t[q] - was[q]) * w; RV.shown = t; strike(t, g, true); } RV.turned = turned; root.position.set(0, 0, 0); root.updateMatrixWorld(true); parts.forEach((o, i) => { rivals[i].matrix.copy(o.matrixWorld); rivals[i].matrixWorldNeedsUpdate = true; }); for (const { o, m } of rivalX) if (m.visible) { m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate = true; }
+    [stride, face, flip, act, stateB, beat, shown, tween, kind, turned, C.act] = keep; for (const [o, p, q, k] of bones) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); } root.scale.copy(ry); root.position.copy(rp); root.updateMatrixWorld(true);
   }
   return rival; }
   const racers = []; function rival(L, dt) { const n = L ? L.length : 0; while (racers.length < Math.max(1, n)) racers.push(racer()); racers.forEach((f, k) => f(L && L[k] || null, dt)); }
@@ -838,10 +842,20 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     else if (e === 'impact') { burst(0xffffff, 3, pl.wall); puff(10, 5, 1); C.kick = -8; held = 1; }
     else if (e === 'crash') { puff(26, 7, 1); held = 1; } else if (e === 'grab' || e === 'getup') { puff(4, 1.5, e === 'grab' ? 1.6 : 0); held = 1; }
   }
+  // The way through a door that leads somewhere else: the world is drawn once more from where you would come out, and that picture fills the opening
+  let peerT = null, peerM = null; const peerV = V3(), peerF = new THREE.Frustum(), peerP = new THREE.Matrix4(), peerB = new THREE.Box3();
+  function peer(pl) {
+    const all = World.course && World.course.doors; if (peerM) peerM.visible = false; if (!all || C.wide) return; let best = null, bd = 170; for (const w of all) { if (w.type !== 'door' || Math.hypot(...w.off) < 1) continue; const x = (w.lo[0] + w.hi[0]) / 2 - cam.position.x, y = (w.lo[1] + w.hi[1]) / 2 - cam.position.y, z = (w.lo[2] + w.hi[2]) / 2 - cam.position.z; if (x * w.F[0] + z * w.F[1] < -1) continue; const d = Math.hypot(x, y, z); if (d < bd) { bd = d; best = w; } } if (!best) return;
+    if (!peerM) { peerT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); peerM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { t: { value: peerT.texture }, s: { value: new THREE.Vector2() } }, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D t;uniform vec2 s;void main(){gl_FragColor=vec4(texture2D(t,gl_FragCoord.xy/s).rgb,1.);}' })); peerM.frustumCulled = false; scene.add(peerM); }
+    const w = best, X = Math.abs(w.F[0]) > 0.5, cx = (w.lo[0] + w.hi[0]) / 2, cz = (w.lo[2] + w.hi[2]) / 2, wide = X ? w.hi[2] - w.lo[2] : w.hi[0] - w.lo[0], h0 = w.lo[1] + 1.5, h1 = w.hi[1] + 1; peerB.min.set(w.lo[0], w.lo[1], w.lo[2]); peerB.max.set(w.hi[0], w.hi[1], w.hi[2]); cam.updateMatrixWorld(); if (!peerF.setFromProjectionMatrix(peerP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).intersectsBox(peerB)) return;
+    peerM.position.set(cx - w.F[0] * 0.6, (h0 + h1) / 2, cz - w.F[1] * 0.6); peerM.scale.set(wide, h1 - h0, 1); peerM.rotation.y = Math.atan2(-w.F[0], -w.F[1]); if (peerT.width !== target.width || peerT.height !== target.height) peerT.setSize(target.width, target.height); peerM.material.uniforms.s.value.set(target.width, target.height);
+    const near = cam.near, seen = root.visible, sh = renderer.shadowMap.autoUpdate, reach = Math.max(near, bd - 9); peerV.copy(cam.position); cam.position.set(peerV.x + w.off[0], peerV.y + w.off[1], peerV.z + w.off[2]); cam.near = reach > 6 ? reach * 0.5 : near; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sky.position.copy(cam.position); root.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(peerT); renderer.render(scene, cam);
+    cam.position.copy(peerV); cam.near = near; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sky.position.copy(cam.position); root.visible = seen; renderer.shadowMap.autoUpdate = sh; peerM.visible = true;
+  }
   let sparkT = 0; function sparks(pl, dt) { if ((sparkT -= dt) > 0) return; const g = pl.state === 'grind', d = pl.state === 'slide' && pl.drift > 15; if (!g && !d) return; sparkT = 0.035; puff(g ? 1 : pl.drift > TUNE.driftFull ? 4 : pl.drift > TUNE.driftFrom ? 2 : 1, g ? 2.5 : 4); }
   function frame(pl, x, y, z, dt, real = dt) { // real = how long the frame took, whatever the game's own clock is doing
-    const began = performance.now(); clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); if (toys.length) moveToys(pl); rush(pl, dt); stream(pl, 3.5); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vaporOn(pl, dt); beltT.value = clock % 1000; pathM.uniforms.t.value = clock % 1000; if (glows) glows.visible = C.eff.path; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
-    PU.lineK.value = C.line; PU.dithK.value = C.dith; PU.cols.value = C.cols; if (sun.castShadow !== (C.shade && thrift < 2)) sun.castShadow = C.shade && thrift < 2; if (C.tint !== tinted) { tinted = C.tint; PU.cbOn.value = tinted ? 1 : 0; if (tinted) PU.cb.value.set(...tinted); } camera(pl, dt); edgeOf(); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true; work += ((performance.now() - began) / 1000 - work) * 0.05;
+    const began = performance.now(); clock += dt; pos.set(x, y, z); if (movers.length) moveAll(); if (toys.length) moveToys(pl); rush(pl, dt); stream(pl, Math.max(0.8, Math.min(3.5, best * 260))); adapt(real); animate(pl, dt); rival(C.rival, dt); speedFx(pl, dt); guide(pl, dt); vaporOn(pl, dt); beltT.value = clock % 1000; pathM.uniforms.t.value = clock % 1000; if (glows) glows.visible = C.eff.path; aura(); effects(pl, dt); sparks(pl, dt); landing(pl); sky2(clock); weather(clock); if (C.pix !== pixNow) resize();
+    PU.lineK.value = C.line; PU.dithK.value = C.dith; PU.cols.value = C.cols; if (sun.castShadow !== (C.shade && thrift < 2)) sun.castShadow = C.shade && thrift < 2; if (C.tint !== tinted) { tinted = C.tint; PU.cbOn.value = tinted ? 1 : 0; if (tinted) PU.cb.value.set(...tinted); } camera(pl, dt); edgeOf(); if (C.title) { PU.heat.value = PU.prism.value = 0; PU.wave.value.y = 0; } renderer.info.reset(); peer(pl); renderer.setRenderTarget(target); renderer.render(scene, cam); if (peerM) peerM.visible = false; renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = false; renderer.render(quad, flatCam); if (C.title) titleDraw(real); renderer.shadowMap.autoUpdate = true; work += ((performance.now() - began) / 1000 - work) * 0.05;
   }
   // Draw every effect once, out of sight, so the graphics card has them ready. Otherwise each one stalls the game the first time it shows, right when you're fastest
   function prime() {
@@ -860,5 +874,5 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
   const toScreen = p => { const r = renderer.domElement.getBoundingClientRect(), v = V3(...p).project(cam); return v.z > 1 ? null : [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
   let frameM = null; function outline(lo, hi, col = 0x3df0ff) { if (!lo) { if (frameM) frameM.visible = false; return; } if (!frameM) { frameM = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, fog: false }); for (let k = 0; k < 12; k++) { const e = new THREE.Mesh(cube, m); e.renderOrder = 50; frameM.add(e); } frameM.mat = m; scene.add(frameM); }
     frameM.visible = true; frameM.mat.color.set(col); const s = hi.map((v, i) => v - lo[i]), c = hi.map((v, i) => (v + lo[i]) / 2), t = Math.max(0.35, Math.max(...s) * 0.008); let k = 0; for (let a = 0; a < 3; a++) for (const p of [0, 1]) for (const q of [0, 1]) { const e = frameM.children[k++], b = (a + 1) % 3, d = (a + 2) % 3, P = [0, 0, 0], Z = [t, t, t]; P[a] = c[a]; P[b] = p ? hi[b] : lo[b]; P[d] = q ? hi[d] : lo[d]; Z[a] = s[a] + t; e.position.set(...P); e.scale.set(...Z); } }
-  return { bones: { chest, head }, ease: easeOn, get easing() { return !!easing; }, more: () => { whole = false; }, through, ray, toScreen, outline, block, holoWear, ready: () => whole, trail: wayLine, wayAt, dots, dotsShow, wear, party, ring: burst, beacon, facing: () => face, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+  return { canvas: renderer.domElement, bones: { chest, head }, ease: easeOn, get easing() { return !!easing; }, more: () => { whole = false; }, through, ray, toScreen, outline, block, holoWear, ready: () => whole, trail: wayLine, wayAt, dots, dotsShow, wear, party, ring: burst, beacon, facing: () => face, turn: yaw => { face = yaw + Math.PI; }, fill, course, H, BARRIER, cam, barrier, frame, event, look, region, meshOf, planes: Mesher.planes, visible: Mesher.visible, beside, shoot, C, renderer, scene, bunches, reload, stats: () => ({ cells: live.size, queued: queue.length, far: Math.round(C.far), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
 })();

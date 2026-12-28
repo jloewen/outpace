@@ -18,3 +18,14 @@ const Later = (() => {
   for (const t of ['click', 'input', 'change']) addEventListener(t, () => { on = false; });
   return { src, during, swap, get waiting() { return wait.size; } };
 })();
+// Trying a thing on by pointing at it. Sweeping over a row of things does nothing until the pointer rests for a moment, a gap between two
+// of them does not put the old look back, and only the last one counts. So nothing flickers, however fast you move
+// A page that marks what you just clicked must not scroll away under the mouse. With the keys or a controller it still scrolls to where you are
+if (typeof document !== 'undefined') { let byMouse = false; const real = HTMLElement.prototype.focus; document.addEventListener('pointerdown', () => { byMouse = true; }, true); document.addEventListener('keydown', () => { byMouse = false; }, true); HTMLElement.prototype.focus = function (o) { return real.call(this, o || (byMouse ? { preventScroll: true } : undefined)); }; }
+const Over = (() => {
+  const all = new WeakMap(); return (el, sel, show, back) => {
+    const m = all.get(el) || new Map(); all.set(el, m); let o = m.get(sel); if (o) { clearTimeout(o.t); return void Object.assign(o, { show, back, on: null, want: null }); }
+    o = { show, back, on: null, want: null, t: 0 }; m.set(sel, o); const go = () => { if (o.want === o.on || o.want && !o.want.isConnected) return; o.on = o.want; o.on ? o.show(o.on.dataset, o.on) : o.back(); }, plan = (b, ms) => { if (b === o.want) return; o.want = b; clearTimeout(o.t); o.t = setTimeout(go, ms); };
+    el.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') { const b = e.target.closest(sel); plan(b, b ? 45 : 180); } }); el.addEventListener('pointerleave', () => plan(null, 60)); el.addEventListener('click', () => { clearTimeout(o.t); o.on = o.want = null; }, true);
+  };
+})();

@@ -2,7 +2,7 @@
 // notices you. It never blocks anything, never changes how you move, and never touches a time. One switch turns the whole of it off, in the dev mode menu
 const Odd = (() => {
   // One line for each page. Whoever keeps the house wrote them
-  const LINES = { 's:sound': ['Zero is not silence.'], wipe: ['The rooms will still be there.'] };
+  const LINES = {};
   const pick = l => l[Math.floor(Math.random() * l.length)], sin = Math.sin, cos = Math.cos;
   let S = null, A = null, cv, g, line, wasPage = '', drawT = -1, wake = 0, mouse = [0.5, 0.5];
   const on = () => !S || S.odd !== false;

@@ -13,36 +13,34 @@ AI   Online boards and races (after that)
 QUESTIONS FOR YOU
 1. Is surfing smooth now?
 2. Is the flood too slow or too fast?
-3. Which horror is best? Which is annoying?
-4. Can you get inside the train? Too hard?
-5. Can you spot the wrong doors?
+3. The big things watching in levels: scary or annoying?
+4. Does the slide sound nice now?
+5. Is turning with A or D and the mouse good now?
 6. Real name and icon for a store page?
 
 
 ADD LATER (all AI)
 [ ] 1. Daily level, same for everyone
 [ ] 2. Build a level with a friend
-[ ] 3. A dream level: when you look away, it changes
-       It could be:
-       - a secret level, opened by a bed in your house
-       - one long hallway in the Casino, past the last floor
-       - a rare thing in the sandbox at night
-       - a room behind one of the wrong doors
-[ ] 4. A copy of you that runs next to you
+[ ] 3. A copy of you that runs next to you
        It is on the other side of a glass wall or a wet floor.
        It does what you do, but a bit late, and a bit wrong:
        it waves when you do not, or runs on when you stop.
        It never touches you. You just notice it.
-[ ] 5. Feed the cats, or do not
-[ ] 6. Flood tower with other floods: sand, fog, light
-[ ] 7. Hide from a watcher for a prize
-[ ] 8. Fix one broken Casino machine and keep it
-[ ] 9. The trainer meter in normal levels too
+[ ] 4. Feed the cats, or do not
+[ ] 5. Flood tower with other floods: sand, fog, light
+[ ] 6. Hide from a watcher for a prize
+[ ] 7. Fix one broken Casino machine and keep it
+[ ] 8. The trainer meter in normal levels too
        Trainers show a live bar: green when you turn or
        jump just right. This would let you turn it on
        in any level. Off unless you want it.
-[ ] 10. More rooms behind the wrong doors
-[ ] 11. A radio in the house
+[ ] 9. A radio in the house
+[ ] 10. A dream you fall into in the sandbox at night. Rare
+[ ] 11. More dreams, one for each bed
+[ ] 12. The far train stops one day. A door opens
+[ ] 13. The big watcher moves closer each time you fall
+[ ] 14. Somebody else is living in your house
 
 MAKE IT MORE ADDICTIVE (all AI)
 Quick wins
@@ -51,31 +49,28 @@ Quick wins
 [ ] 3. Each checkpoint turns green or red: ahead or behind
 [ ] 4. Sounds climb higher with every perfect move
 [ ] 5. A tiny freeze and flash on a perfect landing
-[ ] 6. Coins fly into your purse when you finish
 Always close to something
-[ ] 7. After a run, show the ONE thing you nearly have
-[ ] 8. Three small tasks a day, 2 minutes each
-[ ] 9. A track of 30 prizes that fills up as you play
-[ ] 10. Medals you can upgrade: beat prism, get a black one
-[ ] 11. Sets to finish: 5 of 6 hats makes you want the 6th
+[ ] 6. Three small tasks a day, 2 minutes each
+[ ] 7. A track of 30 prizes that fills up as you play
+[ ] 8. Medals you can upgrade: beat prism, get a black one
 Surprises
-[ ] 12. A rare gold level that is there for one run
-[ ] 13. A mystery box now and then after a good run
-[ ] 14. One secret in the sandbox that moves every day
-[ ] 15. A 1 in 500 thing that everyone will talk about
+[ ] 9. A rare gold level that is there for one run
+[ ] 10. A mystery box now and then after a good run
+[ ] 11. One secret in the sandbox that moves every day
+[ ] 12. A 1 in 500 thing that everyone will talk about
 One more run
-[ ] 16. Win streak: 3 bests in a row pays double
-[ ] 17. Next level starts by itself, if you want
-[ ] 18. "Just one more" button: a random level you are close on
-[ ] 19. Endless run shows your old best as a line ahead
+[ ] 13. Win streak: 3 bests in a row pays double
+[ ] 14. Next level starts by itself, if you want
+[ ] 15. "Just one more" button: a random level you are close on
+[ ] 16. Endless run shows your old best as a line ahead
 Come back tomorrow
-[ ] 20. A gift every day. Missing a day never takes it away
-[ ] 21. The house makes something new while you are gone
-[ ] 22. A new level of the week with its own board
+[ ] 17. A gift every day. Missing a day never takes it away
+[ ] 18. The house makes something new while you are gone
+[ ] 19. A new level of the week with its own board
 Other people
-[ ] 23. A friend beats your time: you race their ghost at once
-[ ] 24. Dare a friend with one link
-[ ] 25. Your best run as a short clip, ready to send
+[ ] 20. A friend beats your time: you race their ghost at once
+[ ] 21. Dare a friend with one link
+[ ] 22. Your best run as a short clip, ready to send
 
 MAYBE REMOVE
 [ ] 1. Menu shapes nobody picks (there are 6)

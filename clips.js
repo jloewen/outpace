@@ -4,6 +4,8 @@ const Clips = (() => {
   const num = (v, a, b, z) => Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : z, KNOBS = [['vol', 'Volume', 0, 100, 70], ['start', 'Starts at %', 0, 95, 0], ['len', 'Length %', 5, 100, 100], ['pitch', 'Pitch', -12, 12, 0], ['fade', 'Fade out %', 0, 100, 10]];
   const tx = (mode, f) => { if (db) try { f(db.transaction('s', mode).objectStore('s')); } catch { room = false; } };
   try { const q = indexedDB.open('outpace-sounds', 1); q.onupgradeneeded = () => q.result.createObjectStore('s', { keyPath: 'k' }); q.onsuccess = () => { db = q.result; tx('readonly', s => { s.getAll().onsuccess = e => { for (const c of e.target.result) if (KEYS.includes(c.k) && c.pcm && !all[c.k]) all[c.k] = c; heard(); }; }); }; q.onerror = () => { room = false; }; } catch { room = false; }
+  // Everything goes
+  const wipe = () => new Promise(done => { if (!db) return done(); try { const t = db.transaction('s', 'readwrite'); t.objectStore('s').clear(); t.oncomplete = t.onerror = t.onabort = done; setTimeout(done, 800); } catch { done(); } });
   const put = c => { delete made[c.k]; tx('readwrite', s => s.put(c)); };
   // Cut one out of a file. Resolves to its key, or says what is wrong
   async function load(file, ac) {
@@ -20,5 +22,5 @@ const Clips = (() => {
   function play(ac, k, t, to) { const b = piece(ac, k), c = all[k]; if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = 2 ** (c.pitch / 12); g.gain.value = (c.vol / 100) ** 1.6; s.connect(g).connect(to); s.start(t); }
   function set(k, n, v, keep) { const c = all[k], q = KNOBS.find(x => x[0] === n); if (!c) return; if (n === 'name') c.name = String(v).slice(0, 24) || 'Sound'; else if (q) c[n] = num(v, q[2], q[3], q[4]); delete made[k]; if (keep) put(c); }
   const remove = k => { delete all[k]; delete made[k]; tx('readwrite', s => s.delete(k)); };
-  return { KEYS, KNOBS, MOST, all, load, play, piece, set, remove, on: f => { heard = f; }, get kept() { return room; } };
+  return { wipe, KEYS, KNOBS, MOST, all, load, play, piece, set, remove, on: f => { heard = f; }, get kept() { return room; } };
 })();

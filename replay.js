@@ -58,18 +58,18 @@ const Replay = (() => {
   function show(t, time, p, C, run) {
     const H = t.hz || HZ, x = Math.max(0, Math.min(t.n - 1.001, time * H)), i = Math.floor(x), f = x - i, R = t.rows, a = i * N, b = Math.min(t.n - 1, i + 1) * N, g = c => R[a + c], mix = c => R[a + c] + (R[b + c] - R[a + c]) * f, h = 1 / H, jump = Math.hypot(R[b] - R[a], R[b + 1] - R[a + 1], R[b + 2] - R[a + 2]) > 8 + Math.hypot(R[a + 3], R[a + 4], R[a + 5]) * 0.12;
     // Curves through the samples at the speed it was going, so slow motion stays smooth
-    const curve = c => { if (jump) return R[a + c]; const p0 = R[a + c], p1 = R[b + c], d = p1 - p0, lim = v => Math.abs(v - d) > Math.abs(d) * 0.6 + 0.02 ? d : v, m0 = lim(R[a + c + 3] * h), m1 = lim(R[b + c + 3] * h), f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * p0 + (f3 - 2 * f2 + f) * m0 + (3 * f2 - 2 * f3) * p1 + (f3 - f2) * m1; };
+    const curve = c => { if (jump) return R[a + c]; const p0 = R[a + c], p1 = R[b + c], d = p1 - p0, lim = v => { const m = Math.abs(d) * 0.7 + 0.05; return d + Math.max(-m, Math.min(m, v - d)); }, m0 = lim(R[a + c + 3] * h), m1 = lim(R[b + c + 3] * h), f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * p0 + (f3 - 2 * f2 + f) * m0 + (3 * f2 - 2 * f3) * p1 + (f3 - f2) * m1; };
     p.p = { x: curve(0), y: curve(1), z: curve(2) }; p.v = jump ? { x: g(3), y: g(4), z: g(5) } : { x: mix(3), y: mix(4), z: mix(5) }; const F = g(9), on = k => !!(F & k);
-    p.state = STATES[g(8)] || 'air'; p.ground = on(1); p.dashAir = on(2); p.drop = on(4); p.wallRun = on(8) ? 1 : 0; p.ride = on(16) ? 1 : 0; p.getup = on(32) ? 0.2 : 0; const w = { x: g(10), y: 0, z: g(11) }; p.wall = on(256) || on(128) || on(1024) ? w : null; p.lastWall = w; p.crash = on(128) ? { hit: w } : null; p.hang = on(1024) ? {} : null; p.man = on(2048) ? { ledge: on(64) } : null; p.slide = p.state === 'slide'; { const k = g(19); p.trick = k >= 1 && TRICKS[Math.floor(k) - 1] ? { id: TRICKS[Math.floor(k) - 1], t: k % 1 } : null; }
-    p.inp = { x: g(12), z: g(13) }; p.dashT = g(14) < 0 ? -1 : g(14) * (p.dashAir ? TUNE.airDashTime : TUNE.dashTime); p.combo = Math.max(0, mix(15)); p.comboT = Math.max(0, mix(16)); p.grip = g(17); p.stam = g(18); p.hoopT = 0; p.inWind = null;
+    p.state = STATES[g(8)] || 'air'; p.ground = on(1); p.dashAir = on(2); p.drop = on(4); p.wallRun = on(8) ? 1 : 0; p.ride = on(16) ? 1 : 0; p.getup = on(32) ? 0.2 : 0; const w = { x: g(10), y: 0, z: g(11) }; p.wall = on(256) || on(128) || on(1024) ? w : null; p.lastWall = w; p.crash = on(128) ? { hit: w } : null; p.hang = on(1024) ? {} : null; p.man = on(2048) ? { ledge: on(64) } : null; p.slide = p.state === 'slide'; { let k = g(19); const k2 = R[b + 19]; if (!jump && k >= 1 && Math.floor(k2) === Math.floor(k) && k2 > k) k += (k2 - k) * f; p.trick = k >= 1 && TRICKS[Math.floor(k) - 1] ? { id: TRICKS[Math.floor(k) - 1], t: k % 1 } : null; }
+    p.inp = { x: g(12), z: g(13) }; p.dashT = g(14) < 0 ? -1 : (R[b + 14] >= 0 && !jump ? mix(14) : g(14)) * (p.dashAir ? TUNE.airDashTime : TUNE.dashTime); p.combo = Math.max(0, mix(15)); p.comboT = Math.max(0, mix(16)); p.grip = g(17); p.stam = g(18); p.hoopT = 0; p.inWind = null;
     const q = on(512) && t.rags[i]; p.rag = null; if (q) { const z = t.rags[i + 1] || q; p.rag = { q: Array.from({ length: 13 }, (_, k) => ({ x: p.p.x + (q[k * 3] + (z[k * 3] - q[k * 3]) * f) / 45, y: p.p.y + (q[k * 3 + 1] + (z[k * 3 + 1] - q[k * 3 + 1]) * f) / 45, z: p.p.z + (q[k * 3 + 2] + (z[k * 3 + 2] - q[k * 3 + 2]) * f) / 45 })) }; } else if (p.state === 'rag') p.state = 'air';
-    if (C) { C.yaw = mix(6); C.pitch = mix(7); C.idle = 0; } if (run) { run.at = Math.min(run.gates.length - 1, g(20)); run.t = jump ? g(21) : mix(21); }
+    if (C) { C.yaw = mix(6); C.pitch = mix(7); C.idle = 0; } if (run) { run.at = Math.min(run.gates.length - 1, g(20)); run.t = Math.min(t.end || 1e9, jump ? g(21) : mix(21)); }
     return i;
   }
   // ---------- ghosts: your best run of each level, to race against ----------
   const GHOST = 'driftline-ghost-', dropGhost = id => { try { localStorage.removeItem(GHOST + id); } catch {} };
-  // Kept as small as it can be: a third of the samples, and only what it takes to draw the figure. A run too long for the recorder has lost its start
-  const BARE = [6, 7, 15, 16, 17, 18, 19, 20], THIN = 3;
+  // Kept as small as it can be: half of the samples, and only what it takes to draw the figure. A run too long for the recorder has lost its start
+  const BARE = [6, 7, 15, 16, 17, 18, 20], THIN = 2;
   function thin(t) {
     if (t.rows[21] > 0.1) return null; let from = 0; while (from < t.n - 2 && !t.rows[(from + 1) * N + 21]) from++; const n = Math.ceil((t.n - from) / THIN) + 1, R = new Float32Array(n * N); for (let i = 0; i < n; i++) { const a = Math.min(t.n - 1, from + i * THIN) * N; R.set(t.rows.subarray(a, a + N), i * N); for (const c of BARE) R[i * N + c] = 0; }
     return { n, hz: HZ / THIN, d: pack(R, n) };
@@ -84,7 +84,7 @@ const Replay = (() => {
   // A best run as a code a friend can race: which level, which layout of it, the time, and the packed samples
   function code(id) { try { const o = JSON.parse(localStorage.getItem(GHOST + id)); return o ? ['driftrun', id, o.rev || 1, o.t.toFixed(3), o.n, o.hz, o.d].join(':') : ''; } catch { return ''; } }
   function fromCode(text) {
-    const m = /^\s*driftrun:([a-z]{1,20}):(\d{1,4}):(\d{1,4}\.\d{1,3}):(\d{1,5}):(\d{1,2}):([A-Za-z0-9+\/=]{8,200000})\s*$/.exec(text || ''); if (!m) return null; const o = { lv: m[1], rev: +m[2], t: +m[3], n: +m[4], hz: +m[5], d: m[6] }; if (o.n < 10 || o.n > MAX || o.hz !== HZ / THIN) return null;
+    const m = /^\s*driftrun:([a-z]{1,20}):(\d{1,4}):(\d{1,4}\.\d{1,3}):(\d{1,5}):(\d{1,2}):([A-Za-z0-9+\/=]{8,200000})\s*$/.exec(text || ''); if (!m) return null; const o = { lv: m[1], rev: +m[2], t: +m[3], n: +m[4], hz: +m[5], d: m[6] }; if (o.n < 10 || o.n > MAX || (o.hz !== HZ / THIN && o.hz !== 10)) return null;
     try { const R = unpack(o.d, o.n); for (let i = 0; i < R.length; i++) if (!Number.isFinite(R[i]) || Math.abs(R[i]) > 1e5) return null; } catch { return null; } return o;
   }
   const keepGhost = (id, o) => { try { localStorage.setItem(GHOST + id, JSON.stringify({ t: o.t, rev: o.rev, n: o.n, hz: o.hz, d: o.d })); return true; } catch { return false; } };
@@ -92,10 +92,20 @@ const Replay = (() => {
   const line = (t, every = 1) => { const l = []; for (let i = 0; i < t.n; i += every) l.push([t.rows[i * N], t.rows[i * N + 1], t.rows[i * N + 2]]); return l; };
   // When in the recording did its clock read s?
   // The run does not stop dead on the line: another half a second of running on, slower and slower, when it is watched
-  function tail(t) {
-    if (!t || t.ran || t.n < 3 || !(t.t || t.best || t.who)) return t; const H = t.hz || HZ, m = Math.round(H * 0.7), R = new Float32Array((t.n + m) * N); R.set(t.rows.subarray ? t.rows.subarray(0, t.n * N) : t.rows.slice(0, t.n * N)); const a = (t.n - 1) * N, v = [R[a + 3], R[a + 4], R[a + 5]], p = [R[a], R[a + 1], R[a + 2]]; let vy = R[a + 9] & 1 ? 0 : v[1];
-    for (let i = 1; i <= m; i++) { const b = a + i * N, k = 1 - 0.75 * i / m; for (let c = 0; c < N; c++) R[b + c] = R[a + c]; vy -= vy || !(R[a + 9] & 1) ? 34 / H : 0; p[0] += v[0] * k / H; p[2] += v[2] * k / H; let y = p[1] + vy / H; const f = typeof World !== 'undefined' && World.course ? World.below(p[0], p[1] + 1.5, p[2], 60) : null; if (f !== null && y <= f) { y = f; vy = 0; } p[1] = y; R[b] = p[0]; R[b + 1] = p[1]; R[b + 2] = p[2]; R[b + 3] = v[0] * k; R[b + 4] = vy; R[b + 5] = v[2] * k; const on = f !== null && y <= f + 0.05; R[b + 8] = on ? 0 : 1; R[b + 9] = on ? 1 : 0; R[b + 19] = 0; }
-    return { ...t, rows: R, n: t.n + m, secs: (t.n + m) / H, ran: true };
+  // A recording stops on the finish line. Here it goes on: over to the platform, two flips for joy, and then it stands there
+  function tail(t, run) {
+    if (!t || t.ran || t.n < 3) return t; const H = t.hz || HZ, a = (t.n - 1) * N, S = t.rows, g = run && run.gates && run.gates[run.gates.length - 1]; if (!(t.t || t.best || t.who) && !(g && S[a + 20] >= run.gates.length - 2 && Math.hypot(S[a] - g.p[0], S[a + 1] - g.p[1], S[a + 2] - g.p[2]) < 25)) return t; if (g && Math.hypot(S[a] - g.p[0], S[a + 1] - g.p[1], S[a + 2] - g.p[2]) > 60) return t;
+    const W = typeof World !== 'undefined' && World.course, floor = (x, y, z, d) => { const r = W ? World.below(x, y, z, d) : null; return r ? r.h : null; }, p = [S[a], S[a + 1], S[a + 2]], v = [S[a + 3], S[a + 4], S[a + 5]], go = Math.hypot(v[0], v[2]), n = g && Math.abs(g.n[1]) < 0.5 ? g.n : go > 1 ? [v[0] / go, 0, v[2] / go] : [0, 0, 0], y0 = g ? g.stand[1] : p[1]; let to = null;
+    for (const d of [18, 13, 9, 6, 4, 2.5, 1]) { const q = g ? g.p : p, x = q[0] + n[0] * d, z = q[2] + n[2] * d, y = floor(x, y0 + 3, z, 12); if (y === null || Math.abs(y - y0) > 4 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([e, f]) => { const h = floor(x + e, y + 3, z + f, 12); return h === null || Math.abs(h - y) > 0.4; })) continue; to = [x, y, z]; break; }
+    if (!to) { const y = floor(p[0], p[1] + 1.5, p[2], 60); to = g ? [...g.stand] : y !== null ? [p[0], y, p[2]] : p; }
+    const far = Math.hypot(to[0] - p[0], to[2] - p[2]), T = Math.max(0.5, Math.min(1.4, 2.4 * far / Math.max(8, go))), cap = Math.min(1, 2.8 * far / T / Math.max(1, go)), hop = [T + 0.25, T + 1.35], AIR = 0.925, m = Math.round(H * (T + 3.4)), R = new Float32Array((t.n + m) * N); R.set(S.subarray ? S.subarray(0, t.n * N) : S.slice(0, t.n * N)); let y = p[1], vy = v[1], down = false;
+    for (let i = 1; i <= m; i++) {
+      const b = a + i * N, s = i / H, f = Math.min(1, s / T), f2 = f * f, f3 = f2 * f, at = c => (2 * f3 - 3 * f2 + 1) * p[c] + (f3 - 2 * f2 + f) * v[c] * cap * T + (3 * f2 - 2 * f3) * to[c]; for (let c = 0; c < N; c++) R[b + c] = R[a + c];
+      const x = at(0), z = at(2), h = f < 1 ? floor(x, Math.max(y, to[1]) + 2, z, 80) : to[1], fl = h === null ? to[1] : h; let up = 0, k = 0; if (!down) { vy -= (vy > 0 ? 26 : 36) / H; y += vy / H; if (y <= fl || f >= 1) { y = fl; down = true; } } else y = fl; hop.forEach((q, j) => { const u = s - q; if (u > 0 && u < AIR) { up = u < 0.5 ? 13 * u - 13 * u * u : 3.25 - 18 * (u - 0.5) ** 2; k = u > 0.1 && u < 0.7 ? 1 + TRICKS.indexOf(j ? 'star' : 'back') + Math.min(0.96, (u - 0.1) / 0.6) : 0; } });
+      R[b] = x; R[b + 1] = y + Math.max(0, up); R[b + 2] = z; for (let c = 0; c < 3; c++) R[b + 3 + c] = (R[b + c] - R[b - N + c]) * H; const on = down && up <= 0.01; if (on) R[b + 4] = 0; R[b + 8] = on ? 0 : 1; R[b + 9] = on ? 1 : 0; R[b + 10] = R[b + 11] = 0; if (f >= 1) R[b + 12] = R[b + 13] = 0; R[b + 14] = -1; R[b + 19] = k; R[b + 21] = S[a + 21] + s;
+    }
+    const e0 = t.n - 1, ev = [...(t.ev || [])]; hop.forEach((q, j) => { const i = e0 + Math.round(q * H); ev.push([i, 'jump', 0], [i + 1, 'trick', Player.TRICKS[j ? 'star' : 'back']], [i + Math.round(0.72 * H), 'trickDone', 0]); });
+    return { ...t, rows: R, ev, n: t.n + m, secs: (t.n + m - 1) / H, end: S[a + 21], ran: true };
   }
   function when(t, s) { const R = t.rows, at = i => R[i * N + 21]; let a = 0, b = t.n - 1; const H = t.hz || HZ; if (s >= at(b)) return b / H; while (b - a > 1) { const m = (a + b) >> 1; if (at(m) <= s) a = m; else b = m; } const d = at(b) - at(a); return (a + (d > 1e-6 && d < 0.4 ? (s - at(a)) / d : 0)) / H; }
   const rawGhost = (id, v) => { try { return v === undefined ? localStorage.getItem(GHOST + id) : localStorage.setItem(GHOST + id, v); } catch { return null; } };

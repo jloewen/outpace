@@ -1,7 +1,7 @@
 // Best runs, friends, leaderboards and sharing. A run is kept and sent as the keys that were pressed. Whoever gets it plays them back through the
 // same level to find the time and the ghost, so a time that was typed in, or run with changed movement, never gets on a board.
 const Social = (() => {
-  const PHYS = 2, TAPE = 'driftline-tape-', PALS = 'driftline-friends'; // PHYS goes up when a change to the movement makes old key presses give another run
+  const PHYS = 3, TAPE = 'driftline-tape-', PALS = 'driftline-friends'; // PHYS goes up when a change to the movement makes old key presses give another run
   let S, api, pals = {}; try { pals = JSON.parse(localStorage.getItem(PALS) || '{}') || {}; } catch {}
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), b64 = s => btoa(unescape(encodeURIComponent(s))), un64 = s => decodeURIComponent(escape(atob(s))), store = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, keep = () => store(PALS, JSON.stringify(pals)), plain = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, n);
   const uid = () => S.uid || (S.uid = Array.from(crypto.getRandomValues(new Uint8Array(9)), v => (v % 36).toString(36)).join(''));

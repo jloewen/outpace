@@ -281,7 +281,7 @@ const World = (() => {
     for (const v of all.vols) { if (v.type === "hoop") home(v.x, v.y, v.z).vols.push(v); else home((v.lo[0] + v.hi[0]) / 2, (v.lo[1] + v.hi[1]) / 2, (v.lo[2] + v.hi[2]) / 2).vols.push(v); }
     // Scenery that shares its cell with nothing solid is gathered into bigger lots: the same picture in far fewer draws
     { const lots = new Map(); for (const [q, c] of map) { if (c.boxes.length || c.vols.length) continue; const id = [c.i, c.j, c.k].map(v => Math.floor(v / 3)).join(), l = lots.get(id); if (!l) { lots.set(id, c); continue; } for (const b of c.deco) l.deco.push(b); for (let a = 0; a < 3; a++) { l.lo[a] = Math.min(l.lo[a], c.lo[a]); l.hi[a] = Math.max(l.hi[a], c.hi[a]); } map.delete(q); } }
-    for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], every: all.movers || [], swaps: (all.movers || []).some(b => b.laps), rails: all.rails || null, belts: all.belts || null, boxes: all.boxes.length, deco: all.deco.length }; nearKey = null; if (def.lot) { course.top = -1; for (let n = 0; n < 4; n++) grow(); } return course;
+    for (const c of map.values()) index(c); course = { ...info, def, zone: z, map, movers: all.movers || [], every: all.movers || [], swaps: (all.movers || []).some(b => b.laps), rails: all.rails || null, belts: all.belts || null, boxes: all.boxes.length, deco: all.deco.length }; course.doors = all.vols.filter(v => v.type === 'door'); nearKey = null; if (def.lot) { course.top = -1; for (let n = 0; n < 4; n++) grow(); } return course;
   }
   // The next piece of a course that is built as you go. One cell each, straight up
   function grow() {
