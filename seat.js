@@ -12,7 +12,15 @@ const Seat = (() => {
     slump: { up: 0.08, pose: t => ({ lean: 14, bend: 30, nod: 26 + s(t * 0.9) * 4, La: 66, Lo: -4, Le: 64, Ra: 66, Ro: -4, Re: 64, Lh: 84, Lk: 80, Rh: 84, Rk: 96 }) },
     lie: { up: 0.14, legs: true, pose: t => ({ lean: -84, bend: 0, nod: 12, La: 150, Lo: 40, Le: 112, Ra: 150, Ro: 40, Re: 112, Lh: 90, Lk: 1, Rh: 94 + s(t * 0.8) * 2, Rk: 6 }) }
   };
-  const HOW = { sofa: ['feet', 'wide', 'proper'], easy: ['feet', 'crossed'], arm: ['crossed', 'wide', 'proper'], chair: ['proper', 'crossed'], stool: ['swing', 'slump'], bed: ['lie', 'proper'] };
+  // Leaning back, one leg over the other, with a cigar nobody ever saw them light
+  WAYS.cigar = { up: 0.1, smoke: true, pose: t => { const u = t % 6, k = u < 0.8 ? u / 0.8 : u < 2 ? 1 : u < 2.8 ? (2.8 - u) / 0.8 : 0, e = k * k * (3 - 2 * k); return { lean: -20, bend: 2, nod: 4 - (u > 2.8 && u < 4.4 ? 14 : 0), twist: s(t * 0.3) * 6, La: 20, Lo: 78, Le: 14, Ra: 30 + e * 74, Ro: 18 - e * 14, Re: 50 + e * 78, Lh: 90, Lk: 82, Rh: 108, Rk: 48 + s(t * 2.2) * 7 }; } };
+  let stick = null, tip = null, cloud = null, puffs = [], fresh = 0;
+  function smoke(dt) {
+    const here = on && at.W.smoke; if (!here && !stick) return; if (!stick) { const box = (w, h, d, c, z, p) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c })); m.position.z = z; (p || stick).add(m); return m; }; stick = new THREE.Group(); stick.position.set(-0.07, 0.15, 0.36); stick.rotation.set(0.12, -0.3, 0); box(0.085, 0.085, 0.34, 0x5a3018, 0.1); box(0.095, 0.095, 0.05, 0xe0b04a, 0.03); tip = box(0.08, 0.08, 0.05, 0xff7a3d, 0.29); View.bones.head.add(stick); cloud = new THREE.Group(); View.scene.add(cloud); for (let k = 0; k < 12; k++) { const m = box(1, 1, 1, 0xc8c4cc, 0, cloud); m.material = new THREE.MeshBasicMaterial({ color: 0xc8c4cc, transparent: true, opacity: 0.5, depthWrite: false }); m.visible = false; puffs.push({ m, t: 9 }); } }
+    stick.visible = !!here; if (here) { const u = t % 6, drag = u > 0.8 && u < 2; tip.material.color.setHex(drag ? 0xffd23f : Math.floor(t * 3) % 3 ? 0xff7a3d : 0xd8502a); if ((fresh -= dt) < 0) { const out = u > 2.9 && u < 4.2; fresh = out ? 0.14 : 0.8; const q = puffs.find(p => p.t > 2); if (q) { tip.getWorldPosition(q.m.position); q.t = 0; q.big = out ? 0.2 : 0.09; q.v = [s(at.f) * (out ? 0.8 : 0.08) + (Math.random() - 0.5) * 0.2, out ? 0.35 : 0.5, Math.cos(at.f) * (out ? 0.8 : 0.08) + (Math.random() - 0.5) * 0.2]; } } }
+    for (const q of puffs) { q.t += dt; q.m.visible = q.t < 2; if (q.t > 2) continue; const e = Math.floor(q.t * 8) / 8; q.m.position.x += q.v[0] * dt; q.m.position.y += q.v[1] * dt; q.m.position.z += q.v[2] * dt; q.v[0] *= 1 - dt; q.v[2] *= 1 - dt; q.m.scale.setScalar(q.big * (1 + e * 1.1)); q.m.material.opacity = 0.5 * (1 - e / 2); }
+  }
+  const HOW = { sofa: ['feet', 'cigar', 'wide', 'proper'], easy: ['cigar', 'feet', 'crossed'], arm: ['crossed', 'cigar', 'wide', 'proper'], chair: ['proper', 'crossed'], stool: ['swing', 'slump'], bed: ['lie', 'proper'] };
   let on = null, way = 0, t = 0, from = null, at = null, free = false;
   // The seat you could take from where you stand, or nothing
   function near(list, p, r = 1.5) {
@@ -26,10 +34,10 @@ const Seat = (() => {
   }
   function sit(hit, p) { on = hit; way = 0; t = 0; free = false; from = { ...p }; place(); }
   function next() { if (!on) return false; way = (way + 1) % HOW[on.q.how].length; t = 0; place(); return true; }
-  function drop() { if (on) View.C.act = null; on = null; }
+  function drop() { if (on) View.C.act = null; on = null; if (stick) { stick.visible = false; for (const q of puffs) { q.t = 9; q.m.visible = false; } } }
   // Every frame while seated. go = something is pressed to move. True while the seat has you
   function step(dt, pl, go) {
-    if (!on) return false; t += dt; if (last && Math.hypot(pl.p.x - last.x, pl.p.z - last.z) > 0.01) { last = null; drop(); return false; } if (!go) free = true;
+    if (!on) return false; t += dt; smoke(dt); if (last && Math.hypot(pl.p.x - last.x, pl.p.z - last.z) > 0.01) { last = null; drop(); return false; } if (!go) free = true;
     if (go && free) { drop(); last = null; pl.reset({ x: from.x, y: from.y + 0.02, z: from.z }); return true; }
     pl.p = { x: at.x, y: at.y, z: at.z }; pl.v = { x: 0, y: 0, z: 0 }; pl.ground = true; pl.state = 'run'; last = { x: at.x, z: at.z }; View.C.act = { ...REST, ...at.W.pose(t), y: at.hip, face: at.f }; return true;
   }

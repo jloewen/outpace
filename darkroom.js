@@ -7,7 +7,8 @@ importScripts('palettes.js', 'mega.js', 'world.js', 'worlds.js', 'st_core.js', '
   let todo = null; const chart = () => { const d = todo && todo.shift(); if (!d) { todo = null; return postMessage({ do: 'map' }); } const m = Previews.map(d); if (m) { const { def, at, ...rest } = m; postMessage({ do: 'map', id: d.id, map: rest }); } setTimeout(chart, 4); };
   let movie = null;
   onmessage = async e => {
-    const m = e.data; if (m.do === 'maps') { if (!todo) { todo = Levels.list.slice(); setTimeout(chart, 1500); } return; } try {
+    const m = e.data; if (m.do === 'gif') { let b = null; try { const d = find(m); if (d !== undefined) b = await Film.gif(d, m.pal, m.W, m.H, () => new Promise(r => setTimeout(() => r(true), 2))); } catch (err) { console.warn('loop', m.key, err); } return postMessage({ do: 'gif', key: m.key, b }); }
+    if (m.do === 'maps') { if (!todo) { todo = Levels.list.slice(); setTimeout(chart, 1500); } return; } try {
       if (m.do === 'pic') {
         const d = find(m); if (d === undefined) return postMessage({ do: 'pic', key: m.key, no: 1 }); const c = Film.still(d, m.pal, m.W, m.H); if (!c) return postMessage({ do: 'pic', key: m.key, no: 1 });
         const all = []; for (const w of m.W > 100 ? [22, 48, 88] : [6, 14, 34]) { const s = new OffscreenCanvas(w, Math.round(w * m.H / m.W)); s.getContext('2d').drawImage(c, 0, 0, s.width, s.height); all.push(await url(s)); } all.push(await url(c)); postMessage({ do: 'pic', key: m.key, all });

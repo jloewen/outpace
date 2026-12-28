@@ -143,21 +143,45 @@ const Film = (() => {
   const STILL = 18;
   function still(def, pal, W, H) { const M = model(def, pal); if (!M) return null; if (!M.path) return draw(M, round(M, 0.9), W, H, 0, null); const q = M.first || (M.first = first(M, def)), cam = camera(q, STILL); return draw(M, cam, W, H, 0, runner(M, q.O, STILL, q.F).body); }
 
+  // A short loop of a level as one animated picture file (APNG). The browser plays it by itself, and rests it when it is off screen
+  const CRC = new Uint32Array(256).map((_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n; });
+  function chunk(type, ...parts) { const len = parts.reduce((s, p) => s + p.length, 0), o = new Uint8Array(len + 12), v = new DataView(o.buffer); v.setUint32(0, len); for (let i = 0; i < 4; i++) o[4 + i] = type.charCodeAt(i); let at = 8, c = -1; for (const p of parts) { o.set(p, at); at += p.length; } for (let i = 4; i < at; i++) c = CRC[(c ^ o[i]) & 255] ^ c >>> 8; v.setUint32(at, (c ^ -1) >>> 0); return o; }
+  const u32 = (...l) => { const o = new Uint8Array(l.length * 4), v = new DataView(o.buffer); l.forEach((n, i) => v.setUint32(i * 4, n)); return o; };
+  const bytesOf = async c => new Uint8Array(await (c.convertToBlob ? await c.convertToBlob() : await new Promise(r => c.toBlob(r))).arrayBuffer());
+  const parts = png => { const v = new DataView(png.buffer), l = []; for (let at = 8; at < png.length;) { const n = v.getUint32(at); l.push([String.fromCharCode(...png.subarray(at + 4, at + 8)), png.subarray(at + 8, at + 8 + n)]); at += n + 12; } return l; };
+  const FRAMES = 16, TICK = 90; let gifs = 0;
+  async function gif(def, pal, W, H, rest) {
+    const M = model(def, pal); if (!M) return null; const shot = M.path && (M.first || (M.first = first(M, def))), all = []; let cam = null;
+    for (let k = 0; k < FRAMES; k++) { if (k && !await rest()) return null; let c; if (shot) { const s = STILL + k * PACE * TICK / 1000; cam = camera(shot, s, cam); c = draw(M, cam, W, H, k * TICK / 1000, runner(M, shot.O, s, shot.F).body); } else c = draw(M, round(M, 0.9 + Math.sin(k / FRAMES * Math.PI * 2) * 0.12), W, H, k * TICK / 1000, null); all.push(parts(await bytesOf(c))); }
+    let seq = 0; const out = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', all[0][0][1]), chunk('acTL', u32(FRAMES, 0))];
+    all.forEach((f, k) => { out.push(chunk('fcTL', u32(seq++, W, H, 0, 0), new Uint8Array([0, TICK, 3, 232, 0, 0]))); for (const [t, d] of f) if (t === 'IDAT') out.push(k ? chunk('fdAT', u32(seq++), d) : chunk('IDAT', d)); }); out.push(chunk('IEND')); return new Blob(out, { type: 'image/png' });
+  }
+
   // ---------- pictures for the menu ----------
   // A thread of its own draws them (darkroom.js). Until a picture is there, its place holds a tiny stand-in that ends in #its name, which is how it is found again
   const done = new Map(), queue = [], out = new Map(); let busy = 0, lab, bad = false; const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAACYuTAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
-  const room = () => { if (lab !== undefined) return lab; try { lab = new Worker('darkroom.js'); lab.onmessage = e => heard(e.data); lab.onerror = () => { lab = null; for (const q of out.values()) queue.push(q); out.clear(); kick(); if (on && on.away) { const me = on; on = null; start(me); } }; } catch { lab = null; } return lab; };
+  const room = () => { if (lab !== undefined) return lab; try { lab = new Worker('darkroom.js'); lab.onmessage = e => heard(e.data); lab.onerror = () => { lab = null; if (rolling) { clearTimeout(rolling.dog); rolls.unshift(rolling); rolling = null; rollOn(); } for (const q of out.values()) queue.push(q); out.clear(); kick(); if (on && on.away) { const me = on; on = null; start(me); } }; } catch { lab = null; } return lab; };
   // What the thread needs to know to find a level by itself: its id, or the whole of it for one the player made
   const order = (def, pal) => ({ id: def && !def.mine ? def.id : '', own: def && def.mine ? JSON.parse(JSON.stringify({ ...def, make: undefined, build: undefined })) : null, pal: pal || null, world: def ? null : { opt: World.opt, seed: World.seed } });
   const kick = () => { if (!busy) busy = setTimeout(work, 8); };
-  function pic(def, pal, W = 100, H = 56) { const key = keyOf(def, pal) + '|' + W, u = done.get(key); if (u) return u; const name = 'p' + key.replace(/[^\w]/g, '_'); if (!queue.some(q => q.key === key) && !out.has(key)) queue.push({ key, name, def, pal, W, H }); kick(); const s = W > 100 && done.get(key.replace(/\|\d+$/, '|100')); return (s || BLANK) + '#' + name; } // the small picture stands in for the big one
+  function pic(def, pal, W = 100, H = 56) { const key = keyOf(def, pal) + '|' + W, u = done.get(key), name = 'p' + key.replace(/[^\w]/g, '_'); if (u) { if (W > 100 || frozen()) return u + '#' + name; const l = loops.get(key); if (!l) roll({ key, name, def, pal, W, H }); return (l || u) + '#' + name; } if (!queue.some(q => q.key === key) && !out.has(key)) queue.push({ key, name, def, pal, W, H }); kick(); const s = W > 100 && done.get(key.replace(/\|\d+$/, '|100')); return (s || BLANK) + '#' + name; } // the small picture stands in for the big one
   // A new picture comes in as a few big blocks, then smaller ones, then whole
   function arrive(q, all) {
-    const els = shown(q), u = all[all.length - 1], set = v => { for (const e of els) if (e.tagName === 'IMG') e.src = v; else e.style.backgroundImage = `url(${v})`; }; done.set(q.key, u); if (done.size > 260) done.delete(done.keys().next().value); if (!els.length) return; if (document.body.classList.contains('still')) return set(u); let k = 0; const next = () => { set(all[k++]); if (k < all.length) setTimeout(next, 55); }; next();
+    const els = shown(q), u = all[all.length - 1], set = v => { for (const e of els) if (e.tagName === 'IMG') e.src = v + '#' + q.name; else e.style.backgroundImage = `url(${v}#${q.name})`; }; done.set(q.key, u); if (done.size > 260) done.delete(done.keys().next().value); if (!els.length) return; if (document.body.classList.contains('still')) return set(u); let k = 0; const next = () => { set(all[k++]); if (k < all.length) setTimeout(next, 55); }; next(); if (q.W <= 100) roll(q);
   }
+  // Once a picture is there, its moving version is made when nothing else is waiting
+  const loops = new Map(), rolls = []; let rolling = null;
+  function roll(q) { if (loops.has(q.key) || rolling && rolling.key === q.key || rolls.some(r => r.key === q.key)) return; rolls.push(q); rollOn(); }
+  function rollOn() { if (rolling || !rolls.length) return; setTimeout(() => { if (rolling) return; if (queue.length || out.size) return rollOn(); let q; while ((q = rolls.shift()) && !shown(q).length); if (!q) return; rolling = q; if (room()) { rolling.dog = setTimeout(() => rolled(q.key, null), 15000); lab.postMessage({ do: 'gif', key: q.key, W: q.W, H: q.H, ...order(q.def, q.pal) }); } else gif(q.def, q.pal, q.W, q.H, () => new Promise(r => setTimeout(() => r(true), 60))).then(b => rolled(q.key, b), () => rolled(q.key, null)); }, 150); }
+  function rolled(key, blob) {
+    const q = rolling; if (!q || q.key !== key) return; clearTimeout(q.dog); rolling = null; if (blob) { const u = URL.createObjectURL(blob); loops.set(key, u); gifs++; if (loops.size > 160) { const old = loops.keys().next().value; URL.revokeObjectURL(loops.get(old)); loops.delete(old); }
+      if (!frozen()) for (const e of shown(q)) if (e.tagName === 'IMG') e.src = u + '#' + q.name; else e.style.backgroundImage = `url(${u}#${q.name})`; } rollOn();
+  }
+  const frozen = () => typeof document === 'undefined' || document.body.classList.contains('still');
   const shown = q => [...document.querySelectorAll(`[style*="#${q.name}"],img[src$="#${q.name}"]`)];
   function heard(m) {
     if (m.do === 'map') { if (m.id) Previews.fill(m.id, m.map); else for (const f of Previews.heard) f(); return; }
+    if (m.do === 'gif') return rolled(m.key, m.b);
     if (m.do === 'pic') { const q = out.get(m.key); out.delete(m.key); if (q) if (m.no) here(q); else arrive(q, m.all); return kick(); }
     if (!on || on.n !== m.n) { if (m.b) m.b.close(); return; } if (m.no) { const me = on; on = null; me.away = false; me.no = true; return start(me); } on.asked = 0; on.g.drawImage(m.b, 0, 0); m.b.close(); on.cv.classList.add('ok');
   }
@@ -203,5 +227,5 @@ const Film = (() => {
     const took = performance.now() - t0; me.timer = setTimeout(() => step(me), Math.max(seen && live() ? 28 : 400, 80 - took));
   }
   const maps = () => { const l = room(); if (l) l.postMessage({ do: 'maps' }); };
-  return { maps, pic, play, turn, stop, still, model, first, best, PICK, movie, next, get on() { return on; }, get away() { return !!(on && on.away); }, get wait() { return queue.length + out.size; } };
+  return { gif, get gifs() { return gifs; }, maps, pic, play, turn, stop, still, model, first, best, PICK, movie, next, get on() { return on; }, get away() { return !!(on && on.away); }, get wait() { return queue.length + out.size; } };
 })();

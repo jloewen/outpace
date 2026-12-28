@@ -138,7 +138,7 @@ ouch|That left a mark|Crash into a wall at a speed of 90 or more|?`.split('\n')]
   function start() { hurt = dash = kick = ring = flow = dashed = still = 0; }
   // o: { d: the level, run, gain: seconds taken off your best, time: d => your time, medal: d => its medal }
   function finish(o) {
-    if (o.d.mine) return give('build'); if (o.d.id === 'first') give('first'); else { if (!hurt && !o.run.falls && !o.run.misses) { S.clean[o.d.id] = 1; put('cleans', Object.keys(S.clean).length); } if (!dashed) { S.nodash[o.d.id] = 1; put('nodash', Object.keys(S.nodash).length); } } if (o.gain >= 1) add('rival'); tally(o);
+    if (o.d.mine) return give('build'); add('fin'); if (o.d.id === 'first') give('first'); else { if (!hurt && !o.run.falls && !o.run.misses) { S.clean[o.d.id] = 1; put('cleans', Object.keys(S.clean).length); } if (!dashed) { S.nodash[o.d.id] = 1; put('nodash', Object.keys(S.nodash).length); } } if (o.gain >= 1) add('rival'); tally(o);
   }
   function tally(o) {
     let done = 0, silver = 0, gold = 0, prism = 0, cats = 0; for (const c of Levels.CATS) { let a = 0, g = 0, p = 0; for (const d of c.levels()) { if (!o.time(d)) continue; a++; const m = o.medal(d); if (m === 'Prism') p++; if (m === 'Prism' || m === 'Gold') g++; if (m && m !== 'Bronze') silver++; } done += a; gold += g; prism += p; if (p) cats++; put(c[0] + '.done', a); put(c[0] + '.gold', g); }

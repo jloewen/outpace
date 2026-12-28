@@ -43,6 +43,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `home.js` | Your house: a building you walk around in that grows new rooms as you explore, its beds and its Casino door, and its page in the menu |
 | `furnish.js` | Building in the house, full screen: furniture, doors, rooms and colors. Drag things in, around and back |
 | `rank.js` | Experience, levels and the stars you spend |
+| `days.js` | The three daily tasks and the coins that fly when you collect |
 | `finds.js` | The hidden thing in every level |
 | `trainer.js` | The thirteen trainers, listed at the top of the levels they help with: a room and a short course for each move |
 | `meter.js` | The live meter in a trainer: how close you are to the best angle, timing or speed |
@@ -57,6 +58,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
 | `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look. The one that swims past can be ridden |
 | `seat.js` | Sitting on furniture, in the house and the Casino |
+| `drink.js` | Ordering a drink at the empty Casino bars |
+| `mate.js` | Somebody else in your house, who runs when you talk to them |
 | `stuff.js` | Furniture, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |
@@ -77,7 +80,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `shop.js` | Coins, prizes, and the odds page |
 | `prizes.js` | The Goals page and the trophy room |
 | `casino.js` | The Casino: an endless dark hall, drawn by its own shader, that repeats without you noticing |
-| `hall.js` | The Casino's rooms, signs and paths, your lit corner, and the rare endless rooms behind it |
+| `hall.js` | The Casino's floor plan, its rooms, signs and paths, your lit corner, and the rare endless rooms behind it |
 | `tables.js` | The games in the Casino, and its four floors |
 | `prove.js`, `bot.js` | The designer's "Can it be finished?" check, and playing a run back to see if its time is real |
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
