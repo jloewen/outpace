@@ -12,8 +12,9 @@
     S.k(0, 16, 9); S.way(6, 0, 0); S.way(13, 0, 0); let a = 15, f = -1.5, side = 1; const w = p.w, Y = S.surfY(w, 0.5); // f = height of the riding line, half way down the face
     for (let q = 0; q < p.n; q++) {
       const mid = -side * w / 2, at = t => [a + p.L * t, mid - side * p.x * sin(t * PI) ** 2, f - Y - p.D * t * (2 - t) * 0.8 - p.D * 0.2 * t + (t > 0.8 ? p.u * ((t - 0.8) / 0.2) ** 2 : 0)], line = t => { const e = at(t); return [e[0], e[1] + side * w / 2, e[2] + Y]; };
-      S.surf(at, side, w, p.L, ['slide', 'leaf', 'alt'][q % 3]); const M = Math.max(5, Math.round(p.L / 26)); for (let k = 0; k <= M; k++) S.way(...line(0.02 + k * 0.96 / M));
+      S.surf(at, side, w, p.L, ['slide', 'leaf', 'alt'][q % 3]);
       if (q && q === p.n >> 1) { const e = line(0); S.box(e[0] - 9, e[1] - 6, e[2] - 0.2, e[0] - 1, e[1] + 6, e[2] + 1, 'top'); S.mark(e[0] - 4, e[1], e[2] + 1, 30, 2); } // a stand at the head of the middle ramp, to start again from
+      const M = Math.max(5, Math.round(p.L / 26)); for (let k = 0; k <= M; k++) S.way(...line(0.02 + k * 0.96 / M));
       for (const t of [0.12, 0.5, 0.88]) { const e = at(t), y = S.surfY(w, 0.3); S.box(e[0] - 2, e[1] + side * w * 0.3 - 2, e[2] + y - 60, e[0] + 2, e[1] + side * w * 0.3 + 2, e[2] + y - 3, 'stone'); }
       const e = line(1); a = e[0] + p.g; f = e[2] - 3; side = -side;
     }

@@ -38,7 +38,9 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `title.js` | The starting screen: which maps turn in the background, the wipes, and its lettering. `Title.add` takes more maps |
 | `worlds.js` | Making your own sandbox: ready-made worlds, sky, rules and world codes |
 | `events.js` | Sandbox weather, disasters, rare events and the items they leave |
-| `home.js` | Your house in the sandbox, and the page where you build it |
+| `home.js` | Your house: 18 rooms, and the page where you build it |
+| `rank.js` | Experience, levels and the stars you spend |
+| `finds.js` | The hidden thing in every level |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |
 | `social.js` | Leaderboards, friends, ghosts and sharing. A run is sent as the keys that were pressed, and played back before it counts |

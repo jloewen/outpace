@@ -86,7 +86,7 @@
       gate(0.3); chasm(56); terrace(3); gate(0.45); S.go(24, 0, 0); well('hole beams quad hole', { end: 1 });
     } });
   // ---------- 4. Halo Highway: hoop to hoop over a neon grid ----------
-  add({ id: 'halo', sky: true, par: 61, name: 'Halo Highway', pal: 'Synthwave', pats: ['checker', 'fade', 'dots', 'glow', 'panel'], seed: 44, sea: -150, clear: 1.1, lamp: 'neon', fall: 60,
+  add({ id: 'halo', sky: true, par: 66, name: 'Halo Highway', pal: 'Synthwave', pats: ['checker', 'fade', 'dots', 'glow', 'panel'], seed: 44, sea: -150, clear: 1.1, lamp: 'neon', fall: 60,
     build(S) {
       const city = L => S.sprinkle(8, 0, L, 60, 190, 20, s => { const w = s.int(8, 18), n = s.int(2, 4), h = s.int(-60, 30); for (let q = 0; q < n; q++) { const k = w * (1 - q / (n + 1)), y0 = q ? h + (q - 1) * 14 : s.low; s.box(-k, -k, y0, k, k, h + q * 14, q & 1 ? 'alt' : 'body'); s.box(-k - 0.6, -k - 0.6, h + q * 14 - 1.4, k + 0.6, k + 0.6, h + q * 14, q & 1 ? 'accent' : 'leaf'); } });
       // Landing strip. The next string starts just past its end
@@ -108,7 +108,7 @@
     } });
 
   // ---------- 5. Long Haul: flat out across the mesas ----------
-  add({ id: 'haul', par: 48, name: 'Long Haul', pal: 'Sunbaked', pats: ['blotch', 'strata', 'camo', 'stripe', 'strata'], seed: 55, sea: -58, clear: 1.1, lamp: 'gold',
+  add({ id: 'haul', par: 47.5, name: 'Long Haul', pal: 'Sunbaked', pats: ['blotch', 'strata', 'camo', 'stripe', 'strata'], seed: 55, sea: -58, clear: 1.1, lamp: 'gold',
     build(S) {
       const mesa = (a0, a1, w, b = 0, h = 0) => { S.box(a0, b - w, h - 3, a1, b + w, h, 'top'); S.box(a0 + 1.5, b - w + 1.5, h - 16, a1 - 1.5, b + w - 1.5, h - 3, 'body'); S.box(a0 + 4, b - w + 3, S.low - 1, a1 - 4, b + w - 3, h - 16, 'stone'); };
       const range = L => { S.sprinkle(7, 0, L, 50, 180, 30, s => { const w = s.int(14, 28), d = s.int(14, 28), h = s.int(-20, 46); s.box(-w, -d, s.low, w, d, h - 12, 'body'); s.box(-w + 3, -d + 3, h - 12, w - 3, d - 3, h, 'stone'); s.box(-w + 1, -d + 1, h, w - 1, d - 1, h + 3, 'alt'); }); S.sprinkle(5, 0, L, 30, 60, 5, s => { const h = s.int(-20, 10); s.box(-3, -3, s.low, 3, 3, h, 'leaf'); s.box(-3, 3, h - 12, 3, 9, h - 7, 'leaf'); s.box(-3, 6, h - 7, 3, 9, h - 1, 'leaf'); }); };
