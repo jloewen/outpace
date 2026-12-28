@@ -42,9 +42,9 @@ ADD LATER (all AI)
 [ ] 11. More dreams, one for each bed
 [ ] 12. A lost guest far out in the Casino. Bring it back for a prize
 [ ] 13. Hoops you can put in your own house
-[ ] 12. The far train stops one day. A door opens
-[ ] 13. The big watcher moves closer each time you fall
-[ ] 14. Somebody else is living in your house
+[ ] 14. The far train stops one day. A door opens
+[ ] 15. The big watcher moves closer each time you fall
+[ ] 16. Somebody else is living in your house
 
 MAKE IT MORE ADDICTIVE (all AI)
 Quick wins
