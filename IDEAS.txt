@@ -50,7 +50,7 @@ ADD LATER (all AI)
 [ ] 18. A show in the Casino theater, for an empty room
 [ ] 19. Rent a hotel room upstairs in the Casino
 [ ] 20. A map of the Casino that fills in as you walk
-[ ] 22. Leave a note for whoever is in your house
+[ ] 21. Leave a note for whoever is in your house
 [ ] 22. A drink that makes you walk on the ceiling
 
 
