@@ -53,3 +53,49 @@ const Unbox = (() => {
   }
   return { open, end };
 })();
+// Bars that hold more than fits. They slide sideways, and an arrow stands at the end where there is more. Works for any bar: name it here, or give it data-slide
+const Slide = (() => {
+  const WHICH = '#tops,#bShelf,[data-slide]', known = new WeakMap(); let due = 0;
+  function look() {
+    due = 0; for (const e of document.querySelectorAll(WHICH)) { let k = known.get(e); const home = e.offsetParent; if (!home) { if (k) k.l.hidden = k.r.hidden = true; continue; }
+      const more = e.scrollWidth > e.clientWidth + 3 && getComputedStyle(e).overflowX !== 'visible'; if (!k) { if (!more) continue; const make = way => { const b = document.createElement('button'); b.type = 'button'; b.className = 'slid ' + (way < 0 ? 'l' : 'r'); b.setAttribute('aria-label', way < 0 ? 'Back' : 'More'); b.tabIndex = -1; b.innerHTML = '<i></i>'; b.onclick = q => { q.stopPropagation(); e.scrollBy({ left: way * Math.max(120, e.clientWidth * 0.7), behavior: document.body.classList.contains('still') ? 'auto' : 'smooth' }); }; return b; }; k = { l: make(-1), r: make(1) }; known.set(e, k); e.addEventListener('scroll', soon, { passive: true }); e.addEventListener('wheel', q => { if (q.deltaY && !q.shiftKey && e.scrollWidth > e.clientWidth + 3) { e.scrollLeft += q.deltaY; q.preventDefault(); } }, { passive: false }); }
+      if (k.l.parentNode !== home) home.append(k.l, k.r); k.l.hidden = !more || e.scrollLeft < 4; k.r.hidden = !more || e.scrollLeft + e.clientWidth > e.scrollWidth - 4;
+      if (more) { const y = e.offsetTop + 'px', h = e.clientHeight + 'px'; for (const b of [k.l, k.r]) { b.style.top = y; b.style.height = h; } k.l.style.left = e.offsetLeft + 'px'; k.r.style.left = e.offsetLeft + e.offsetWidth - 36 + 'px'; } }
+  }
+  const soon = () => { if (!due) due = requestAnimationFrame(look); }; addEventListener('resize', soon); setInterval(() => { if (!document.hidden && !document.body.classList.contains('playing')) look(); }, 300);
+  return { look, see(b) { if (b && b.parentNode.scrollWidth > b.parentNode.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); soon(); } };
+})();
+// The frame that goes to whatever you point at or land on with the keys, and the squares that fly off a click. One element for the whole game, so there is never more than one frame. The frame moves in steps
+const Frame = (() => {
+  const WHAT = 'button,select,summary,input,label.any,label.pick', el = document.createElement('div'), cv = document.createElement('canvas'), g = cv.getContext('2d'); el.id = 'frame'; el.hidden = true; cv.id = 'pop'; cv.width = cv.height = 60; cv.hidden = true; for (const n of [el, cv]) { n.setAttribute('aria-hidden', 'true'); document.body.append(n); }
+  let at = null, clips = [], now = null, loop = 0, bits = [], timer = 0, left = 0; const calm = () => document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion:reduce)').matches, away = () => document.body.classList.contains('playing');
+  function off() { at = null; now = null; el.hidden = true; cancelAnimationFrame(loop); loop = 0; }
+  // Where it should be now: the thing itself, cut off where the list it is in ends
+  function spot() { const r = at.getBoundingClientRect(); let a = r.left, b = r.top, c = r.right, d = r.bottom; for (const p of clips) { const q = p.getBoundingClientRect(); a = Math.max(a, q.left); b = Math.max(b, q.top); c = Math.min(c, q.right); d = Math.min(d, q.bottom); } return c - a < 12 || d - b < 12 ? null : [a, b, c - a, d - b].map(Math.round); }
+  function step() {
+    loop = 0; if (!at) return; if (!at.isConnected || at.disabled || away()) return off(); const s = spot(); if (!s) { el.hidden = true; now = null; loop = requestAnimationFrame(step); return; }
+    if (!now || calm()) now = s; else now = now.map((v, k) => Math.abs(s[k] - v) < 5 ? s[k] : v + (s[k] - v) * 0.42); const t = now.map(v => Math.round(v / 2) * 2).join(); if (t !== el.at) { el.at = t; const [x, y, w, h] = t.split(','); el.style.cssText = `transform:translate(${x}px,${y}px);width:${w}px;height:${h}px`; } if (el.hidden) el.hidden = false; loop = requestAnimationFrame(step);
+  }
+  function to(t) { if (t === at) return; if (!t || t.disabled || away()) return off(); at = t; clips = []; for (let p = t.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX !== 'visible' || s.overflowY !== 'visible') clips.push(p); } if (!loop) loop = requestAnimationFrame(step); }
+  function pop(x, y) {
+    if (calm() || away()) return; const st = getComputedStyle(document.getElementById('menu')), C = ['gold', 'cyan', 'text', 'coral'].map(k => st.getPropertyValue('--' + k).trim() || '#ffd23f'); left = 9; cv.style.transform = `translate(${Math.round(x) - 90}px,${Math.round(y) - 90}px)`; cv.hidden = false;
+    bits = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.283 + Math.random() * 0.4, v = 2.2 + Math.random() * 2.6; return { x: 30, y: 30, u: Math.cos(a) * v, v: Math.sin(a) * v - 0.6, s: 2 + i % 3, c: C[i % 4] }; });
+    if (!timer) timer = setInterval(() => { g.clearRect(0, 0, 60, 60); if (--left < 0) { clearInterval(timer); timer = 0; cv.hidden = true; return; } for (const b of bits) { b.x += b.u; b.y += b.v; b.u *= 0.86; b.v = b.v * 0.86 + 0.18; const z = Math.max(1, Math.round(b.s * Math.min(1, left / 5))); g.fillStyle = b.c; g.fillRect(Math.round(b.x - z / 2), Math.round(b.y - z / 2), z, z); } }, 36);
+  }
+  const find = e => { const t = e.target.closest && e.target.closest(WHAT); return t && !t.closest('#hud') ? t : null; };
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') to(find(e)); }); document.addEventListener('focusin', e => { const t = find(e); if (t && t.matches(':focus-visible')) to(t); }); document.addEventListener('pointerleave', () => to(null));
+  document.addEventListener('pointerdown', e => { const t = find(e); if (!t || t.disabled) return; pop(e.clientX, e.clientY); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }, true);
+  document.addEventListener('keydown', e => { if (e.repeat || !['Enter', 'Space'].includes(e.code) || !at || document.activeElement !== at || at.matches('input[type=text],textarea')) return; const s = spot(); if (s) pop(s[0] + s[2] / 2, s[1] + s[3] / 2); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }, true);
+  return { to, off, get at() { return at; } };
+})();
+// The same words are never on the screen twice: when the bar above already says where you are, the first heading of the page stays away
+const Once = (() => {
+  const norm = s => String(s || '').toLowerCase().replace(/^(your|the) | settings$| of the menus$/g, '').replace(/\s+/g, ' ').trim(), seen = e => e && e.getClientRects().length > 0; let due = false;
+  function look() {
+    due = false; const page = [...document.querySelectorAll('#pages>[data-for]')].find(p => !p.hidden); if (!page) return; for (const h of page.querySelectorAll('.twice')) h.classList.remove('twice');
+    const says = [document.getElementById('mWhere'), ...document.querySelectorAll('#tops [aria-current],#nav [aria-current]')].filter(seen).map(e => norm(e.textContent)).filter(Boolean); for (const h of page.querySelectorAll('h2,h3')) if (seen(h) && says.includes(norm(h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.nodeValue : h.textContent))) h.classList.add('twice');
+    // A button that leads where the bar above already leads, too
+    const ways = new Set([...document.querySelectorAll('#tops [data-part],#nav [data-page]')].filter(seen).map(b => b.dataset.page || 'part:' + b.dataset.part)); for (const b of page.querySelectorAll('.deep [data-page],.hpics [data-part],.hpics [data-do]')) if (ways.has(b.dataset.page) || ways.has('part:' + (b.dataset.part || b.dataset.do))) b.classList.add('twice');
+  }
+  new MutationObserver(() => { if (!due) { due = true; queueMicrotask(look); } }).observe(document.getElementById('menu'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-current'] }); return { look };
+})();

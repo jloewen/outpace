@@ -73,7 +73,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `first.js` | Asks a new player how full the menus should be |
 | `tiles.js` | The small moving pictures on the Overview and More tiles |
 | `clips.js` | Sounds from your own files for the music editor |
-| `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |
+| `sand.js` | Challenges in the sandbox: races, deliveries and high jumps |
 | `gear.js`, `poses.js` | Shoes and matching sets, and the finish poses |
 | `maker.js` | Level designer |
 | `auto.js` | Auto generate level: puts a level together, has the test runner try it, and flies the camera through it. Also the sliders that stretch a level |
@@ -89,7 +89,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
 | `replay.js` | Recording, packing and playing back runs, and what a ghost does after the finish |
 | `wear.js` | Everything to wear, and the wardrobe page |
-| `hover.js` | What the small windows over numbers and buttons say |
+| `hover.js` | What the small windows over numbers and buttons say, and bars that slide when they hold more than fits, the frame that follows the pointer, and the pop on a click |
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |

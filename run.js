@@ -6,7 +6,7 @@ class Run {
     this.top = R.map((q, n) => { let y = q[1]; for (const s of [-1, 1]) for (let k = n + s, d = 0; k >= 0 && k < R.length && d < 90; k += s) { d += Math.hypot(R[k][0] - R[k - s][0], R[k][2] - R[k - s][2]); y = Math.max(y, R[k][1]); } return y; });
     this.reset();
   }
-  reset() { this.t = 0; this.going = false; this.done = false; this.at = 0; this.splits = [0]; this.falls = 0; this.misses = 0; this.miss = 0; this.streak = 0; this.tickN = 0; this.high = 0; this.got = new Set(); this.from = -1; this.tries = 0; this.snap = null; this.hold = 0; this.putT = -9; this.quick = 0; this.fell = false; World.lapTo(0); }
+  reset() { this.part = false; this.t = 0; this.going = false; this.done = false; this.at = 0; this.splits = [0]; this.falls = 0; this.misses = 0; this.miss = 0; this.streak = 0; this.tickN = 0; this.high = 0; this.got = new Set(); this.from = -1; this.tries = 0; this.snap = null; this.hold = 0; this.putT = -9; this.quick = 0; this.fell = false; World.lapTo(0); }
   get lap() { return (this.gates[this.at].lap || 0) + 1; }
   get next() { return this.gates[Math.min(this.at + 1, this.gates.length - 1)]; }
   get left() { return this.gates.length - 1 - this.at; }
@@ -23,7 +23,7 @@ class Run {
   cross(g, a, b, player) {
     if (g.room) return b.x > g.room[0][0] && b.x < g.room[1][0] && b.y > g.room[0][1] && b.y < g.room[1][1] && b.z > g.room[0][2] && b.z < g.room[1][2] ? 1 : 0; // a finish you can reach from any side
     const N = g.n, rel = q => [q.x - g.p[0], q.y - g.p[1], q.z - g.p[2]], A = rel(a), B = rel(b), s0 = A[0] * N[0] + A[1] * N[1] + A[2] * N[2], s1 = B[0] * N[0] + B[1] * N[1] + B[2] * N[2];
-    const wide = N[1] ? Math.hypot(B[0], B[2]) : Math.abs(B[0] * N[2] - B[2] * N[0]), inside = g.zones ? g.zones.some(z => b.x > z[0] && b.x < z[2] && b.z > z[1] && b.z < z[3]) : wide <= g.side && (N[1] || (B[1] > -9 && B[1] < g.up)); // zones: a gate you fall through counts only inside its well, or on the way beside it
+    const wide = N[1] ? Math.hypot(B[0], B[2]) : Math.abs(B[0] * N[2] - B[2] * N[0]), inside = g.zones ? g.zones.some(z => b.x > z[0] && b.x < z[2] && b.z > z[1] && b.z < z[3]) : wide <= g.side && (N[1] || (B[1] > -7 && B[1] < g.up)); // zones: a gate you fall through counts only inside its well, or on the way beside it
     if (g.near && player.ground && inside && Math.hypot(b.x - g.stand[0], b.z - g.stand[2]) < 9 && Math.abs(b.y - g.stand[1]) < 5) return 1;
     if (s0 >= 0 || s1 < 0) return 0; return inside ? 1 : g.zones ? (wide < 400 ? -1 : 0) : wide < 70 && B[1] > -9 ? -1 : 0;
   }
@@ -31,13 +31,15 @@ class Run {
   step(a, player, dt) {
     if (this.done) return; this.hold = 0; const b = player.p; if (!this.going) { if (player.speed > 0.8 || !player.ground) this.going = true; else return; }
     this.t += dt; const n = this.at + 1, g = this.gates[n], hit = this.cross(g, a, b, player);
-    if (hit > 0) { if (g.lap !== undefined && g.kind !== 'finish') World.lapTo(g.lap, this.t); this.at = n; this.miss = 0; this.splits[n] = this.t; player.give(TUNE.gateRefill); player.mercy = false; if (g.kind === 'finish') { this.done = true; player.heavy = 0; this.on('finish', this.t); } else { this.keep(player, n); this.on('gate', n); } return; }
-    // Gates count in order. Go past one on the outside and you have a moment to turn round before you're set down in front of it. With laps you go back to the last one you did pass, so no part of a lap can be left out
-    if (!this.miss && (hit < 0 || (n + 1 < this.gates.length && !g.home && !this.gates[n + 1].home && this.cross(this.gates[n + 1], a, b, player) > 0))) { this.miss = 2; this.on('miss', n); }
-    if (this.miss > 0 && (this.miss -= dt) <= 0) { this.misses++; this.t += 3; this.on('missed', this.c.laps > 1 && !this.c.def.endless ? this.at : n); return; }
+    if (hit > 0) { if (g.lap !== undefined && g.kind !== 'finish') World.lapTo(g.lap, this.t); if (g.kind === 'finish' && !this.whole(n)) { this.misses++; this.on('missed', this.at); return; } this.at = n; this.miss = 0; this.splits[n] = this.t; player.give(TUNE.gateRefill); player.mercy = false; if (g.kind === 'finish') { this.done = true; player.heavy = 0; this.on('finish', this.t); } else { this.keep(player, n); this.on('gate', n); } return; }
+    // Gates count in order. Go past one on the outside and you have a moment to turn round before you're set down in front of it. With laps you go back to the last one you did pass, so no part of a lap can be left out. The same goes for flying straight to a later gate
+    const cut = !g.home && this.gates.slice(n + 1).some(q => !q.home && q.lap === g.lap && this.cross(q, a, b, player) > 0); if (!this.miss && (hit < 0 || cut)) { this.miss = 2; this.cutting = cut; this.on('miss', n); }
+    if (this.miss > 0 && (this.miss -= dt) <= 0) { this.misses++; this.t += 3; this.on('missed', (this.cutting || this.c.laps > 1) && !this.c.def.endless ? this.at : n); return; }
     this.line(a, player);
     if (b.y < this.gates[this.at].dead) { this.falls++; this.fell = true; this.on('fall', this.at); }
   }
+  // The last check before a finish counts: every gate before this one has a time of its own, each later than the one before. part = it was started from the middle on purpose, for practice
+  whole(n) { if (this.part) return true; for (let k = 1; k < n; k++) if (!(this.splits[k] > 0) || this.splits[k] < this.splits[k - 1]) return false; return true; }
   // Lights along the line top your speed up. Far above or beside the line the air gets heavy and brings you back down to it
   line(a, player) {
     const b = player.p, L = this.c.lights, g0 = this.gates[this.at].route, g1 = this.next.route;

@@ -2,7 +2,7 @@
 importScripts('palettes.js', 'mega.js', 'world.js', 'worlds.js', 'st_core.js', 'st_climb.js', 'st_build.js', 'st_air.js', 'st_flow.js', 'st_tower.js', 'st_region.js', 'levels.js', 'lv_a.js', 'lv_b.js', 'lv_c.js', 'kit.js', 'lv_d.js', 'lv_e.js', 'lv_f.js', 'lv_g.js', 'trainer.js', 'flood.js', 'previews.js', 'film.js');
 {
   let world = ''; const read = new FileReaderSync(), url = async c => read.readAsDataURL(await c.convertToBlob());
-  const find = m => { if (m.world) { const k = JSON.stringify(m.world); if (k !== world) { world = k; World.setup(m.world.opt); World.reseed(m.world.seed); } } if (m.pal && !PALETTES.get(m.pal)) return undefined; return m.own ? Levels.ready(Kit.make(m.own)) : m.id ? Levels.twist(m.id) || Levels.list.find(d => d.id === m.id) || Trainer.get(m.id) || Flood.get(m.id) || undefined : null; };
+  const find = m => { if (m.id && m.run) Film.feed(m.id, m.run); if (m.world) { const k = JSON.stringify(m.world); if (k !== world) { world = k; World.setup(m.world.opt); World.reseed(m.world.seed); } } if (m.pal && !PALETTES.get(m.pal)) return undefined; return m.own ? Levels.ready(Kit.make(m.own)) : m.id ? Levels.twist(m.id) || Levels.list.find(d => d.id === m.id) || Trainer.get(m.id) || Flood.get(m.id) || undefined : null; };
   // The maps go one at a time, so a picture somebody is waiting for can come in between
   let todo = null; const chart = () => { const d = todo && todo.shift(); if (!d) { todo = null; return postMessage({ do: 'map' }); } const m = Previews.map(d); if (m) { const { def, at, ...rest } = m; postMessage({ do: 'map', id: d.id, map: rest }); } setTimeout(chart, 4); };
   let movie = null;

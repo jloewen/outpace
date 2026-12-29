@@ -77,6 +77,13 @@ const Tiles = (() => {
       const j = at > 42 && at < 82 ? (at - 42) / 40 : -1, s = at > 112 && at < 150, d = at > 168 && at < 202; man(34, j >= 0 ? 29 - Math.sin(j * PI) * 17 : s ? 31 : 29, j >= 0 ? 2 : s ? 4 : d ? 2 : Math.floor(t * 9) & 1, 0, Math.floor(t * 9), 0xff6f57, true); if (d) for (let k = 0; k < 5; k++) r(6 + k * 4 - Math.floor(t * 30) % 5, 23 + k * 5 % 11, 10, 1, 0xffffff);
       [[70, j >= 0 && j < 0.5, 0], [81, s, 1], [92, d, 2]].forEach(([x, on, k]) => { const y = on ? 4 : 2; if (!on) r(x, y + 8, 9, 2, 0x8a90b8); r(x, y, 9, 8, on ? 0xffc62b : 0xf6f1e4); const c = 0x1c2240; if (k === 0) { r(x + 4, y + 2, 1, 4, c); r(x + 3, y + 3, 3, 1, c); } else if (k === 1) { r(x + 4, y + 2, 1, 4, c); r(x + 3, y + 4, 3, 1, c); } else { r(x + 2, y + 3, 5, 1, c); r(x + 5, y + 2, 1, 3, c); } }); if (lit) r(0, 35, W, 1, 0xffffff);
     },
+    // Three places side by side
+    explore(t, lit) { const c = g; ['sand', 'house', 'casino'].forEach((k, i) => { const x = i * 35, off = [-14, -36, -36][i]; c.save(); c.beginPath(); c.rect(x, 0, 34, H); c.clip(); c.translate(x + off, 0); SCENE[k](t, lit); g = c; c.restore(); if (i) r(x - 1, 0, 1, H, lit ? 0xffc62b : 0x10142c); }); },
+    // Somebody types a line
+    feedback(t, lit) {
+      r(0, 0, W, H, 0x1a2c4e); for (let k = 0; k < 7; k++) r(wrap(k * 19 - t * 5, W + 12) - 10, k * 13 % H, 6, 6, 0x213860); const c = t % 5, n = Math.min(3, Math.floor(c / 1.1)), L = [44, 52, 30]; r(16, 5, 70, 28, lit ? 0xffe27a : 0xf6f1e4); r(14, 7, 74, 24, lit ? 0xffe27a : 0xf6f1e4); r(24, 33, 8, 4, lit ? 0xffe27a : 0xf6f1e4); r(24, 37, 4, 3, lit ? 0xffe27a : 0xf6f1e4);
+      for (let k = 0; k <= Math.min(2, n); k++) { const w = k < n ? L[k] : L[k] * (c - k * 1.1) / 1.1; r(20, 11 + k * 6, Math.floor(w / 4) * 4, 3, [0x3a78a0, 0x1c2240, 0xc2505a][k]); if (k === n && Math.floor(t * 4) & 1) r(21 + Math.floor(w / 4) * 4, 10 + k * 6, 2, 5, 0x1c2240); } if (c > 3.5) { r(90, 8 - Math.floor((c - 3.5) * 6) % 3, 8, 8, 0xff6f57); r(93, 9 - Math.floor((c - 3.5) * 6) % 3, 2, 3, 0xffffff); r(93, 13 - Math.floor((c - 3.5) * 6) % 3, 2, 1, 0xffffff); }
+    },
     // A bit of everything that is in there
     more(t, lit) { r(0, 0, W, H, 0x181e42); for (let k = 0; k < 8; k++) r(wrap(k * 17 + t * 4, W + 8) - 8, k * 11 % H, 5, 5, 0x202854); const n = Math.floor(t * 1.4) % 6; ['hanger', 'casino', 'trophies', 'make', 'opts', 'how'].forEach((k, i) => { const x = 14 + i % 3 * 29, y = 5 + (i > 2 ? 19 : 0), on = i === n, c = [0xff8ac0, 0xffc62b, 0x9cff8a, 0x6fe0ff, 0xd88aff, 0xff6f57][i]; r(x, y - (on ? 2 : 0), 18, 15, on ? c : 0x2c3668); pic(k, x + 4.5, y + 3 - (on ? 2 : 0), on ? 0x141830 : lit ? c : 0x8f9ad8); }); },
   };

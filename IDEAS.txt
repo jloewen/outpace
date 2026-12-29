@@ -23,6 +23,11 @@ QUESTIONS FOR YOU
 10. Do you sit in the right spot on every couch?
 11. Are the new ghosts fun to race? Too good? Too slow?
 12. Did the scary Windows warning go away?
+13. Is Prism on Stepping Stones hard enough now?
+14. Can your friend still skip a gate? On which level?
+15. Which corner screen frame is best? Which is boring?
+16. Any names left that sound weird?
+17. Does clicking around the menus feel good? What is still boring?
 
 
 ADD LATER (all AI)
@@ -57,6 +62,11 @@ ADD LATER (all AI)
 [ ] 22. A drink that makes you walk on the ceiling
 [ ] 23. A Casino game against the guy in the hallway
 [ ] 24. A door in the Casino hallway that was not there before
+[ ] 25. Walk into a level picture on the menu to start it
+[ ] 26. Secret side rooms you only find by missing a jump
+[ ] 27. Rooms in the house that swap places when you sleep
+[ ] 28. A frame that slowly wakes up the longer you play
+[ ] 29. Pick your own click pop: squares, eyes, teeth, coins
 
 
 MAKE IT MORE ADDICTIVE (all AI)

@@ -19,7 +19,7 @@
     } });
 
   // ---------- 3. Terminal Drop: a kilometer down, in and out of six wells ----------
-  add({ id: 'drop', par: 69, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
+  add({ id: 'drop', par: 66.5, name: 'Terminal Drop', pal: 'Phosphor', free: true, pats: ['tile', 'panel', 'voxel', 'glow', 'rib'], seed: 33, clear: 1.05, fall: 60, lamp: 'neon',
     build(S) {
       const R = 24, W = R + 5, frame = (a0, b0, a1, b1, h) => { for (const [x0, y0, x1, y1] of [[a0 - 1, b0 - 1, a1 + 1, b0], [a0 - 1, b1, a1 + 1, b1 + 1], [a0 - 1, b0, a0, b1], [a1, b0, a1 + 1, b1]]) S.deco(x0, y0, h - 0.5, x1, y1, h + 0.5, 'glow'); };
       const ahead = (a, fn) => { const F = { ...S.f }, p = S.at(a, 0, 0); S.f.x = p[0]; S.f.z = p[2]; fn(); Object.assign(S.f, F); };
@@ -86,7 +86,7 @@
       gate(0.3); chasm(56); terrace(3); gate(0.45); S.go(24, 0, 0); well('hole beams quad hole', { end: 1 });
     } });
   // ---------- 4. Halo Highway: hoop to hoop over a neon grid ----------
-  add({ id: 'halo', sky: true, par: 66, name: 'Halo Highway', pal: 'Synthwave', pats: ['checker', 'fade', 'dots', 'glow', 'panel'], seed: 44, sea: -150, clear: 1.1, lamp: 'neon', fall: 60,
+  add({ id: 'halo', sky: true, par: 56.5, name: 'Halo Highway', pal: 'Synthwave', pats: ['checker', 'fade', 'dots', 'glow', 'panel'], seed: 44, sea: -150, clear: 1.1, lamp: 'neon', fall: 60,
     build(S) {
       const city = L => S.sprinkle(8, 0, L, 60, 190, 20, s => { const w = s.int(8, 18), n = s.int(2, 4), h = s.int(-60, 30); for (let q = 0; q < n; q++) { const k = w * (1 - q / (n + 1)), y0 = q ? h + (q - 1) * 14 : s.low; s.box(-k, -k, y0, k, k, h + q * 14, q & 1 ? 'alt' : 'body'); s.box(-k - 0.6, -k - 0.6, h + q * 14 - 1.4, k + 0.6, k + 0.6, h + q * 14, q & 1 ? 'accent' : 'leaf'); } });
       // Landing strip. The next string starts just past its end

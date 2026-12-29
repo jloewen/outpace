@@ -505,6 +505,11 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const k = pl.trick ? 'trick' + pl.trick.id : C.act ? 'act' : pl.state; if (k !== kind) { const big = kind.startsWith('trick') || k.startsWith('trick'); tween = !shown || pl.crash || pl.hang && !big ? 0 : big ? 2 : /air|wall|slide|grind|ceil|mantle/.test(kind + k) && !/act|dash/.test(kind + k) ? 1 : 0; kind = k; }
     if (tween && shown) { const w = tween === 2 ? 0.4 : 0.7, o = { ...t }; for (const q in TWEEN) { if (t[q] == null) continue; const a = shown[q] ?? t[q]; o[q] = a + (t[q] - a) * w; } o.back = turned.map(a => near0(a) * (1 - w)); tween--; t = o; } shown = t; return t;
   }
+  // An arm by where its hand is (see poses.js)
+  const armX = V3(), armY = V3(), armZ = V3(), armM = new THREE.Matrix4();
+  function reachFor(A, H, sd) {
+    const { elbow: E, hand: P } = Poses.arm(H); armY.set((0.16 - E[0]) * sd, 0.2 - E[1], -E[2]).normalize(); armZ.set((P[0] - E[0]) * sd, P[1] - E[1], P[2] - E[2]).normalize(); const e = Math.acos(Math.max(-1, Math.min(1, -armZ.dot(armY)))); armZ.addScaledVector(armY, -armZ.dot(armY)); if (armZ.lengthSq() < 1e-6) armZ.set(0, 0, 1).addScaledVector(armY, -armY.z); armZ.normalize(); armX.crossVectors(armY, armZ); A.u.quaternion.setFromRotationMatrix(armM.makeBasis(armX, armY, armZ)); A.l.rotation.set(-e, 0, 0);
+  }
   function strike(t, pl, me) {
       const turn = -t.twist * D;
       // Plant the lower foot: hip height comes from how far the legs actually reach
@@ -513,7 +518,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
       spin.position.y = MID; spin.rotation.set(flip ? flipDir * (1 - flip) * Math.PI * 2 : 0, 0, t.roll * D); if (T) spin.rotation.set(...Tricks.at(T.id, T.t).rot); else if (pl.state === 'ceil') spin.rotation.z = Math.PI; if (t.back && !flip) { const r = spin.rotation; r.set(r.x + t.back[0], r.y + t.back[1], r.z + t.back[2]); } if (me) turned = T ? [spin.rotation.x, spin.rotation.y, spin.rotation.z] : t.back || [0, 0, 0]; pelvis.position.y = y - MID;
       pelvis.rotation.set(t.lean * D, 0, 0); chest.rotation.set(t.bend * D, turn, 0); neck.rotation.set(0, 0, 0); head.rotation.set((t.nod - t.bend * 0.4) * D, -turn - side * 0.85, 0);
       const up = (t.lean + t.bend) * 0.45;
-      for (const [A, a, o, e, sd] of [[AL, t.La, t.Lo, t.Le, 1], [AR, t.Ra, t.Ro, t.Re, -1]]) { A.u.rotation.set(-(a + up) * D, 0, o * sd * D, 'ZXY'); A.l.rotation.set(-e * D, 0, 0); }
+      for (const [A, a, o, e, sd] of [[AL, t.La, t.Lo, t.Le, 1], [AR, t.Ra, t.Ro, t.Re, -1]]) { A.u.rotation.set(-(a + up) * D, 0, o * sd * D, 'ZXY'); A.l.rotation.set(-e * D, 0, 0); const H = sd > 0 ? t.HL : t.HR; if (H) reachFor(A, H, sd); }
       for (const [L, h, k, o, sd] of [[LL, t.Lh, t.Lk, t.Ls, 1], [LR, t.Rh, t.Rk, t.Rs, -1]]) { L.u.rotation.set(-(h + t.lean) * D, 0, o * sd * D); L.l.rotation.set(k * D, 0, 0); L.e.rotation.set((h - k) * 0.55 * D, 0, 0); }
   }
   // Your best run, racing you: the same figure posed a second time, copied, and drawn as a see-through chequer

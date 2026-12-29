@@ -317,5 +317,5 @@ const Kit = (() => {
     def.prepare = () => { delete def.sea; def.stack = false; const none = () => ({}), K = { block: none, slope: none, solid: none, launch: none }, all = { boxes: [], deco: [], vols: [] }; def.dry = true; const c = def.make(K, all, null); def.dry = false; const lo = Math.min(...c.route.map(p => p[1])); def.low = lo - 46; if (L.sea && def.ground !== 0) def.sea = lo - 40; def.stack = def.laps > 1 || crowded(c.route).length > 0; def.ready = true; return c; };
     return def;
   }
-  return { LAST, tail, PAR: { breaker: 33.5, driftwood: 27.5, glider: 32.5, highrise: 34, kelp: 29, longwave: 52, maelstrom: 51.5, nightshift: 47, ripple: 17.5, riptide: 44.5, scaffold: 32, slipstream: 37.5, undertow: 41 }, more, add, lift, BLOCKS, LOOKS, FLOORS, SCENES, COLORS, parse, usual, make, crowded, lay, ease, gentle };
+  return { LAST, tail, PAR: { breaker: 31.5, driftwood: 27.5, glider: 31.5, highrise: 32.5, kelp: 26.5, longwave: 51.5, maelstrom: 51.5, nightshift: 47, ripple: 16.5, riptide: 42.5, scaffold: 31.5, slipstream: 36.5, undertow: 37 }, more, add, lift, BLOCKS, LOOKS, FLOORS, SCENES, COLORS, parse, usual, make, crowded, lay, ease, gentle };
 })();
