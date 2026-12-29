@@ -32,9 +32,9 @@ class Run {
     if (this.done) return; this.hold = 0; const b = player.p; if (!this.going) { if (player.speed > 0.8 || !player.ground) this.going = true; else return; }
     this.t += dt; const n = this.at + 1, g = this.gates[n], hit = this.cross(g, a, b, player);
     if (hit > 0) { if (g.lap !== undefined && g.kind !== 'finish') World.lapTo(g.lap, this.t); this.at = n; this.miss = 0; this.splits[n] = this.t; player.give(TUNE.gateRefill); player.mercy = false; if (g.kind === 'finish') { this.done = true; player.heavy = 0; this.on('finish', this.t); } else { this.keep(player, n); this.on('gate', n); } return; }
-    // Gates count in order. Go past one on the outside and you have a moment to turn round before you're set down in front of it
+    // Gates count in order. Go past one on the outside and you have a moment to turn round before you're set down in front of it. With laps you go back to the last one you did pass, so no part of a lap can be left out
     if (!this.miss && (hit < 0 || (n + 1 < this.gates.length && !g.home && !this.gates[n + 1].home && this.cross(this.gates[n + 1], a, b, player) > 0))) { this.miss = 2; this.on('miss', n); }
-    if (this.miss > 0 && (this.miss -= dt) <= 0) { this.misses++; this.t += 3; this.on('missed', n); return; }
+    if (this.miss > 0 && (this.miss -= dt) <= 0) { this.misses++; this.t += 3; this.on('missed', this.c.laps > 1 && !this.c.def.endless ? this.at : n); return; }
     this.line(a, player);
     if (b.y < this.gates[this.at].dead) { this.falls++; this.fell = true; this.on('fall', this.at); }
   }

@@ -14,10 +14,29 @@ const Rivals = (() => {
     'Falcon Blaze Rocket Thunder Lightning Viper Jaguar Cheetah Stallion Hawk Raptor Dynamo Turbo Bullet Arrow Lancer Striker Hunter Ranger Champion Victor Captain Commander Baron Duke Knight Paladin Gladiator Samurai Ronin Ninja Corsair Raider Maverick Renegade Outlaw Firebrand Hotshot Ace Expert Master Veteran Brawler Duelist Slayer Sabre Cutlass Rapier Katana Hammer Anvil Forge Furnace Inferno Wildfire Tornado Cyclone Typhoon Hurricane Avalanche Riptide Torrent Surge Voltage Current Charger Mustang Bronco Panther Tiger Lion Wolf Shark Barracuda Marlin Osprey Kestrel Peregrine Eagle Condor Rampage Fury Vengeance Triumph Conquest Valor Bravado Dagger Javelin Trident Catapult Cannon Torpedo Afterburner Overtake Redline Throttle Piston Ignition Nitro Velocity Mach Sprinter Vanguard Spearhead',
     'Badger Otter Fox Hare Deer Pony Terrier Magpie Swift Robin Sparrow Swallow Heron Crane Gull Tern Plover Runner Rider Pacer Trotter Walker Hiker Climber Scout Courier Porter Messenger Sailor Drifter Rover Nomad Pilgrim Traveler Commuter Cyclist Skater Rambler Regular Steady Reliable Patient Willing Eager Keen Ready Handy Nimble Brisk Lively Able Capable Decent Solid Sturdy Stout Hardy Tidy Neat Clever Bright Quick Spry Limber Copper Iron Granite Oak Maple Birch Cedar Willow Hazel Rowan Flint Slate Gravel Harbor Lantern Compass Anchor Rudder Paddle Bicycle Tram Ferry Barge Wagon Carriage Trolley Clockwork Metronome Pendulum Pulley Gearbox Spanner Ladder Apprentice Journeyman Clerk Usher Janitor Lodger Tenant Neighbor',
     'Snail Slug Sloth Tortoise Turtle Worm Tadpole Hamster Kitten Puppy Duckling Lamb Chick Pigeon Moth Gnat Snooze Doze Nap Yawn Slumber Pillow Blanket Cushion Slipper Pudding Custard Porridge Noodle Dumpling Crumpet Biscuit Crumb Muffin Pancake Waffle Marshmallow Jelly Butter Treacle Syrup Puddle Drizzle Mist Fog Pebble Twig Leaf Feather Fluff Lint Dust Cobweb Button Thimble Bobbin Mitten Sock Shoelace Teacup Saucer Spoon Napkin Doily Cardigan Bathrobe Rookie Novice Beginner Newbie Trainee Learner Toddler Straggler Dawdler Idler Stroller Plodder Shuffler Stumble Wobble Fumble Tumble Trip Hiccup Whoops Oops Clumsy Sleepy Drowsy Groggy Wobbly Shaky Timid Meek Shy Feeble Flimsy Frail Limp Soggy Sluggish Lazy Late Last'].map(l => l.split(' ')), nth = d => { const id = String((d.base || d).id).split('~')[0], i = Levels.list.findIndex(q => q.id === id); if (i >= 0) return i; let h = 7; for (const c of id) h = Math.imul(h, 31) + c.charCodeAt(0) >>> 0; return h; };
+  const time = (d, k) => { const D = !d.line && has(d) && Rivals.DATA[d.id]; return D ? D[1 + k * 3 + 1] : 0; };
   const nameOf = (d, k) => { const l = NAMES[k]; return l[(nth(d) * 37 + 11) % l.length]; };
   const RATE = 5, OUT = 10, N = 22, FINE = 10, kept = new Map();
+  // ---------- the recorded runs. Real ones: made with the runner's own controls from a standing start, and shown at the speed they were run ----------
+  // Kept very small: each number is guessed from the last two, and the guess's mistake is written bit by bit, the likely bits taking next to no room
+  const HZ = 15, FLY = Object.keys(Player.TRICKS), EVS = [0, ['jump', 0], ['walljump', 0], ['dash', 0], ['perfect', 'dash'], ['jump', 0], ['airjump', 0], ['land', 8], ['slide', 0], ['grind', 0]];
+  function reader(text) {
+    const B = atob(text), P = new Uint16Array(4096).fill(32768); let a = 0, b = 0xffffffff, x = 0, at = 0; const byte = () => at < B.length ? B.charCodeAt(at++) : 0; for (let i = 0; i < 4; i++) x = (x << 8 | byte()) >>> 0;
+    const bit = c => { const m = a + Math.floor((b - a) / 65536) * P[c]; let v; if (x <= m) { b = m; v = 1; P[c] += (65535 - P[c]) >> 5; } else { a = m + 1; v = 0; P[c] -= P[c] >> 5; } while (((a ^ b) & 0xff000000) === 0) { a = (a << 8) >>> 0; b = (b << 8 | 255) >>> 0; x = (x << 8 | byte()) >>> 0; } return v; };
+    return c => { let n = 0; while (n < 20 && bit(c + n)) n++; if (!n) return 0; let v = 1; for (let i = n - 2; i >= 0; i--) v = v * 2 + bit(i === n - 2 ? c + 20 + n : c + 41 + i); return bit(c + 20) ? -v : v; };
+  }
+  function runOf(n, T, text) {
+    const get = reader(text), R = new Float32Array(n * N), last = [], prev = []; let st = 0, fl = 1, wx = 0, wz = 0, tr = 0, t0 = 0, co = 0; const ev = [], cut = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = i * N; st += get(0); fl ^= get(64 + 64 * (st > 0)); if (fl & 1408 || st === 11) { wx += get(192); wz += get(256); } else wx = wz = 0; const k = tr; tr += get(320); if (tr !== k) { t0 = i; if (k) ev.push([i, 'trickDone', 0]); if (tr) ev.push([i, 'trick', Player.TRICKS[FLY[tr - 1]]]); } co += get(384); const e = EVS[get(448)]; if (e) { ev.push([i, ...e]); if (e[0] !== 'slide') cut[i] = 1; }
+      const on = fl & 1 ? 0 : 1; for (let c = 0; c < 3; c++) { const g = i > 1 ? 2 * last[c] - prev[c] : i ? last[c] : 0, v = g + get(512 + 64 * (c * 2 + on)); prev[c] = last[c]; last[c] = v; R[a + c] = v / 20; }
+      R[a + 8] = st; R[a + 9] = fl; R[a + 10] = wx / 10; R[a + 11] = wz / 10; R[a + 19] = tr ? tr + Math.min(0.96, (i - t0 + 0.4) / HZ / 0.6) : 0; R[a + 15] = co; R[a + 16] = co ? 3 : 0; R[a + 17] = R[a + 18] = 1; R[a + 21] = Math.min(T, i / HZ);
+    }
+    let fx = 0, fz = -1; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * N, b = Math.min(n - 1, i + 1) * N, o = i * N, far = Math.hypot(R[b] - R[a], R[b + 1] - R[a + 1], R[b + 2] - R[a + 2]) > 34 && i; for (let c = 0; c < 3; c++) R[o + 3 + c] = !i ? 0 : far ? R[o - N + 3 + c] : (R[b + c] - R[a + c]) * HZ / (b - a) * N; const x = i ? R[o + 3] : R[N] - R[0], z = i ? R[o + 5] : R[N + 2] - R[2], l = Math.hypot(x, z); if (l > (i ? 1 : 0.01)) { fx = x / l; fz = z / l; } R[o + 12] = fx; R[o + 13] = fz; R[o + 14] = R[o + 8] === 3 ? 0.5 : -1; }
+    return { rows: R, n, hz: HZ, ev, cut };
+  }
   // The line that needs the least speeding up or slowing down
-  function lines(id) { const D = id && id.line ? [0, ...id.line] : Rivals.DATA[id.id || id]; if (!D) return []; const L = []; for (let i = 1; i < D.length; i += 2) L.push({ n: D[i], rows: Replay.unpack(D[i + 1], D[i], FINE) }); return L; }
+  function lines(id) { const D = [0, ...id.line]; const L = []; for (let i = 1; i < D.length; i += 2) L.push({ n: D[i], rows: Replay.unpack(D[i + 1], D[i], FINE) }); return L; }
   // Stretched to last T seconds. Slower means slower on the ground first, so that jumps still look like jumps
   function fit(L, T) {
     const { rows: R, n } = L, h = 1 / RATE, on = i => R[i * N + 8] === 2 || R[i * N + 9] & 1 ? 1 : 0, k = T / ((n - 1) * h); let g = k, a = k; if (k > 1.15) { let G = 0; for (let i = 0; i < n - 1; i++) G += on(i) * h; const A = (n - 1) * h - G; a = 1.15; g = G > 0.5 ? (T - A * a) / G : 9; if (g > 2.4) { g = 2.4; a = (T - G * g) / Math.max(0.1, A); } if (G <= 0.5) g = a = k; }
@@ -29,35 +48,11 @@ const Rivals = (() => {
   }
   // Rival k (0 Prism to 3 Bronze) on level d, as a recording like any other. T is the time to beat
   function get(d, k, T) {
-    const key = d.id + (d.line ? d.line[1].slice(0, 40) : '') + k; if (kept.has(key)) return kept.get(key); if (!has(d)) return null; const L = lines(d).sort((a, b) => Math.abs(Math.log(T * RATE / (a.n - 1))) - Math.abs(Math.log(T * RATE / (b.n - 1))))[0], o = { ...fit(L, T), t: T, rev: Levels.rev(d), rank: k, ev: [], rags: {}, who: { ...WHO[k], name: nameOf(d, k) } }; if (kept.size > 8) kept.clear(); kept.set(key, o); return o;
-  }
-  // The quickest rival shows off: hops on the straights, kicks off walls that are close enough, and does a trick in every stretch of air long enough for one.
-  // All of it is what a runner can do (the same jump, the same wall jump, the same time for a trick), and it is never quicker or slower for it. Needs the level to be there, to look for walls and ceilings
-  const SHOW = ['back', 'twist', 'left', 'star', 'barrel', 'right', 'heli', 'layout', 'spin', 'kick', 'scorpion', 'front'], shown = new WeakMap();
-  function flair(t) {
-    const W = typeof World !== 'undefined' && World.course; if (!t || t.rank !== 0 || t.ran || !W) return t; const old = shown.get(t); if (old && old.W === W) return old.o;
-    const H = t.hz, n = t.n, S = t.rows, R = S.slice(), ID = Object.keys(Player.TRICKS), ev = [...t.ev], P = (i, c) => S[i * N + c], ON = i => P(i, 9) & 1 && (P(i, 8) === 0 || P(i, 8) === 2), G = 13, len = (x, y, z) => Math.hypot(x, y, z), hits = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = len(...d); return l > 0.05 && !!World.ray(...a, d[0] / l, d[1] / l, d[2] / l, l); }; let k = 0, count = 0, free = Math.round(1.5 * H); const REST = 6 * H;
-    const trick = (i, last) => { const s = Math.ceil(0.6 * H); if (i + s >= last || i < free) return i; free = i + REST; const id = SHOW[k++ % SHOW.length], q = ID.indexOf(id); for (let j = 0; j < s; j++) R[(i + j) * N + 19] = 1 + q + Math.min(0.96, j / H / 0.6); ev.push([i, 'trick', Player.TRICKS[id]], [i + s, 'trickDone', 0]); count++; return i + s; };
-    // How high after u seconds: a jump, and with a wall in it a second push at its top
-    const plain = u => u < 0.5 ? G * u - 13 * u * u : 3.25 - 18 * (u - 0.5) ** 2, wall = u => u < 0.5 ? plain(u) : u < 1.077 ? 3.25 + 15 * (u - 0.5) - 13 * (u - 0.5) ** 2 : 7.577 - 18 * (u - 1.077) ** 2, LONG = 1.725, SHORT = 0.925;
-    function hop(i, end) {
-      const v = Math.hypot(P(i, 3), P(i, 5)); if (v < 9 || i < free) return 0; const steady = m => { if (i + m >= end) return false; for (let j = i; j <= i + m; j++) if (Math.abs(P(j + 1, 1) - 2 * P(j, 1) + P(j - 1, 1)) > 0.4 || len(P(j + 1, 0) - P(j, 0), P(j + 1, 1) - P(j, 1), P(j + 1, 2) - P(j, 2)) > 14) return false; return true; };
-      const go = (T, up, side, reach) => { const m = Math.ceil(T * H); if (!steady(m)) return null; const L = []; let was = null; for (let j = 0; j <= m; j++) { const u = j / H, h = Math.max(0, up(u)), f = v2(i + j), w = !side ? 0 : reach * (u < 0.5 ? Math.sin(u * Math.PI) : 0.5 + 0.5 * Math.cos(Math.min(1, (u - 0.5) / (T - 0.6)) * Math.PI)), q = [P(i + j, 0) - f[1] * side * w, P(i + j, 1) + h, P(i + j, 2) + f[0] * side * w], c = [q[0], q[1] + 0.95, q[2]]; if (j && j < m && (World.ray(c[0], c[1], c[2], 0, 1, 0, 1.3) || was && hits(was, c))) return null; was = c; L.push(q); } return L; };
-      const v2 = j => { const x = P(j, 3), z = P(j, 5), l = Math.hypot(x, z) || 1; return [x / l, z / l]; }, top = Math.round(0.5 * H); let L = null, side = 0;
-      if (i + top < n - 2) for (const s of k % 2 ? [1, -1] : [-1, 1]) { const f = v2(i + top), r = World.ray(P(i + top, 0), P(i + top, 1) + 4.1, P(i + top, 2), -f[1] * s, 0, f[0] * s, 4); if (!r || r.t < 0.8) continue; L = go(LONG, wall, s, r.t - 0.5); if (L) { side = s; break; } }
-      if (!L) L = go(SHORT, plain, 0, 0); if (!L) return 0; const m = L.length - 1; L.forEach((q, j) => { const b = (i + j) * N; for (let c = 0; c < 3; c++) R[b + c] = q[c]; if (j && j < m) { R[b + 8] = 1; R[b + 9] = 0; } });
-      if (side) { const f = v2(i + top), b = (i + top) * N; R[b + 8] = 4; R[b + 9] = 256 | 8; R[b + 10] = f[1] * side; R[b + 11] = -f[0] * side; ev.push([i + top + 1, 'walljump', 0]); } ev.push([i, 'jump', 0]); trick(side ? i + top + 2 : i + 1, i + m); return m;
-    }
-    for (let i = 2; i < n - 3;) {
-      if (ON(i)) { let e = i; while (e < n - 3 && ON(e + 1)) e++; let j = i + 1; while (j < e - 4) { const m = hop(j, e); j += m ? m + 2 + count % 3 : 2; } i = e + 1; continue; }
-      if (P(i, 8) === 9) { let e = i; while (e < n - 3 && P(e + 1, 8) === 9) e++; let j = i + 2; while (j < e) { const q = trick(j, e); if (q === j) break; j = q + Math.round(0.7 * H); } i = e + 1; continue; }
-      if (P(i, 8) === 1 && !(P(i, 9) & 1)) { let e = i; while (e < n - 3 && P(e + 1, 8) === 1 && !(P(e + 1, 9) & 1)) e++; let j = i + 1; while (j < e) { const q = trick(j, e); if (q === j) break; j = q + 2; } i = e + 1; continue; } i++;
-    }
-    for (let i = 1; i < n - 1; i++) if (R[i * N] !== S[i * N] || R[i * N + 1] !== S[i * N + 1] || R[i * N + 2] !== S[i * N + 2]) for (let c = 0; c < 3; c++) R[i * N + 3 + c] = (R[(i + 1) * N + c] - R[(i - 1) * N + c]) * H / 2;
-    const o = { ...t, rows: R, ev, tricks: count }; shown.set(t, { W, o }); return o;
+    const key = d.id + (d.line ? d.line[1].slice(0, 40) : '') + k; if (kept.has(key)) return kept.get(key); if (!has(d)) return null; const keep = o => { if (kept.size > 8) kept.clear(); kept.set(key, o); return o; }, D = !d.line && Rivals.DATA[d.id], info = { rev: Levels.rev(d), rank: k, rags: {}, who: { ...WHO[k], name: nameOf(d, k) } }; if (D) return keep({ ...runOf(...D.slice(1 + k * 3, 4 + k * 3)), t: D[2 + k * 3], ...info });
+    const L = lines(d).sort((a, b) => Math.abs(Math.log(T * RATE / (a.n - 1))) - Math.abs(Math.log(T * RATE / (b.n - 1))))[0]; return keep({ ...fit(L, T), t: T, ev: [], ...info });
   }
   const has = d => !!(d.line || !d.mine && Rivals.DATA[d.id] && Rivals.DATA[d.id][0] === Levels.rev(d));
   // When this recording goes through each gate, for the counter while you watch it
   function splits(t, gates) { const S = [0]; let j = 1; for (let n = 1; n < gates.length; n++) { const g = gates[n], side = i => [0, 1, 2].reduce((s, c) => s + (t.rows[i * N + c] - g.p[c]) * g.n[c], 0), near = i => Math.hypot(t.rows[i * N] - g.p[0], t.rows[i * N + 1] - g.p[1], t.rows[i * N + 2] - g.p[2]) < 70; let i = j; while (i < t.n && !(side(i - 1) <= 0 && side(i) > 0 && near(i))) i++; if (i >= t.n) S.push(n === gates.length - 1 ? t.t : 0); else { S.push(t.rows[i * N + 21]); j = i; } } return S; }
-  return { WHO, NAMES, nameOf, flair, DATA: {}, get, has, splits };
+  return { WHO, NAMES, nameOf, time, DATA: {}, get, has, splits };
 })();

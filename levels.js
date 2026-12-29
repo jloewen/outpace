@@ -132,6 +132,8 @@ const Levels = (() => {
       // Scenery, kept only if it stays clear of the route. fn builds it with the cursor standing at that spot
       far(a, b, h, radius, fn) { later.push({ f: { x: 0, y: 0, z: 0, d: f.d }, p: S.at(a, b, h), radius, fn }); },
       // Scenery sprinkled along a stretch
+      // Builds something and takes it away again, so everything after it stays exactly where it was
+      unseen(fn) { return s => { const n = all.boxes.length, d = all.deco.length; fn(s); all.boxes.length = n; all.deco.length = d; }; },
       sprinkle(n, a0, a1, b0, b1, radius, fn) { for (let k = 0; k < n; k++) S.far(S.num(a0, a1), S.num(b0, b1) * S.pick([1, -1]), 0, radius, fn); },
       // A checkpoint on solid ground, 14 m long. The first one is the start, the last the finish.
       // Two kinds: a sky gate (tall) stands wherever the section before it throws you into the air, and counts at any height;

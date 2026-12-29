@@ -77,8 +77,8 @@ const View = (() => {
   scene.add(sun, sun.target);
   // The sky slowly changes with height, so you can feel how far you've climbed or dropped. [above, horizon, below]
   const SKIES = [[0x4a9fe8, 0xdcf1f6, 0x9cc9ea], [0x5f86e4, 0xffe3cf, 0xf2b3a6], [0x4a5cc0, 0xd2c3f4, 0x8f88d6], [0x2fa3b8, 0xdaf6e6, 0x83cdc6], [0x4478d6, 0xfff1c9, 0xf1cd90]].map(a => a.map(c => new THREE.Color(c)));
-  const U = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uFar: { value: 480 }, uCam: { value: cam.position }, uPat: { value: 1 }, uNight: { value: 0 }, uEdge: { value: new THREE.Vector4(0, 0, -1, 0) } };
-  const SKYGL = 'uniform vec3 uA,uB,uG;uniform float uFar;uniform vec4 uEdge;vec3 skyCol(float h){vec3 uH=uB*vec3(.9,.86,.96);return h>0.?mix(uH,uA,pow(min(1.,h),.65))*mix(vec3(1.),vec3(.72,.68,.88),min(1.,h*1.7)):mix(uH,uG,pow(min(1.,-h),.6));}\n';
+  const U = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uG: { value: new THREE.Color() }, uFar: { value: 480 }, uCam: { value: cam.position }, uPat: { value: 1 }, uHaze: { value: 0.3 }, uNight: { value: 0 }, uEdge: { value: new THREE.Vector4(0, 0, -1, 0) } };
+  const SKYGL = 'uniform vec3 uA,uB,uG;uniform float uHaze,uFar;uniform vec4 uEdge;vec3 skyCol(float h){vec3 uH=uB*vec3(.9,.86,.96);return h>0.?mix(uH,uA,pow(min(1.,h),.65))*mix(vec3(1.),vec3(.72,.68,.88),min(1.,h*1.7)):mix(uH,uG,pow(min(1.,-h),.6));}\n';
   // [sun color, sun strength, sky-light strength] for each kind of weather
   const LAMPS = { day: [0xfff0d6, 0.52, 0.66], dawn: [0xffd9c2, 0.55, 0.62], dusk: [0xffa98a, 0.5, 0.56], mist: [0xffffff, 0.28, 0.8], storm: [0xcfe0ff, 0.36, 0.58], odd: [0xfff4e6, 0.48, 0.66], gold: [0xffc877, 0.66, 0.58], night: [0xa9bcff, 0.3, 0.4, 0x6a6a9c], dark: [0x8fa2ff, 0.16, 0.24, 0x4a4a7a], neon: [0xe4dcff, 0.44, 0.74], plain: [0xffffff, 0.3, 0.98, 0xd3d8e2] }, under = new THREE.Color(0xa9a3c4); let lamp = LAMPS.day, dusky = 0; const lampC = new THREE.Color(0xfff0d6);
   const tint = [new THREE.Color(), new THREE.Color(), new THREE.Color()]; let clear = 1, tintK = 0, tintTo = 0, tintNew = true;
@@ -86,7 +86,7 @@ const View = (() => {
   // The sandbox may have a time of day and weather of its own. C.mood = { time, clear, clouds, fall, many }
   // What comes down decides the sky too, unless an hour was picked
   const SKYOF = { rain: 'storm', snow: 'mist', petals: 'dawn', leaves: 'gold', embers: 'dusk', sparks: 'neon' };
-  function region(z, now) { C.zoneNow = z; const o = !World.course && C.mood; const hour = o && (o.time || SKYOF[o.fall]); if (o) z = { sky: Worlds.SKY[hour] || z.sky, pal: z.pal, haze: z.haze, weather: hour || z.weather, clear: Math.min(1, Math.min(1, 1 - (1 - (z.clear || 1)) * 0.35) * o.clear) }; // places differ a little. Only extreme weather, or your own setting, makes the air thick
+  function region(z, now) { C.zoneNow = z; const o = !World.course && C.mood; const hour = o && (o.time || SKYOF[o.fall]); if (o) z = { sky: Worlds.SKY[hour] || z.sky, pal: z.pal, haze: z.haze, weather: hour || z.weather, clear: Math.min(1, Math.min(1, 1 - (1 - (z.clear || 1)) * 0.1) * o.clear) }; // places differ a little. Only extreme weather, or your own setting, makes the air thick
     // How much of a level's haze and dark is shown is up to the player: E = { haze, dark, drops, path }, 0 to 1
     const E = C.eff, B = z.base; let L = LAMPS[z.weather] || LAMPS.day, sky = z.sky, thick = z.clear || 1; if (thick < 1 && !o) thick = 1 - (1 - thick) * 0.35; if (thick < 1) thick = 1 - (1 - thick) * E.haze; dusky = (z.weather === 'dark' ? 1 : z.weather === 'night' ? 0.55 : 0) * E.dark;
     if (B && E.dark < 1) { const mixC = (a, b) => tmpC.setHex(a).lerp(litC.setHex(b), E.dark).getHex(), A = LAMPS[B[1]] || LAMPS.day; sky = sky.map((c, n) => mixC(B[0][n], c)); L = [mixC(A[0], L[0]), A[1] + (L[1] - A[1]) * E.dark, A[2] + (L[2] - A[2]) * E.dark, mixC(A[3] || 0xa9a3c4, L[3] || 0xa9a3c4)]; }
@@ -130,7 +130,7 @@ const View = (() => {
         else if(pid==0)pt=grain;
         if(pid!=8)pt*=uPat;if(pid==6)lit*=uPat;
         diffuseColor.rgb*=1.+pt;` : ''))
-        .replace('#include <fog_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,diffuseColor.rgb*1.05,lit);float vd=length(vR);gl_FragColor.rgb+=diffuseColor.rgb*uNight*.5*(1.-smoothstep(8.,46.,vd));gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vR.y/vd),1.-pow(1.-smoothstep(uFar*.3,uFar,vd),1.5));if(uEdge.z>0.){vec2 e=abs(vR.xz-uEdge.xy)-uEdge.zw;float k=smoothstep(20.,330.,length(max(e,vec2(0.))));gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vR.y/vd),k);gl_FragColor.a*=1.-k;}');
+        .replace('#include <fog_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,diffuseColor.rgb*1.05,lit);float vd=length(vR);gl_FragColor.rgb+=diffuseColor.rgb*uNight*.5*(1.-smoothstep(8.,46.,vd));gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vR.y/vd),1.-pow(1.-smoothstep(uFar*uHaze,uFar,vd),1.5));if(uEdge.z>0.){vec2 e=abs(vR.xz-uEdge.xy)-uEdge.zw;float k=smoothstep(20.,330.,length(max(e,vec2(0.))));gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vR.y/vd),k);gl_FragColor.a*=1.-k;}');
     }; return m;
   };
 
@@ -217,7 +217,7 @@ const View = (() => {
   // Is a ball at this place anywhere on the screen? Whatever is huge only goes away while it is not
   const seeF = new THREE.Frustum(), seeM = new THREE.Matrix4(), seeB = new THREE.Sphere(); let held0 = null, heldT = 0;
   function sees(x, y, z, r) { cam.updateMatrixWorld(); seeF.setFromProjectionMatrix(seeM.multiplyMatrices(cam.projectionMatrix, seeM.copy(cam.matrixWorld).invert())); seeB.center.set(x, y, z); seeB.radius = r; return seeF.intersectsSphere(seeB); }
-  function giants(pl, dt) { if (typeof Surreal === 'undefined') return; const kind = C.giants === false || C.wide || C.from ? '' : giantNow(dt); if (!kind) return Surreal.hide(); let at; if (World.course) { const R = World.course.route, a = R[0], b = R[Math.min(R.length - 1, World.course.one || 1e9) - 1] || a, m = R[R.length >> 1], q = Math.hypot(b[0] - a[0], b[2] - a[2]) > 200 ? b : m; at = Math.atan2(a[0] - q[0], a[2] - q[2]) + 0.3; } horizon.copy(U.uB.value).lerp(U.uA.value, 0.25); Surreal.draw({ level: World.course ? String((World.course.def.base || World.course.def).id).split("~")[0] : "", scene, cam, reach: C.far, sky: horizon, kind, where: World.course ? World.course.def.id : held0 && held0.id, pal: C.pal && { mat: World.course ? World.course.zone.mat : held0 && held0.mat }, at, p: pl || gone0, look: C.look, still: C.still, dt, clock }); }
+  function giants(pl, dt) { if (typeof Surreal === 'undefined') return; const kind = C.giants === false || C.calm || C.wide || C.from ? '' : giantNow(dt); if (!kind) return Surreal.hide(); let at; if (World.course) { const R = World.course.route, a = R[0], b = R[Math.min(R.length - 1, World.course.one || 1e9) - 1] || a, m = R[R.length >> 1], q = Math.hypot(b[0] - a[0], b[2] - a[2]) > 200 ? b : m; at = Math.atan2(a[0] - q[0], a[2] - q[2]) + 0.3; } horizon.copy(U.uB.value).lerp(U.uA.value, 0.25); Surreal.draw({ level: World.course ? String((World.course.def.base || World.course.def).id).split("~")[0] : "", scene, cam, reach: C.far, sky: horizon, kind, where: World.course ? World.course.def.id : held0 && held0.id, pal: C.pal && { mat: World.course ? World.course.zone.mat : held0 && held0.mat }, at, p: pl || gone0, look: C.look, still: C.still, dt, clock }); }
   const clearOf = m => { const s = m.geometry.boundingSphere; const E = C.from || pos; return Math.hypot(m.position.x + s.center.x - E.x, m.position.y + s.center.y - E.y, m.position.z + s.center.z - E.z) - s.radius < Math.max(U.uFar.value, C.wide || 0) + 25; }; // past this it is exactly sky color
   function show(b) { b.on = !!b.m; for (const c of b.has) if (c.near) b.on = false; if (b.m) b.m.visible = b.on && clearOf(b.m); for (const c of b.cells) c.m.visible = !(b.on && b.has.has(c)) && clearOf(c.m); }
   let todo = []; // bunches waiting to be put together: a couple each frame
@@ -298,7 +298,7 @@ const View = (() => {
       // Already seeing as little as it should and still slow: coarser shadows, then none
       if (C.far > 210 || slow <= budget * 1.1) poor = 0; else if (++poor > 5 && thrift < 2) { poor = 0; best = slow; if (++thrift === 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } else sun.castShadow = false; }
     }
-    U.uPat.value = World.course ? 1 : C.pats; U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); if (C.wide) { U.uFar.value = C.haze || C.wide; wasWide = true; } else if (wasWide) { wasWide = false; U.uFar.value = (C.far - 70) * clear; } post.uniforms.reach.value = C.wide && C.haze ? C.haze * 1.5 : U.uFar.value;
+    U.uPat.value = World.course ? 1 : C.pats; U.uHaze.value = World.course ? 0.3 : clear > 0.5 ? 0.64 : 0.3; /* out in the sandbox only the far end is hazy */ U.uFar.value += ((C.far - 70) * clear - U.uFar.value) * Math.min(1, dt * 1.5); if (C.wide) { U.uFar.value = C.haze || C.wide; wasWide = true; } else if (wasWide) { wasWide = false; U.uFar.value = (C.far - 70) * clear; } post.uniforms.reach.value = C.wide && C.haze ? C.haze * 1.5 : U.uFar.value;
   }
 
   let poor = 0, thrift = 0, wasWide = false;

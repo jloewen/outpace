@@ -21,6 +21,8 @@ QUESTIONS FOR YOU
 8. Which new Casino game is best? Which is boring?
 9. Real name and icon for a store page?
 10. Do you sit in the right spot on every couch?
+11. Are the new ghosts fun to race? Too good? Too slow?
+12. Did the scary Windows warning go away?
 
 
 ADD LATER (all AI)
@@ -85,6 +87,8 @@ Other people
 [ ] 19. A friend beats your time: you race their ghost at once
 [ ] 20. Dare a friend with one link
 [ ] 21. Your best run as a short clip, ready to send
+[ ] 22. Watch two ghosts side by side
+[ ] 23. A ghost of you from a week ago
 
 MAYBE REMOVE
 [ ] 1. Menu shapes nobody picks (there are 6)

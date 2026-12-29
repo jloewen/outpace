@@ -7,9 +7,19 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Net;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
+
+// Who it is, for Windows and for virus checkers: a program that says nothing about itself looks worse than it is
+[assembly: AssemblyTitle("OutPace")]
+[assembly: AssemblyProduct("OutPace")]
+[assembly: AssemblyDescription("Opens the game OutPace in a window of its own")]
+[assembly: AssemblyCompany("jloewen")]
+[assembly: AssemblyCopyright("jloewen, github.com/jloewen/outpace")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class OutPace
 {

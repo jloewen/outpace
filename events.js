@@ -51,7 +51,7 @@ const Events = (() => {
   let A = null, now = null, rare = null, held = null, using = null, shake = 0, wait = 45, rareWait = 80, last = '', lastRare = '', say = () => {};
   const link = api => { A = api; say = api.sound; };
   const rate = k => (A.S[k] ?? 100) / 100, moves = () => A.S.wxMove !== false;
-  function begin(id, p) { const e = WEATHER[id] || DISASTER[id]; if (!e) return false; end(true); const o = { id, e, t: 0, left: (e.secs || rnd(55, 85)), bad: !!DISASTER[id] }; if (e.start) e.start(o, p); now = o; last = id; A.changed(); A.tell(e.name, moves() ? e.text : '', o.bad ? 'bad' : ''); return true; }
+  function begin(id, p) { const e = WEATHER[id] || DISASTER[id]; if (!e) return false; end(true); const o = { id, e, t: 0, left: (e.secs || rnd(55, 85)), thick: Math.random() < 0.001, bad: !!DISASTER[id] }; if (e.start) e.start(o, p); now = o; last = id; A.changed(); A.tell(e.name, moves() ? e.text : '', o.bad ? 'bad' : ''); return true; }
   function end(quiet) { if (!now) return; now = null; wait = rnd(110, 220); if (!quiet) A.changed(); }
   function beginRare(id, p) { const e = RARE[id], o = { id, e, t: 0, left: e.secs }; if (e.start(o, p) === false) return false; rare = o; lastRare = id; A.tell(e.name, e.text, 'rare'); return true; }
   function give(id) { held = { id, e: ITEMS[id], left: ITEMS[id].uses || 1 }; A.tell(held.e.name, held.e.text + '. Press ' + A.key(), 'rare'); say('item'); }
@@ -68,7 +68,8 @@ const Events = (() => {
   }
   const bend = T => { if (now && now.e.bend && moves()) now.e.bend(T); if (using && using.e.bend) using.e.bend(T); };
   // What the sky looks like with the weather on top of what you chose for your sandbox
-  const THICK = ['fog', 'sand'], mood = m => { if (!now) return m; const l = now.e.look || {}; return { ...m, time: l.time || m.time, clear: m.clear * (l.air > 0 && l.air < 1 ? 1 - (1 - l.air) * 0.55 : l.air || 1), clouds: m.clouds * (l.clouds || 1), fall: l.fall || m.fall, many: l.fall ? l.many || 1 : m.many }; };
+  // Weather only takes a little of the view. Once in a thousand times the air really closes in
+  const THICK = ['fog', 'sand'], mood = m => { if (!now) return m; const l = now.e.look || {}; return { ...m, time: l.time || m.time, clear: now.thick ? 0.3 : m.clear * (l.air > 0 && l.air < 1 ? 1 - (1 - l.air) * 0.12 : l.air || 1), clouds: m.clouds * (l.clouds || 1), fall: l.fall || m.fall, many: l.fall ? l.many || 1 : m.many }; };
   const show = on => { if (on) init(); if (G) G.visible = on; };
   function clear() { now = rare = held = using = null; shake = 0; wait = 90; rareWait = 80; hide(); }
 

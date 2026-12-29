@@ -4,7 +4,7 @@ A third-person parkour game that runs in the browser: 96 levels in eleven catego
 
 ## Play it locally
 
-On Windows, download `outpace.zip` from the latest release, unzip it, and double-click `OutPace.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). Plays with keyboard and mouse or a controller: it follows whichever you touched last. It uses the Edge engine that comes with Windows. Windows may warn that it doesn't recognize the app, because it isn't signed.
+On Windows, download `outpace.zip` from the latest release, unzip it, and double-click `OutPace.exe`. The game opens fullscreen in its own window (F11 switches to a normal window, and Quit game is in the menu). Plays with keyboard and mouse or a controller: it follows whichever you touched last. It uses the Edge engine that comes with Windows. Windows may say it doesn't recognize the app, because signing one costs money. Its source is in `launcher`, and you can also play without it (see below).
 
 The launcher's source is `launcher/OutPace.cs`, and `launcher/build.ps1` builds it. To play in a browser instead, use `serve.ps1`:
 
@@ -30,7 +30,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `lv_e.js` | Rails and moving things: their blocks and levels |
 | `lv_f.js`, `lv_g.js` | Surf ramps, balloons, ropes, city blocks, doors that lead elsewhere, the surf and city levels, monuments |
 | `surreal.js` | The huge things in the distance: creatures that stand and watch in some levels, and a train far off in the fog |
-| `rivals.js`, `rivals_d.js` | The four rivals and the lines they run |
+| `rivals.js`, `rivals_d.js` | The four rivals and their recorded runs, shown at the speed they were run |
+| `ghosts.js` | Makes those runs, with the same controls and rules as a player. The game does not load it |
 | `endless.js` | The endless run |
 | `tricks.js` | The 22 tricks and the page where you pick three |
 | `film.js` | Draws the moving level pictures from the level itself |
@@ -69,6 +70,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `find.js` | The search bar in the settings |
 | `presets.js`, `tune.js` | Settings in one go, keys laid out like other games, and "Optimize for this computer", which times the game and asks before it changes anything |
 | `tour.js` | The first-time tutorials: one list of words per page and place |
+| `first.js` | Asks a new player how full the menus should be |
+| `tiles.js` | The small moving pictures on the Overview and More tiles |
 | `clips.js` | Sounds from your own files for the music editor |
 | `sand.js` | Things to do in the sandbox: races, deliveries and high jumps |
 | `gear.js`, `poses.js` | Shoes and matching sets, and the finish poses |

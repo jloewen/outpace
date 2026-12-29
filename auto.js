@@ -66,7 +66,7 @@ const Auto = (() => {
     for (const seed of [-1, 1]) {
       let w; try { w = new Worker('prove.js'); } catch { state = 'ready'; return A.changed(); } job.push(w); w.onerror = () => { if (m === me && !--left) { halt(); if (m.mod) guess(); state = 'ready'; A.changed(); } };
       w.onmessage = e => { const q = e.data; if (m !== me) return; if (!q.done) { if (q.n / q.all > far) { far = q.n / q.all; part = Math.round(far * 100) + '%'; A.changed(); } return; }
-        if (q.ok) { halt(); m.par = +(q.time * (seed < 0 ? 0.8 : 0.92)).toFixed(1); m.run = line(q.rows); build(); store(); state = 'ready'; return A.changed(true); }
+        if (q.ok) { halt(); m.par = +(Math.ceil(q.time * 10) / 10).toFixed(1); m.run = line(q.rows); build(); store(); state = 'ready'; return A.changed(true); }
         at = q.at; if (--left) return; halt(); if (m.mod) { guess(); return A.changed(); } if (++tries > 8) { m = make({ care: m.care, kind: m.kind, long: m.long }); tries = 0; } else { const L = m.list, i = at >= 0 && L[at] && !SKIP.includes(L[at].t) ? at : L.findIndex(b => !SKIP.includes(b.t)), pal = choose({ care: 'easy', kind: 'any' }); m = { ...m, list: L.map((b, k) => k === i ? JSON.parse(JSON.stringify(pal[Math.floor(Math.random() * pal.length)].b)) : b) }; } build(); store(); land(); check(); };
       w.postMessage({ ...JSON.parse(JSON.stringify(m)), quick: seed });
     } A.changed();

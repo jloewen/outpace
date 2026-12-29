@@ -20,7 +20,7 @@ const Worlds = (() => {
     ['Rail lines', 'Rails between the islands and all over the sky', { railN: 300, islands: 90, towerN: 50, time: 'dusk' }],
     ['Slide country', 'Hills made for sliding', { kind: 'Toboggan', fall: 'snow', time: 'mist', airN: 85, toyN: 50 }],
     ['Giants', 'Landmarks wherever you look', { markN: 200, islands: 80, time: 'dusk' }],
-    ['Storm', 'Dark, wet and hard', { hardN: 80, time: 'storm', fall: 'rain', fallN: 200, airN: 60, cloudN: 200 }],
+    ['Storm', 'Dark, wet and hard', { hardN: 80, time: 'storm', fall: 'rain', fallN: 200, airN: 90, cloudN: 200 }],
     ['Warp speed', 'Everything faster, and no top speed to speak of', { kind: 'Speedway', topN: 250, runN: 160, dashN: 140, powN: 150, time: 'neon', holeN: 150, freeStam: true }],
     ['Calm', 'One set of colors, few things in the way, nothing can hurt', { variety: 1, main: 'Blank', stages: 50, deco: 30, pats: 20, noCrash: true, freeStam: true, time: 'plain' }],
     ['Floating stones', 'Hardly any islands, thousands of steps', { kind: 'Crumbs', islands: 50, floatN: 300, time: 'dawn', fall: 'sparks' }]

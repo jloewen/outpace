@@ -15,4 +15,4 @@ $s = New-Object IO.MemoryStream; $w = New-Object IO.BinaryWriter $s; $w.Write([u
 foreach ($p in $pngs) { $d = [byte]($p[0] % 256); $w.Write($d); $w.Write($d); $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]32); $w.Write([uint32]$p[1].Length); $w.Write([uint32]$at); $at += $p[1].Length }
 foreach ($p in $pngs) { $w.Write([byte[]]$p[1]) }
 [IO.File]::WriteAllBytes($ico, $s.ToArray())
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize "/win32icon:$ico" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$out" (Join-Path $here 'OutPace.cs')
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize "/win32icon:$ico" "/win32manifest:$(Join-Path $here 'OutPace.manifest')" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$out" (Join-Path $here 'OutPace.cs')
