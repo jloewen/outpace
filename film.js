@@ -188,7 +188,7 @@ const Film = (() => {
   // Without the thread: here, one at a time
   function here(q) { try { const c = still(q.def, q.pal, q.W, q.H); if (c) arrive(q, [c.toDataURL()]); } catch (e) { console.warn('picture', q.key, e); } }
   function work() {
-    busy = 0; const l = room(); while (queue.length && (!l || out.size < 3)) { let n = queue.findIndex(q => shown(q).some(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; })); if (n < 0) n = 0; const q = queue.splice(n, 1)[0]; if (!shown(q).length) continue; if (!l) { here(q); if (queue.length) busy = setTimeout(work, 30); return; } out.set(q.key, q); l.postMessage({ do: 'pic', key: q.key, W: q.W, H: q.H, ...order(q.def, q.pal) }); }
+    busy = 0; const l = room(); if (l && out.size > 2) return; const at = new Map(); for (const e of document.querySelectorAll('[style*="#p"],img[src*="#p"]')) { const m = /#(p\w+)/.exec(e.tagName === 'IMG' ? e.src : e.getAttribute('style')); if (m) at.has(m[1]) ? at.get(m[1]).push(e) : at.set(m[1], [e]); } const shown = q => at.get(q.name) || []; while (queue.length && (!l || out.size < 3)) { let n = queue.findIndex(q => shown(q).some(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; })); if (n < 0) n = 0; const q = queue.splice(n, 1)[0]; if (!shown(q).length) continue; if (!l) { here(q); if (queue.length) busy = setTimeout(work, 30); return; } out.set(q.key, q); l.postMessage({ do: 'pic', key: q.key, W: q.W, H: q.H, ...order(q.def, q.pal) }); }
   }
   // ---------- the moving one. It draws itself into el for as long as el is on the page and its picture is switched on ----------
   let on = null, count = 0; const W = 176, H = 99;

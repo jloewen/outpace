@@ -9,7 +9,7 @@ const Shop = (() => {
   // What finishing a level pays: the step up from the best you've been paid for, and a little for doing it again
   function reward(S, d, rank) { if (d.mine) return 0; const k = HARDER[Levels.grade(d)], was = S.paid[d.id], due = PAY[rank] - (was === undefined ? 0 : PAY[was]), n = Math.round((due > 0 ? due * k : 0) + (was === undefined ? 0 : 5 + rank * 5)); if (was === undefined || rank > was) S.paid[d.id] = rank; S.coins += n; Feats.add('coins', n); return n; }
   // A bet on your own time. Gold or slower loses it. Faster gives it back, and up to four times as much more the faster you are. Only what is faster than your last winning bet here pays, so easy runs cannot be repeated for money
-  const oddsAt = (d, t) => { const gold = d.par * 1.25; return t >= gold ? 0 : Math.min(4, 2 * (gold - t) / (gold - d.par)); };
+  const oddsAt = (d, t) => { const gold = d.par * (1 + 0.25 * Levels.slack(d)); return t >= gold ? 0 : Math.min(4, 2 * (gold - t) / (gold - d.par)); };
   function settleBet(S, d, stake, t) { S.betBest = S.betBest || {}; const k = oddsAt(d, t), was = S.betBest[d.id] ? oddsAt(d, S.betBest[d.id]) : 0; if (!k) return 0; const back = stake + Math.max(0, Math.round(stake * (k - was))); if (k > was) S.betBest[d.id] = t; S.coins += back; return back; }
   // One pull. rnd is there so it can be tested
   const usual = () => [...Feats.TIERS.map(t => +(t.odds * 100).toFixed(2)), 16], oddsOf = S => Feats.dev && S.odds || usual(); // percent a pull, coins last. Dev mode can set its own

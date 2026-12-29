@@ -1,8 +1,8 @@
-// The train. It crosses the sandbox every minute or two: twelve cars the size of houses, on legs, 120 meters a second, with something alive at the front. It goes straight through whatever is there.
+// The train. It crosses the sandbox every ten minutes or so: twelve cars the size of houses, on legs, 120 meters a second, with something alive at the front. It goes straight through whatever is there.
 // Land on the roof standing up and it throws you off. Land crouching (hold slide), or already going its way, and it carries you; jump and you keep all of its speed
 const Train = (() => {
   const V = 120, CARS = 12, LEN = 58, GAP = 4, W = 15, H = 15, FROM = 1500, STEP = LEN + GAP, ALL = CARS * STEP, C = 128, DECK = 48; // half as wide as it looks; meters
-  let S = null, A = null, wait = 45, on = null, G = null, legs = null, cube, held = false, told = false, drawT = -1, stun = 0; const boxes = [];
+  let S = null, A = null, wait = 240 + Math.random() * 240, on = null, G = null, legs = null, cube, held = false, told = false, drawT = -1, stun = 0; const boxes = [];
   // One car has a hatch in its roof. It is open for a second or so, every six
   const HATCH = 8, HF = -HATCH * STEP - 40, HS = 8, open = () => { const u = (on.t || 0) % 6; return u < 1.7 ? Math.min(1, Math.min(u, 1.7 - u) * 6) : 0; }; let lid = null;
   const sin = Math.sin, cos = Math.cos, M = new THREE.Matrix4(), col = new THREE.Color();
@@ -15,7 +15,7 @@ const Train = (() => {
     put(0); World.roam = boxes; build(); A.sound('horn'); A.whisper(['Something is coming down the line', 'You hear legs. Many legs', 'It is never late'][Math.floor(Math.random() * 3)]);
   }
   function put(dt) { on.u += on.way * on.v * dt; for (const b of boxes) { const c = on.u - on.way * (b.n * STEP + LEN / 2), q = [b.x, b.z]; b.x = on.ax ? on.side : c; b.z = on.ax ? c : on.side; b.m = dt ? [b.x - q[0], 0, b.z - q[1]] : [0, 0, 0]; } }
-  function gone() { on = null; boxes.length = 0; World.roam = null; if (G) G.visible = false; wait = 70 + Math.random() * 70; }
+  function gone() { on = null; boxes.length = 0; World.roam = null; if (G) G.visible = false; wait = 420 + Math.random() * 480; }
   // Every step of the movement, before the player moves
   function step(dt, pl) {
     if (!on) { wait -= dt; if (wait < 0 && S.train !== false && !(Dread.now && Dread.now.boxes)) call(pl.p); return; }

@@ -481,7 +481,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const s = pl.speed; stride += Math.min(s / (3.2 + s * 0.22) * 8, 22) * dt;
     flip = pl.ground || pl.trick || pl.hang || pl.man || pl.rag || pl.crash ? 0 : Math.max(0, flip - dt / 0.5);
     held += dt; if (pl.rag) tumble(pl); else low = 0; if (!pl.rag) root.position.copy(pos); scarf.mesh.position.copy(pos);
-    const rate = C.fps * (pl.rag ? 0.6 : C.build !== null && C.build !== undefined ? 1.8 : pl.trick || tween ? 1.6 : 1); if (held < 1 / rate) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / rate); beat++; fidget(step);
+    const rate = C.fps * (pl.rag ? 0.6 : C.build !== null && C.build !== undefined ? 0.75 : pl.trick || tween ? 1.6 : 1); if (held < 1 / rate) return; const step = Math.min(held, 0.2); held = held > 0.5 ? 0 : held % (1 / rate); beat++; fidget(step);
     if (pl.state !== lastSt) { lastSt = pl.state; stateB = 0; } else stateB++;
     const wide = pl.crash || pl.rag ? 1.5 : 1, shut = !pl.rag && beat % 41 < 2 ? 0.12 : 1; for (const e of eyes) e.scale.set(wide, (wide > 1 ? 1.4 : 1) * shut, 1);
     if (pl.rag) { flop(pl.rag); tumble(pl); }
@@ -492,11 +492,11 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     if (bob || bobV) { bobV -= (bob * 190 + bobV * 11) * step; bob = Math.max(-0.05, Math.min(0.3, bob + bobV * step)); if (Math.abs(bob) + Math.abs(bobV) < 0.004) bob = bobV = 0; } hat.position.y = 0.5575 + Math.max(0, bob); // a hat hops when you land
     piece(); root.updateMatrixWorld(true); scarf.update(step, pl); ghost();
   }
-  // Coming back at a checkpoint: arms, legs, head and body fly in from all round and click into place one after the other
+  // Coming back at a checkpoint: a bad signal. The pieces jump about on a coarse grid, stretched into slabs, drop out for a beat, and snap into place one after the other
   const PIECES = () => [[chest, 0, 1.1, -0.6, 0], [LL.u, 2.4, -0.4, 0.8, 0.12], [LR.u, -2.4, -0.4, 0.8, 0.24], [AL.u, 2.6, 1.4, 0, 0.36], [AR.u, -2.6, 1.4, 0, 0.48], [head, 0, 3, 0.4, 0.58]]; let home = null;
   function piece() {
-    if (home) { for (const [o, p] of home) o.position.copy(p); home = null; } const k = C.build; if (k === null || k === undefined) return;
-    home = []; for (const [o, x, y, z, at] of PIECES()) { home.push([o, o.position.clone()]); const t = Math.max(0, 1 - Math.max(0, (k - at) / 0.32)), q = t * t; if (!q) continue; o.position.x += x * q; o.position.y += y * q; o.position.z += z * q; o.rotation.x += q * 5; o.rotation.z += q * 4 * Math.sign(x || 1); }
+    if (home) { for (const [o, p, s] of home) { o.position.copy(p); o.scale.copy(s); } home = null; } const k = C.build; if (k === null || k === undefined) return;
+    home = []; for (const [o, x, y, z, at] of PIECES()) { home.push([o, o.position.clone(), o.scale.clone()]); const t = Math.max(0, 1 - Math.max(0, (k - at) / 0.32)); if (!t) continue; const G = 0.28, n = Math.floor(Math.random() * 4), sn = v => Math.round(v / G) * G, j = () => (Math.floor(Math.random() * 3) - 1) * G * (t > 0.4 ? 2 : 1); if (n === 0 && t < 1 || t === 1 && n < 3) { o.scale.setScalar(0.001); continue; } o.position.x += sn(x * t * 0.45) + j(); o.position.y += sn(y * t * 0.45) + j(); o.position.z += sn(z * t * 0.45); if (n === 1) o.scale.set(2.6, 0.3, 1); else if (n === 2) o.scale.set(0.4, 1.5, 0.4); }
   }
   // Put the figure in a pose
   // Frames in between, so one thing runs into the next: two out of a trick, one between most other moves. From where the body was, the short way round

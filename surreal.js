@@ -52,8 +52,8 @@ self.Surreal = (() => {
   // The night train, a long way off in the haze. It crosses, and for a while there is only fog
   KINDS.express = ['A train in the fog', 0, (t, h) => { up = 26; const x0 = -620 + (t % 17) * 150, STEP = 47; if (x0 > 620 + 11 * STEP) return; for (let n = 0; n < 11; n++) { const c = x0 - n * STEP; if (Math.abs(c) > 640) continue; put(n % 3 === 1 ? 0x4a1f3a : n % 3 ? 0x1f3a4a : 0x2a2438, c, 30, 0, 44, 24, 24); put(0x43365c, c, 43, 0, 44, 2.4, 20); for (let k = 0; k < 4; k++) put((k * 7 + n * 5) % 4 ? 0xffd870 : 0xe04a48, c - 16.5 + k * 11, 33, 12.4, 6, 7, 1); for (let k = 0; k < 3; k++) { const a = t * 17 + k * 2 + n; bone(k & 1 ? 0x43365c : 0x7a2c34, [c - 15 + k * 15, 18], [c - 15 + k * 15 + 7 * sin(a), Math.max(0, cos(a)) * 6], 3, 10); } }
     if (Math.abs(x0) < 640) { put(INK, x0 + 23, 27, 0, 3, 18, 22); put(0xf2ead8, x0 + 24.5, 34, 0, 2, 3.4, 20); put(0xf2ead8, x0 + 24.5, 20, 0, 2, 3.4, 20); eyeball(x0 + 13, 48, 7, 1, RED, 1, 0, 10); put(0xfff2b0, x0 + 44, 26, 0, 36, 5, 5); } }];
-  // Levels where something stands and looks on, all the time, and levels where the train goes by far away
-  const WATCHED = Object.fromEntries('well:elder drop:elder abbey:wheels drain:deep meltdown:elder maelstrom:deep orbit:elder livewire:colossus undertow:deep highrise:colossus nightshift:elder halo:wheels train:express canyon:express dunes:express overdrive:express redline:express expresslane:express bridge:express grandprix:express whiteout:express slipstream:express'.split(' ').map(s => s.split(':')));
+  // Levels where something stands and looks on, all the time. In 1 level out of 50, any level, the train goes by far away
+  const WATCHED = Object.fromEntries('well:elder drop:elder abbey:wheels drain:deep meltdown:elder maelstrom:deep orbit:elder livewire:colossus undertow:deep highrise:colossus nightshift:elder halo:wheels'.split(' ').map(s => s.split(':')));
   const STILL = ['clock', 'stairs', 'city', 'double']; const DREAD = ['deep', 'maw', 'wheels', 'roots', 'colossus']; let dread = false, near = 0;
   let gait = 0;
   // Which one keeps each level company. The others have their monument, and that is enough
@@ -62,7 +62,7 @@ self.Surreal = (() => {
   function hash(s) { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; }
   // What lives here: a level's own, or for the sandbox one that goes with the area and its weather. Most areas have nothing
   function pick(course, z) {
-    if (course) { const d = course.def, id = String((d.base || d).id || '').split('~')[0]; const k = d.giant !== undefined ? d.giant : LEVELS[id]; if (WATCHED[id]) return WATCHED[id]; return STILL.includes(k) ? k : ''; } // in the others nothing alive stands
+    if (course) { if (course.rare === undefined) course.rare = Math.random() < 0.02; if (course.rare) return 'express'; const d = course.def, id = String((d.base || d).id || '').split('~')[0]; const k = d.giant !== undefined ? d.giant : LEVELS[id]; if (WATCHED[id]) return WATCHED[id]; return STILL.includes(k) ? k : ''; } // in the others nothing alive stands
     if (!z) return ''; const h = hash(z.id ?? z.name); if (dread && h % 14 === 0) return DREAD[(h >> 4) % DREAD.length]; return h % 4 ? '' : STILL[(h >> 4) % STILL.length];
   }
   const hex = v => { const c = Array.isArray(v) ? v[0] : v; return typeof c === 'number' ? c : 0x8890b0; };

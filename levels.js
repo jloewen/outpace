@@ -202,12 +202,14 @@ const Levels = (() => {
   for (const c of CATS) c.levels = () => list.filter(d => c[3].includes(d.id)).sort((a, b) => hard(a) - hard(b));
   const order = () => CATS.flatMap(c => c.levels()), catOf = d => CATS.find(c => c.levels().includes(d));
   // Layout numbers. Raise a level's number when its shape changes: older times and replays are then marked instead of compared
-  const REV = { meltdown: 2, dunes: 2, luge: 2, corkscrew: 2, stunt: 2, railhead: 2, skyline: 2, steps: 4, piano: 2, leaves: 2, rooftops: 2, toadstools: 2, domino: 3, train: 2, meteor: 2, morning: 2, stones: 4, bridge: 2, sugar: 2, coaster: 3, pinball: 2, drain: 3, pipeline: 2, aqueduct: 2, bamboo: 2, shelves: 3, orbit: 2, bounce: 2, firefly: 2, drums: 2, jelly: 2, moonwalk: 2, popcorn: 2, abbey: 3, crossroads: 2, fleet: 2, dragon: 2, snake: 2, canyon: 3, clock: 4, bean: 4, crane: 3, kites: 2, works: 4 }, rev = d => d && d.mine ? 1 : (REV[d && (d.base || d).id] || 1) + 4; // + 1: version 3.34 made you turn by strafing and built every speed up more slowly. + 1: version 3 changed how everything moves. + 1: version 3.2 made stamina scarce
+  const REV = { oval: 2, flight: 2, overdrive: 2, ripple: 2, first: 2, meltdown: 2, dunes: 3, luge: 2, corkscrew: 2, stunt: 2, railhead: 3, skyline: 2, steps: 4, piano: 3, leaves: 2, rooftops: 3, toadstools: 2, domino: 4, train: 2, meteor: 2, morning: 2, stones: 4, bridge: 2, sugar: 2, coaster: 3, pinball: 2, drain: 3, pipeline: 2, aqueduct: 2, bamboo: 2, shelves: 3, orbit: 2, bounce: 2, firefly: 2, drums: 2, jelly: 2, moonwalk: 2, popcorn: 2, abbey: 3, crossroads: 2, fleet: 2, dragon: 2, snake: 2, canyon: 3, clock: 4, bean: 4, crane: 3, kites: 3, works: 4 }, rev = d => d && d.mine ? 1 : (REV[d && (d.base || d).id] || 1) + 4; // + 1: version 3.34 made you turn by strafing and built every speed up more slowly. + 1: version 3 changed how everything moves. + 1: version 3.2 made stamina scarce
   // Colors to win: bronze, silver, gold, prism, all three stars. Each a different mood, and never those the level comes with
   const MOOD = ['Toybox,Bubblegum,Lagoon,Citrus,Glacier,Cartridge,Mint Chip,Riviera,Pocket,Orchard,Porcelain,Miami', 'Sunbaked,Grape Soda,Harvest,Matcha,Terracotta,Royal,Cassette,Flamingo,Saffron,Slate,Martian,Sorbet', 'Synthwave,Amber,Cosmic,Noir,Midnight,Phosphor'].map(s => s.split(','));
+  // Medals are wider apart on the easy levels: 1 is the usual, more is more time
+  const slack = d => { const h = d.mine ? 50 : hard(d); return h <= 18 ? 1.7 : h <= 30 ? 1.35 : 1; };
   const looks = d => {
     if (d.endless) return ['Toybox', 'Harvest', 'Midnight', 'Hologram', 'Inferno']; if (d.mine || d.hall) return []; const b = d.base || d, n = list.indexOf(b), W = PALETTES.won.map(p => p.name), at = (l, k) => { while (l[k % l.length] === b.pal) k++; return l[k % l.length]; };
     return [at(MOOD[0], n * 5 + 1), at(MOOD[1], n * 7 + 3), at(MOOD[2], n * 5 + 2), W[n % 6], W[(n + 2 + n % 3) % 6]];
   };
-  return { looks, twist, list, add, ready, CATS, order, catOf, rev, grade, hard, HARD };
+  return { slack, looks, twist, list, add, ready, CATS, order, catOf, rev, grade, hard, HARD };
 })();

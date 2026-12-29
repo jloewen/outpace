@@ -15,8 +15,8 @@ const Badge = (() => {
   const S0 = 40, EDGES = {
     none: ['None'], line: ['Line'], double: ['Double line'], corner: ['Corners'], check: ['Checkers', 'levels5'], gold: ['Gold', 'gold'], leaves: ['Leaves', 'zones'], cloud: ['Clouds', 'high'], teeth: ['Teeth', 'falls'], bolts: ['Bolts', 'sonic'], fire: ['Fire', 'hyper'], coins: ['Coins', 'spins'], eyes: ['Eyes', 'spins2'], prism: ['Prism', 'prism'], crown: ['Crown', 'prism25'],
     chase: ['Chasing lights', 'levels5', 1], snake: ['Snake', 'nodash', 1], slime: ['Slime', 'deep', 1], rainbow: ['Running rainbow', 'combo10', 1], blaze: ['Living fire', 'hyper', 1], blink: ['Watching eyes', 'spins2', 1], storm: ['Lightning', 'warp', 1], tide: ['Tide line', 'surf:gold', 1], arms: ['Tentacles', 'zones200', 1], clock: ['Clock hand', 'clean10', 1], glass: ['Broken glass', 'crash', 1], royal: ['Jewels', 'prism25', 1] };
-  const shots = {}; function paint(w, h, f) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h; f((x, y, a, b, q) => { g.fillStyle = q; g.fillRect(Math.round(x), Math.round(y), a, b); }); return c.toDataURL(); }
-  const pic = k => shots['p' + k] || (shots['p' + k] = paint(12, 12, b => PICS[k][2].split('|').forEach((l, y) => [...l].forEach((q, x) => { if (C[q]) { b(x, y, 1, 1, C[q]); b(11 - x, y, 1, 1, C[q]); } }))));
+  function paint(w, h, f) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h; f((x, y, a, b, q) => { g.fillStyle = q; g.fillRect(Math.round(x), Math.round(y), a, b); }); return c.toDataURL(); }
+  const pic = k => Later.src('bp' + k, () => paint(12, 12, b => PICS[k][2].split('|').forEach((l, y) => [...l].forEach((q, x) => { if (C[q]) { b(x, y, 1, 1, C[q]); b(11 - x, y, 1, 1, C[q]); } }))));
   // Every dot round the outside, in order
   const round = (n, m, f) => { const L = S0 - 2 * m - 1; for (let k = 0; k < n; k++) { const t = k / n * 4, s = Math.floor(t), u = (t - s) * L; f(...[[m + u, m], [m + L, m + u], [m + L - u, m + L], [m, m + L - u]][s], k, s); } };
   const ring = (b, m, w, q) => { const L = S0 - 2 * m; b(m, m, L, w, q); b(m, m + L - w, L, w, q); b(m, m, w, L, q); b(m + L - w, m, w, L, q); };
@@ -47,7 +47,7 @@ const Badge = (() => {
     city: (b, t) => { for (let k = 0; k < 7; k++) { const x = (k * 8 + 48 - t) % 56 - 8, h = 10 + rnd(k) * 20; b(x, 40 - h, 7, h, '#120c30'); for (let y = 42 - h; y < 38; y += 4) for (const e of [1, 4]) if (rnd(k * 9 + y + e) > 0.4) b(x + e, y, 2, 2, C.y); } } };
   const strip = (id, f) => Later.src('bd' + id, () => paint(S0 * N, S0, B => { for (let t = 0; t < N; t++) { const x0 = t * S0; f((x, y, w, h, q) => { const l = Math.max(0, Math.round(x)), r = Math.min(S0, Math.round(x) + Math.max(1, Math.round(w))), u = Math.max(0, Math.round(y)), d = Math.min(S0, Math.round(y) + Math.max(1, Math.round(h))); if (r > l && d > u) B(x0 + l, u, r - l, d - u, q); }, t); } }));
   const film = (src, c) => `<i class="mv ${c}"><img alt="" src="${src}"></i>`;
-  const edge = k => shots['e' + k] || (shots['e' + k] = paint(S0, S0, DRAW[k]));
+  const edge = k => Later.src('be' + k, () => paint(S0, S0, DRAW[k]));
   let S, save, wearing;
   const how = id => { if (!id || Feats.dev || Feats.has(id)) return ''; if (/^lv\d+$/.test(id)) return Rank.lv >= +id.slice(2) ? '' : 'Reach level ' + id.slice(2); const f = Feats.LIST.find(q => q.id === id); return f.secret ? 'A secret goal' : f.how; };
   const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);

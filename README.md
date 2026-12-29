@@ -80,8 +80,8 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `shop.js` | Coins, prizes, and the odds page |
 | `prizes.js` | The Goals page and the trophy room |
 | `casino.js` | The Casino: an endless dark hall, drawn by its own shader, that repeats without you noticing |
-| `hall.js` | The Casino's floor plan, its rooms, signs and paths, your lit corner, and the rare endless rooms behind it |
-| `tables.js` | The games in the Casino, and its four floors |
+| `hall.js` | The Casino's floor plan, its rooms, signs and paths, the closed first room, the hallways beside it, and the rare endless rooms behind it |
+| `tables.js`, `games2.js` | The games in the Casino, six of its own for each of the four floors, and the slot machines |
 | `prove.js`, `bot.js` | The designer's "Can it be finished?" check, and playing a run back to see if its time is real |
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
 | `replay.js` | Recording, packing and playing back runs, and what a ghost does after the finish |
@@ -100,6 +100,6 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `IDEAS.txt` | What could be added, changed or cut next |
 
 ## Making a level
-Open Create, Level designer in the menu. You see the level from above. Drag a block from the tray onto it, drag blocks about to move them, and drag them back to the tray to delete them, while the real level is rebuilt beside you. Details has a block's sliders, and More has the style, the finish check and the level code. Your levels are saved in the browser. Copy level code turns one into text you can send to someone, and Paste a level code adds it at the other end.
+Open Create, Level designer in the menu. You see the level from above, in 3D or from the side. Drag a block from the tray onto it, drag blocks about to move them, and drag them back to the tray to delete them, while the real level is rebuilt beside you. Details has a block's sliders, and More has the style, the finish check and the level code. Your levels are saved in the browser. Copy level code turns one into text you can send to someone, and Paste a level code adds it at the other end.
 
 Built-in levels use the same blocks. One line in `lv_d.js` is one level: `gaps n5 g12 | slide L120 D36 >` means five platforms 12 m apart, a gate, a 120 m slide dropping 36 m, and a right-hand corner.

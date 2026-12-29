@@ -17,9 +17,10 @@ QUESTIONS FOR YOU
 4. Does the slide sound nice now?
 5. Is turning with A or D and the mouse good now?
 6. Do all the menu pictures move on your computer now?
-7. Can you find your way in the new Casino?
-8. Real name and icon for a store page?
-9. Do you sit in the right spot on every couch?
+7. Are the first levels easy enough now?
+8. Which new Casino game is best? Which is boring?
+9. Real name and icon for a store page?
+10. Do you sit in the right spot on every couch?
 
 
 ADD LATER (all AI)
@@ -52,6 +53,8 @@ ADD LATER (all AI)
 [ ] 20. A map of the Casino that fills in as you walk
 [ ] 21. Leave a note for whoever is in your house
 [ ] 22. A drink that makes you walk on the ceiling
+[ ] 23. A Casino game against the guy in the hallway
+[ ] 24. A door in the Casino hallway that was not there before
 
 
 MAKE IT MORE ADDICTIVE (all AI)

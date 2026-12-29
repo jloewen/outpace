@@ -12,7 +12,7 @@ const Tour = (() => {
   const box = document.createElement('div'); box.id = 'mono'; box.hidden = true; box.innerHTML = '<canvas width="44" height="60" title="Do not touch the eye"></canvas><div role="status"><p></p><button>Close and stop showing tips</button></div>'; const cv = box.firstChild, g = cv.getContext('2d'), p = box.querySelector('p'), off = box.querySelector('button');
   const seen = k => S.told && S.told[k], allowed = () => S.tour !== false && !S.dev;
   function open(text, secs, play) { words = text; shown = 0; left = secs; sink = 0; inPlay = !!play; box.classList.toggle('play', inPlay); off.hidden = inPlay; p.innerHTML = ''; box.hidden = false; T = 0; gruntAt = 0; }
-  function shut() { left = 0; box.hidden = true; words = ''; }
+  function shut() { clearTimeout(wait); left = 0; box.hidden = true; words = ''; }
   function page(n) { clearTimeout(wait); if (!box.hidden && !sink && !inPlay) shut(); const q = PAGES[n]; if (!q || !allowed() || seen(q[0])) return; wait = setTimeout(() => { if (!allowed() || !ready(n) || !box.hidden) return; (S.told = S.told || {})[q[0]] = 1; save(); open(q[1], 9); }, 700); }
   // While you run. The same line again and again would be no help, so it stays until you get past
   function hint(html) { if (!html) { if (inPlay && !box.hidden) shut(); return; } if (allowed() && (box.hidden || words !== html)) open(html, 1e9, true); }

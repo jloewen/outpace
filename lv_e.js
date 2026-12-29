@@ -135,9 +135,9 @@
   });
 
   // ---------- the levels ----------
-  const PAR = { railhead: 25.5, drillbit: 42.5, switchyard: 48.5, skyline: 50, livewire: 72, baggage: 28, rushhour: 46.5, upsidedown: 28.5, junction: 49.5, monkeybars: 55.5, oval: 47.5, figure: 33.5, speedbowl: 55, grandprix: 68, reshuffle: 74, turntable: 74, shapeshift: 75.5, swingshift: 52.5, slingshot: 39, monorail: 35.5, loom: 51, railgun: 61, lightspeed: 63, expresslane: 34, bobsled: 32, funicular: 36.5, skyhook: 40 };
+  const PAR = { railhead: 20.5, drillbit: 42.5, switchyard: 48.5, skyline: 50, livewire: 72, baggage: 28, rushhour: 46.5, upsidedown: 28.5, junction: 49.5, monkeybars: 55.5, oval: 40, figure: 33.5, speedbowl: 55, grandprix: 68, reshuffle: 74, turntable: 74, shapeshift: 75.5, swingshift: 52.5, slingshot: 39, monorail: 35.5, loom: 51, railgun: 61, lightspeed: 63, expresslane: 34, bobsled: 32, funicular: 36.5, skyhook: 40 };
   const L = (id, name, look, seq, over, seed = 1) => Levels.add(Kit.make({ id, name, cat: 'rails', look, seq: Kit.more(id, seq), over, seed: seed * 7 + id.length, par: PAR[id] || 40 }));
-  L('railhead', 'Railhead', 'meadow', 'rail L140 D30 x0 | gaps n3 g11 | trestle L110 > | hopper n3 L70 | trestle L150 y7 D24 < | skips n2 g14 | hopper n4', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'gold' });
+  L('railhead', 'Railhead', 'meadow', 'rail L130 D28 x0 | gaps n3 g10 | trestle L100 > | hopper n2 L70 | gaps n2 g12 < | trestle L120 y4 D20', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'gold' });
   L('drillbit', 'Drill Bit', 'forge', 'helix n1 R30 | rail L120 D20 | helix n2 R26 D20 > | leapwall n2 | helix n3 R32 D16 < | skips n3 g20 | rail L220 D70 x22 n3', { pal: 'Saffron', scenes: ['works', 'gears'], lamp: 'dusk' });
   L('switchyard', 'Switchyard', 'docks', 'yard n3 c3 g70 | crossing n3 | yard n4 c4 > | hopper n5 L60 | yard n5 c5 g58 D34 < | express L120 | yard n5 c7 g54 D50', { pal: 'Slate', scenes: ['cargo', 'works'], sea: [0x59606a, 'blotch'], lamp: 'dawn' });
   L('skyline', 'Skyline Express', 'neon', 'roofline n3 | leapwall n3 | hopper n6 L56 z7 > | roofline n4 L80 r18 | skips n4 g24 < | limbo n5 | rail L260 D90 x30 n4', { pal: 'Harvest', scenes: ['city', 'signs'], lamp: 'neon' });
@@ -153,7 +153,7 @@
   L('monkeybars', 'Monkey Bars', 'garden', 'under n2 | posts n4 | under n3 z24 > | ysplit n2 | climber H30 | under n4 g70 z30 x14 < | posts n8 g34 | limbo n5 | under n5 z36 g80 D50', { pal: 'Lagoon', scenes: ['mills', 'balloons'], lamp: 'gold' });
   // Laps. Three rounds of the same track, or three rounds that are never the same
   const lap = (id, name, look, seq, over, laps = 3) => Levels.add(Kit.make({ id, name, cat: 'laps', look, seq, over, laps, seed: 11 + id.length, par: PAR[id] || 60 }));
-  lap('oval', 'Oval', 'meadow', 'run L70 k1 >58 gaps n3 g10 >58 | slide L170 D46 | hills n2', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'day' });
+  lap('oval', 'Oval', 'meadow', 'run L60 k0 >58 gaps n2 g9 >58 | slide L150 D42 | hills n2', { pal: 'Riviera', scenes: ['hills', 'balloons'], lamp: 'day' }, 2);
   lap('figure', 'Figure Eight', 'neon', 'strip L40 | leap n2 >60 walls n3 >84 | slide L180 D54 x8 >60 ringrail n2 <70 | domino n6', { pal: 'Flamingo', scenes: ['signs', 'city'], lamp: 'dusk' });
   lap('speedbowl', 'Speedbowl', 'desert', 'luge L160 D44 n2 >70 | runway >70 | posts n4 | raildive D50 >60 | stones n5 g18', { pal: 'Saffron', scenes: ['mesas', 'mills'], lamp: 'gold' });
   lap('grandprix', 'Grand Prix', 'retro', 'strip L50 >60 | gauntlet L100 | ysplit n1 >60 | under n2 | leap n2 g28 >60 slalom L120 D40 n5', { pal: 'Miami', scenes: ['city', 'town'], lamp: 'dawn' }, 3);

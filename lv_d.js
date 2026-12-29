@@ -130,26 +130,26 @@
   // No two levels bend the same way: every other one is mirrored, and corners run from tight to wide
   // Color sets of their own, so no two levels in a row look alike
   const TINT = { coaster: 'Citrus', popcorn: 'Sorbet', flight: 'Glacier', stunt: 'Flamingo', rooftops: 'Terracotta', train: 'Slate', abbey: 'Royal', drain: 'Orchard', pipeline: 'Midnight', toadstools: 'Mint Chip', hourglass: 'Saffron', crossroads: 'Orchard', falls: 'Midnight', shelves: 'Flamingo', dragon: 'Terracotta', luge: 'Mint Chip', kites: 'Royal' };
-  const PAR = { abbey: 40, aqueduct: 45.5, bamboo: 59, bean: 56.5, bridge: 38.5, canyon: 44.5, checkmate: 38.5, clock: 36.5, coaster: 40, corkscrew: 67, crane: 45, crossroads: 38, domino: 36, dragon: 35, drain: 45.5, drums: 40, dunes: 25.5, falls: 38, firefly: 68, first: 34, fleet: 69, flight: 32, hourglass: 45, jelly: 54, kites: 38, leaves: 37, luge: 57, meteor: 67, moonwalk: 65.5, morning: 40, orbit: 47, overdrive: 31.5, piano: 36, pinball: 46.5, pipeline: 35.5, popcorn: 70, rooftops: 24.5, shelves: 46.5, snake: 47, steps: 35.5, stones: 61, stunt: 37.5, sugar: 83, toadstools: 30.5, train: 36.5, well: 42, works: 71 }; let nth = 0; // a level's place in this file shapes its corners, so a level that is cut leaves nth++ behind
+  const PAR = { abbey: 40, aqueduct: 45.5, bamboo: 59, bean: 56.5, bridge: 38.5, canyon: 44.5, checkmate: 38.5, clock: 36.5, coaster: 40, corkscrew: 67, crane: 45, crossroads: 38, domino: 22.5, dragon: 35, drain: 45.5, drums: 40, dunes: 20.5, falls: 38, firefly: 68, first: 15.5, fleet: 69, flight: 21.5, hourglass: 45, jelly: 54, kites: 31.5, leaves: 37, luge: 57, meteor: 67, moonwalk: 65.5, morning: 40, orbit: 47, overdrive: 24.5, piano: 21, pinball: 46.5, pipeline: 35.5, popcorn: 70, rooftops: 23.5, shelves: 46.5, snake: 47, steps: 35.5, stones: 61, stunt: 37.5, sugar: 83, toadstools: 30.5, train: 36.5, well: 42, works: 71 }; let nth = 0; // a level's place in this file shapes its corners, so a level that is cut leaves nth++ behind
   const L = (id, name, cat, look, seq, over, seed = 1) => { if (TINT[id]) over = { ...over, pal: TINT[id] }; seq = Kit.more(id, seq); const def = Kit.make({ id, name, cat, look, seq, over, low0: ['sugar', 'luge', 'pinball', 'drain'].includes(id), seed: seed * 7 + id.length, par: PAR[id] || 40 }), k = nth++, own = Kit.parse; let list; Object.defineProperty(def, 'list', { get() { if (!list) { let q = k; list = Kit.gentle(own(seq), Kit.ease(id)); for (const b of list) if (b.t === 'turn') { if (k & 1) b.side = -b.side; if (b.R === 58) b.R = [58, 48, 70, 54, 64, 42, 78][q++ % 7]; } } return list; } }); Levels.add(def); };
   
   // Where to begin: one move at a time, with a line of help for every stretch. {name} becomes the key for it
   const lesson = () => {
-    L('first', 'First Steps', 'run', 'meadow', 'floor L34 | gaps n3 g7 L16 x2 | gaps n2 g17 L26 x0 | leap n2 g26 L36 y0 r0 v0 | slide L150 D48 | crawl n2 v0 | terrace n3 r14 k0 x3 | turn R58 | split n2 L36 x7 | cliff n2 r4 L12 | hoops k0 n5 z6 L40 | pads n4 g15 x2 | plain n3 g17 r-1 | surf n2 L160 D38 g10 | run L50 k0', { scenes: ['hills', 'balloons'] });
+    L('first', 'First Steps', 'run', 'meadow', 'floor L34 | gaps n3 g7 L18 x0 | gaps n2 g12 L26 x0 | slide L130 D40 | hoops k0 n3 z4 L40 | pads n3 g13 x0 | surf n1 L150 D36 g10 | run L40 k0', { scenes: ['hills', 'balloons'] });
     Levels.list[Levels.list.length - 1].tips = ['{move} to run, {look} to look round', '{jump} to jump, and again in the air', '{dash} to dash', 'Dash, then jump when the ring turns yellow', 'Hold {slide}', '', '', 'Hold {slide} in the air to drop', '', 'Jump at a wall and keep running', 'Hold {jump} at an edge to grab it', '', '', 'In the air, left or right alone turns you', 'Lean into the slope to stay up', ''];
   };
   // Running
   L('morning', 'Morning Meadow', 'run', 'meadow', 'gaps n4 L18 g9 x3 | lilies n6 | run L60 k1 w14 > | ribbon L120 x12 | gaps n7 g12 r1 | slide L120 D30 < | hop n11 g11 | lilies n8 g12 > | domino n11 y2 x4 g10 | stones n6 g17 | ribbon L120 x18 n4');
-  L('piano', 'Grand Piano', 'run', 'blocks', 'piano n2 r2 | steps n6 r2 | piano n3 r3 > | hop n12 r0 z5.5 | drums n4 | piano n2 r-3 | slide L140 D36 x8 < | piano n3 r-2 | domino n9 y5 | walls n3 > | piano n5 r1', { pal: 'Noir', scenes: ['shelves', 'signs'], sea: [0x23232c, 'checker'], lamp: 'gold' });
+  L('piano', 'Grand Piano', 'run', 'blocks', 'piano n2 r1 | steps n4 r2 | piano n2 r2 > | drums n3 | slide L140 D36 x6 < | piano n3 r-2 | domino n7 y3 | piano n3 r1', { pal: 'Noir', scenes: ['shelves', 'signs'], sea: [0x23232c, 'checker'], lamp: 'gold' });
   L('checkmate', 'Checkmate', 'run', 'temple', 'chess n8 | gaps n4 L10 g10 r1 | chess n10 y2 > | beams n4 w2 | chess n7 y3 | terrace n2 r9 k0 < | chess n12 y1 | cliffs n1 | tower H20 k2 > | chess n9 y3 | leap n2 g18 | chess n14 y2', { pal: 'Cassette', pats: ['checker', 'plain', 'plain', 'plain', 'stripe'], sea: [0x7a4b32, 'checker'] });
-  L('domino', 'Domino Effect', 'run', 'candy', 'domino n12 | topple n5 | run L50 k2 w15 > | domino n16 y6 x12 r10 | gaps n4 g13 | topple n7 r-1 < | steps n5 r-3 | domino n20 y6 x16 r-16', { pal: 'Mondrian', scenes: ['cargo', 'balloons'], floor: 'slab', sea: [0xf2d24a, 'dots'] });
+  L('domino', 'Domino Effect', 'run', 'candy', 'domino n8 y2 x4 | topple n4 | run L50 k1 w15 > | domino n10 y4 x8 r4 | gaps n3 g12 | topple n4 r-1 < | domino n10 y4 x8 r-8', { pal: 'Mondrian', scenes: ['cargo', 'balloons'], floor: 'slab', sea: [0xf2d24a, 'dots'] });
   L('train', 'Night Train', 'run', 'docks', 'train n6 | gaps n4 L16 g12 | run L60 k3 > | train n6 g10 | crawl n4 | leap n2 g25 y2 < | train n6 g11 > | crawl n3 | gauntlet L80 | train n9 g6', { pal: 'Synthwave', scenes: ['city', 'pines'], lamp: 'neon', sea: [0x231a4a, 'camo'] });
 
   // Dashing
   L('stones', 'Stepping Stones', 'dash', 'lagoon', 'stones n4 g17 x3 | lilies n6 g15 | stones n5 g21 z8 > | leap n3 g27 L32 | stones n6 g19 x9 | gaps n5 g19 L14 x3 < | hop n8 r0 | stones n9 g21 x6 r-1 z7');
   L('snake', 'High Score', 'dash', 'retro', 'snake n3 z30 w10 | run L60 k3 | snake n4 > | gauntlet L90 | run L70 k2 | snake n5 z24 < | leap n2 g26 | snake n3 z30 w8');
-  L('overdrive', 'Overdrive', 'dash', 'neon', 'strip L50 | gauntlet L120 > | gauntlet L120 g24 v48 | leap n2 g34 < | strip L40 v50 | turn R58 t-1 | crawl n4 | gauntlet L150 g26 v52 | leap n2 g38 < | strip L50 v54 | fans n3 | gauntlet L140 g28 v56 > | leap n3 g32');
-  L('dunes', 'Red Dunes', 'dash', 'mars', 'leap n3 g20 | hills n3 | leap n2 g28 r2 > | stones n5 g24 z8 | swell n3 D12 r2 | cliffs n2 g44 < | kick g60 r-10 | leap n3 g36 r4');
+  L('overdrive', 'Overdrive', 'dash', 'neon', 'strip L50 | gauntlet L110 > | leap n2 g28 | strip L40 v50 < | crawl n2 | gauntlet L120 g24 v50 | strip L50 v54 > | fans n2 | leap n2 g30');
+  L('dunes', 'Red Dunes', 'dash', 'mars', 'leap n2 g18 | hills n3 | leap n2 g24 r0 > | stones n4 g20 z9 | swell n2 D12 r0 | leap n2 g28 r0');
   L('bridge', 'Broken Bridge', 'dash', 'seaside', 'bridge n1 g14 | leap n2 g24 | bridge n2 > | stones n7 g22 | gauntlet L90 | bridge n1 g26 < | bridge n3 g27 | cliffs n2 g40 | beams n6 w3 g7 > | bridge n4 g22', { pal: 'Ember', floor: 'truss', scenes: ['ships', 'city'], pats: ['panel', 'rib', 'plain', 'stripe', 'panel'], sea: [0x37507a, 'blotch'], lamp: 'dusk' });
 
   // Sliding
@@ -181,7 +181,7 @@
   L('falls', 'Twelve Falls', 'fall', 'reef', 'swoop n1 D20 | terrace n3 r12 | slide L110 D70 | glide D44 > | swoop n2 | rain n5 | terrace n4 r15 g20 < | glide D70 | swoop n2 D28', { pal: 'Glacier', scenes: ['crystals', 'pines'], floor: 'mesa', sea: [0x3d86c6, 'blotch'], lamp: 'dawn' });
 
   // Hoops
-  L('flight', 'First Flight', 'hoop', 'meadow', 'hoops k0 n6 z10 | gaps n3 g12 | toss n3 > | hoops k4 n7 r24 | glide D40 | broken n3 < | hoops k0 n9 z16', { pal: 'Riviera', scenes: ['balloons', 'isles'], lamp: 'gold' });
+  L('flight', 'First Flight', 'hoop', 'meadow', 'hoops k0 n5 z6 | gaps n3 g11 | toss n2 > | hoops k4 n5 r16 | glide D36 < | hoops k0 n6 z10', { pal: 'Riviera', scenes: ['balloons', 'isles'], lamp: 'gold' });
   L('corkscrew', 'Corkscrew', 'hoop', 'sunset', 'hoops k1 n8 z7 | spiral n1 R36 r18 | strip L40 > | hoops k1 n12 z9 | helix n2 R26 D20 | broken n3 < | luge L160 D50 n3 | hoops k1 n14 z10 r-20');
   L('orbit', 'Orbit', 'hoop', 'space', 'orbit | gaps n4 g15 L10 | hoops k3 n8 z24 > | orbit R34 r24 | stones n7 g22 | orbit R24 r14 < | hoops k0 n10 z18 r-30', { pal: 'Grape Soda', scenes: ['planets', 'isles'] });
   L('firefly', 'Fireflies', 'hoop', 'fungus', 'broken n3 x5 | hoops k5 n7 z8 | lilies n8 g15 > | broken n4 x5 | hoops k5 n9 z13 | pads n6 g19 < | broken n5 z4 r2 x6', { scenes: ['lanterns', 'mush'] });
@@ -195,7 +195,7 @@
   L('popcorn', 'Popcorn Canyon', 'bounce', 'desert', 'pogo n4 | gaps n4 g12 x6 | popcorn n5 > | pogo n6 g30 | gaps n4 g14 | field n7 y7 g23 < | zigzag n6 | pogo n7 g35', { pal: 'Bubblegum', scenes: ['mesas', 'sweets'] });
 
   // Wind
-  L('kites', 'Kite Day', 'climb', 'seaside', 'lift L120 H18 | ribbon L120 r12 | thermals n2 g90 r14 > | stream L150 r30 | lift L150 H26 | thermals n3 g100 r16 < | stream L180 r40 x10', { pal: 'Citrus', floor: 'isle', scenes: ['balloons', 'hills'], sea: [0x8fcf6a, 'blotch'] });
+  L('kites', 'Kite Day', 'climb', 'seaside', 'lift L120 H18 | ribbon L100 r8 | thermals n2 g80 r10 > | lift L130 H22 | ribbon L100 r-6 < | stream L150 r26 x6', { pal: 'Citrus', floor: 'isle', scenes: ['balloons', 'hills'], sea: [0x8fcf6a, 'blotch'] });
   nth++;
   nth++;
   L('abbey', 'Updraft Abbey', 'climb', 'temple', 'shaft H26 n2 | split n2 | shaft H34 n2 > | cliffs n3 g38 r2 | shaft H30 n2 | split n2 L40 < | shaft H44 n3 | swell n2 r10', { pal: 'Glacier', scenes: ['ruins', 'peaks'], lamp: 'dawn' });
@@ -205,7 +205,7 @@
   L('crossroads', 'Crossroads', 'route', 'meadow', 'fork { gaps n5 / walls n3 / slide L110 D12 } | run L50 k1 | fork { pads n5 / stones n4 / ribbon L90 } > | swoop n2 | fork { tower H20 k0 / tower H20 k1 } < | hills n4 L68 | fork { hoops k0 n6 L40 / split n2 / domino n10 }', { pal: 'Harvest', scenes: ['town', 'hills'], floor: 'slab' });
   L('fleet', 'Ghost Fleet', 'route', 'docks', 'galleon n1 | stones n6 g20 | galleon n2 > | fork { beams n4 / stream L110 } | crane y2 L50 | ferry n3 g56 | fork { walls n4 / hoops k0 n6 L40 } < | galleon n4', { pal: 'Phosphor', scenes: ['ships', 'lanterns'], floor: 'planks', pats: ['plank', 'plank', 'blotch', 'plain', 'plank'], lamp: 'mist', sea: [0x123c34, 'blotch'] });
   L('dragon', 'Dragonback', 'route', 'fossil', 'spine n14 | fork { hills n2 / cliffs n2 } | spine n20 x24 y12 > | glide D40 | fork { spine n12 x6 / pogo n4 / stones n5 } < | tower H28 k0 | spine n36 x28 y14');
-  L('rooftops', 'Rooftop Rush', 'route', 'sunset', 'gaps n4 L18 g10 r1.5 | fork d42 { gaps n5 L16 g12 / walls n4 } | crawl n3 > | fork { crane y2 L40 / beams n4 w3 / leap n2 g24 } | terrace n3 r9 < | fork { kick n2 g36 / slot L80 } | gaps n7 L14 g14 r-1', { pal: 'Cassette', scenes: ['city', 'town'], lamp: 'dusk', sea: [0x5a4a52, 'panel'] });
+  L('rooftops', 'Rooftop Rush', 'route', 'sunset', 'gaps n3 L20 g10 r1 | fork d42 { gaps n4 L18 g11 / walls n3 } | crawl n2 > | terrace n2 r8 | fork { kick n1 g32 / slot L70 } < | gaps n4 L18 g12 r-1', { pal: 'Cassette', scenes: ['city', 'town'], lamp: 'dusk', sea: [0x5a4a52, 'panel'] });
   L('works', 'The Works', 'route', 'circuit', 'gears n4 | fork { tube n4 / slide L110 D10 / hoops k1 n6 z7 L40 } | gauntlet L90 > | fork { popcorn n4 r8 / shaft H32 / shaft H28 } | luge L210 D56 < | ferry n2 g60 | thermals n3 | fork { gaps n4 L16 g12 / pogo n4 } | coaster D36 n2 x15 | orbit', { pal: 'Pocket', scenes: ['gears', 'works', 'balloons'], pats: ['panel', 'tile', 'dots', 'glow', 'rib'], lamp: 'odd' });
   lesson();
   nth++;

@@ -17,7 +17,7 @@ const Gauge = (() => {
     if (name === 'wings') { w = 620; h = 48; const per = Math.max(1, Math.round(6 / N)), n = per * N, step = Math.max(16, sn(Math.min(28, 236 / n))), T = step > 20 ? 12 : 8; for (const d of [-1, 1]) for (let i = 0; i < n; i++) { const x = 308 + d * (64 + i * step), at = (o, wd) => d > 0 ? x + o : x - o - wd; let g = ''; for (let r = 0; r < 7; r++) { const o = (3 - Math.abs(r - 3)) * U; back += rect(at(o, T) - 4, 4 + r * U, T + 8, 12, 'd'); g += rect(at(o, T), 8 + r * U, T, U, r === 0 ? 'l' : r === 6 ? 's' : 'm'); } stam += `<g class="px">${g}</g>`; cells.push({ k: Math.floor(i / per), at: (i % per + 1) / per }); } }
     if (name === 'side') { w = 120; h = 108; const high = 92, gap = N > 5 ? U * 2 : U * 3, one = (high - gap * (N - 1)) / sum; let y = 100; sizes.forEach((z, k) => { y -= one * z; cell(4, y, 12, one * z, true, k); y -= gap; }); for (let i = 0; i < 5; i++) { back += rect(32 + i * 16, 92, 16, 16, 'd'); tick += rect(36 + i * 16, 96, 8, 8, 't ' + hue(i / 5)); } }
     if (name === 'edge') { w = W; h = 76; const n = 48, q = W / n, c = sn(W / 2); back += rect(0, h - 20, W, 20, 'd'); for (let r = 0; r < 14; r++) { const y = h - 24 - r * U, z = 152 - Math.floor(r / 2) * U; back += rect(c - z, y, z * 2, U, 'd'); } for (let i = 0; i < n; i++) tick += rect(sn(i * q) + 2, h - 14, sn((i + 1) * q) - sn(i * q) - 4, 12, 't ' + hue(Math.abs(i - n / 2 + 0.5) / (n / 2))); const gap = N > 6 ? U : U * 2, one = (60 - gap * (N - 1)) / sum; for (const d of [-1, 1]) { let a = 56; sizes.forEach((z, k) => { const cw = one * z; cell(d < 0 ? c - a - cw : c + a, 16, cw, 32, true, k); a += cw + gap; }); } }
-    if (name === 'corner') { w = 292; h = 124; const n = 16; for (let i = 0; i < n; i++) { const t = 12 + (i >> 1) * 8; back += rect(12 + i * 16, 72 - t, 16, t + 4, 'd'); tick += rect(16 + i * 16, 76 - t, 8, t - 4, 't ' + hue(i / n)); } row(152, 88, 112, 28, N < 5); }
+    if (name === 'corner') { w = 292; h = 124; const n = 16; for (let i = 0; i < n; i++) { const t = 12 + (i >> 1) * 8; back += rect(12 + i * 16, 72 - t, 16, t + 4, 'd'); tick += rect(16 + i * 16, 76 - t, 8, t - 4, 't ' + hue(i / n)); } }
     s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', w); s.setAttribute('height', h); s.innerHTML = `${back}<g>${tick}</g><g id="gStam">${stam}</g>`;
     ticks = [...s.querySelectorAll('.t')]; const f = [...s.querySelectorAll('.px')]; cells.forEach((c, i) => c.el = f[i]); g = el('gStam');
   }
@@ -25,6 +25,6 @@ const Gauge = (() => {
     if (look === 'bar' || !look) return; const n = ticks.length, f = Math.min(1, speed / TOP), now = Math.round(f * n); if (n && now !== lit) { lit = now; ticks.forEach((e, i) => e.classList.toggle('on', look === 'edge' ? Math.abs(i - n / 2 + 0.5) / (n / 2) < f : i < now)); }
     const q = fills.map(v => Math.round(v * 100)).join(); if (q === was) return; was = q; for (const c of cells) c.el.classList.toggle('on', (fills[c.k] || 0) >= c.at - 0.01);
   }
-  const box = () => (look === 'bar' ? el('stamBar') : g || el('gauge')).getBoundingClientRect();
-  return { LOOKS, build, draw, box, get part() { return look === 'bar' ? el('stamBar') : g; }, get look() { return look; } };
+  const box = () => (look === 'bar' || look === 'corner' ? el('stamBar') : g || el('gauge')).getBoundingClientRect();
+  return { LOOKS, build, draw, box, get part() { return look === 'bar' || look === 'corner' ? el('stamBar') : g; }, get look() { return look; } };
 })();

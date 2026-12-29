@@ -122,7 +122,7 @@ eggs ...wwww..../..wwwwww.../.wwwwwwww../.wawawawa../wawawawawa./wwwwwwwwww./www
 
   const L = (id, name, cat, look, seq, over, seed = 1) => { const def = Kit.make({ id, name, cat, look, seq: Kit.more(id, seq), over, seed: seed * 7 + id.length, par: Kit.PAR[id] || 60 }); Levels.add(def); };
   const T = (scenes, o) => ({ scenes: scenes.split(' '), ...o });
-  L('ripple', 'Ripple', 'surf', 'lagoon', 'run L50 | surf n1 L160 D38 | gaps n3 g12 | surf n2 L160 D38 g12 > | slide L150 D46 | valley L220 D54', T('isles dream', { pal: 'Riviera', lamp: 'day' }));
+  L('ripple', 'Ripple', 'surf', 'lagoon', 'run L50 | surf n1 L160 D38 | gaps n2 g10 | surf n1 L160 D38 g12 > | valley L220 D50', T('isles dream', { pal: 'Riviera', lamp: 'day' }));
   L('driftwood', 'Driftwood', 'surf', 'harvest', 'surf n2 L160 D38 | spread n3 g20 | surf n2 L160 D38 x16 > | balls n5 | plain n2 g18 | surf n2 L160 D34 u4 < | slide L170 D52', T('mills doors', { pal: 'Sorbet', lamp: 'dawn' }));
   L('kelp', 'Kelp Forest', 'surf', 'reef', 'valley L260 D64 | lilies n6 | surf n2 L170 D40 x20 > | swings n2 | valley L290 D74 x24 | gaps n4 g14 < | surf n2 L160 D36 x26 u6', T('crystals dream', { pal: 'Mint Chip', lamp: 'mist' }));
   L('breaker', 'Breaker', 'surf', 'seaside', 'surf n2 L160 D36 u8 | hills n2 | surf n2 L170 D44 x22 g16 > | valley L270 D70 | plain n3 g24 | surf n2 L210 D50 x28 u10 <  | slide L200 D60', T('ships upside', { pal: 'Cassette', lamp: 'gold' }));
