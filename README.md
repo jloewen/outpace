@@ -1,6 +1,6 @@
 # OutPace
 
-A third-person parkour game that runs in the browser: 96 levels in eleven categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 111 goals, a casino, 299 things to wear, 21 finish poses and 16 special finishes for their colors. Built with Three.js, no build step.
+A third-person parkour game that runs in the browser: 96 levels in eleven categories (start with First Steps), an endless sandbox with secret places, a level designer, levels made on the spot, an About me page that shows how you play, a music editor, a corner screen to make your own, replays, 112 goals, a casino, 299 things to wear, 21 finish poses and 16 special finishes for their colors. Built with Three.js, no build step.
 
 ## Play it locally
 
@@ -61,7 +61,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `howto.js` | How to play: small moving scenes and a practice strip |
 | `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
 | `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look. The one that swims past can be ridden |
-| `seat.js` | Sitting on furniture, in the house and the Casino |
+| `seat.js` | Sitting on furniture, in the house and the Casino, and the eleven things to smoke while you do |
 | `drink.js` | Ordering a drink at the empty Casino bars |
 | `mate.js` | Somebody else in your house, who runs when you talk to them |
 | `stuff.js` | Furniture, art for the walls, cats and house codes |
@@ -92,6 +92,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
 | `replay.js` | Recording, packing and playing back runs, and what a ghost does after the finish |
 | `wear.js` | Everything to wear, and the wardrobe page |
+| `him.js` | The one behind the wall at the end of the Casino hallway, and the game he plays with you. Its nine rules are at the top of the file |
 | `hover.js` | What the small windows over numbers and buttons say, and bars that slide when they hold more than fits, and the frame that follows the pointer |
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |

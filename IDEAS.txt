@@ -28,6 +28,9 @@ QUESTIONS FOR YOU
 15. Which corner screen frame is best? Which is boring?
 16. Any names left that sound weird?
 17. Does clicking around the menus feel good? What is still boring?
+18. Did the yellow flash and the stutter go away? If not, where?
+19. Did anyone beat the big guy in the Casino?
+20. Best thing to smoke? What is missing?
 18. Does the house grow too slow or too fast now?
 19. Which rooms did you join? Which new room is best?
 20. Is the sandbox still full enough?
@@ -107,6 +110,11 @@ Other people
 [ ] 21. Your best run as a short clip, ready to send
 [ ] 22. Watch two ghosts side by side
 [ ] 23. A ghost of you from a week ago
+
+The big guy
+[ ] 24. He takes something from your house if he wins
+[ ] 25. He shows up at your house for a rematch
+[ ] 26. Blow smoke rings
 
 MAYBE REMOVE
 [ ] 1. Menu shapes nobody picks (there are 6)

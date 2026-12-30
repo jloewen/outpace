@@ -95,6 +95,7 @@ place3|Look up|Stand under the ringed moon, somewhere in the sandbox|*?
 place4|Star map|Find the shrine of stars, somewhere in the sandbox|*?
 place5|Wishbone|Cross the circle of falling stars, somewhere in the sandbox|*?
 place6|It was real|Find the firebird's nest, the rarest place in the sandbox|*?
+beathim|Beginner's luck|Win the game that nobody explained|*?1 beathim
 statue|Statue|Stand perfectly still for two minutes in the sandbox|?
 night|Night owl|Play between three and four in the morning|?
 ouch|That left a mark|Crash into a wall at a speed of 90 or more|?`.split('\n')].map(l => { let [id, name, how, x = ''] = l.split('|'); const rare = x.includes('*'), secret = x.includes('?'), [goal, stat] = x.replace(/[*?]/g, '').split(' '); return { id, name, how, rare, secret, stat: stat || '', goal: +goal || 0 }; });

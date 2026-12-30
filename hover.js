@@ -25,13 +25,15 @@ const Px = (() => {
 const Hover = (() => {
   const el = document.createElement('div'); el.id = 'hov'; el.hidden = true; el.setAttribute('role', 'tooltip'); document.body.append(el); let at = null; const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
   // data-hov = "name|what it is|more|how far, 0 to 1|the number"
+  // data-hov = "@name" lets rich[name] draw the inside
+  const rich = {};
   function show(t) {
-    if (at === t && !el.hidden) return; at = t; const [name, what, more, k, n] = t.dataset.hov.split('|'); el.innerHTML = `<b>${esc(name)}</b>${what ? `<p>${esc(what)}</p>` : ''}${n ? `<div class="pbar"><s style="width:${k * 100}%"></s><q>${esc(n)}</q></div>` : ''}${more ? `<em>${esc(more)}</em>` : ''}`; el.hidden = false;
+    if (at === t && !el.hidden && t.dataset.hov[0] !== '@') return; at = t; const own = t.dataset.hov[0] === '@' && rich[t.dataset.hov.slice(1)]; if (own) el.innerHTML = own(); else { const [name, what, more, k, n] = t.dataset.hov.split('|'); el.innerHTML = `<b>${esc(name)}</b>${what ? `<p>${esc(what)}</p>` : ''}${n ? `<div class="pbar"><s style="width:${k * 100}%"></s><q>${esc(n)}</q></div>` : ''}${more ? `<em>${esc(more)}</em>` : ''}`; } el.hidden = false;
     const z = +getComputedStyle(el).zoom || 1, r = t.getBoundingClientRect(), b = el.getBoundingClientRect(), x = Math.max(8, Math.min(innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2)), y = r.top - b.height - 10 > 6 ? r.top - b.height - 10 : Math.min(innerHeight - b.height - 6, r.bottom + 10); el.style.left = x / z + 'px'; el.style.top = y / z + 'px';
   }
   const hide = () => { at = null; el.hidden = true; }, over = e => { const t = e.target.closest && e.target.closest('[data-hov]'); if (t) show(t); else if (at) hide(); };
   document.addEventListener('pointerover', over); document.addEventListener('focusin', e => { if (e.target.matches('[data-hov]') && e.target.matches(':focus-visible')) show(e.target); else if (at) hide(); }); addEventListener('scroll', () => at && hide(), true); addEventListener('keydown', e => { if (e.code === 'Escape' && at) hide(); }, true); document.addEventListener('pointerdown', hide); setInterval(() => { if (at && (!at.isConnected || !at.offsetParent && at.getClientRects().length === 0)) hide(); }, 200);
-  return { show, hide, get on() { return at; } };
+  return { show, hide, rich, get on() { return at; } };
 })();
 // Opening a prize: a box that shakes, bursts, and leaves the prize standing there. Everything in big squares. A click or a key while it runs skips to the end, and one after that closes it
 const Unbox = (() => {
@@ -83,8 +85,9 @@ const Frame = (() => {
   function to(t) { if (t === at) return; if (!t || t.disabled || away()) return off(); at = t; clips = []; for (let p = t.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX !== 'visible' || s.overflowY !== 'visible') clips.push(p); } if (!loop) loop = requestAnimationFrame(step); }
   const find = e => { const t = e.target.closest && e.target.closest(WHAT); return t && !t.closest('#hud') ? t : null; };
   document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') to(find(e)); }); document.addEventListener('focusin', e => { const t = find(e); if (t && t.matches(':focus-visible')) to(t); }); document.addEventListener('pointerleave', () => to(null));
-  document.addEventListener('pointerdown', e => { const t = find(e); if (!t || t.disabled) return; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }, true);
-  document.addEventListener('keydown', e => { if (e.repeat || !['Enter', 'Space'].includes(e.code) || !at || document.activeElement !== at || at.matches('input[type=text],textarea')) return; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }, true);
+  el.addEventListener('animationend', e => { if (e.animationName === 'fhit') el.classList.remove('tap'); }); // or the next thing you point at would play the click again
+  document.addEventListener('pointerdown', e => { const t = find(e); if (!t || t.disabled) return; el.classList.remove('tap'); void el.offsetWidth; el.classList.add('tap'); }, true);
+  document.addEventListener('keydown', e => { if (e.repeat || !['Enter', 'Space'].includes(e.code) || !at || document.activeElement !== at || at.matches('input[type=text],textarea')) return; el.classList.remove('tap'); void el.offsetWidth; el.classList.add('tap'); }, true);
   return { to, off, get at() { return at; } };
 })();
 // The same words are never on the screen twice: when the bar above already says where you are, the first heading of the page stays away

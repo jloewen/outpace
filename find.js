@@ -33,7 +33,7 @@ const Find = (() => {
   const clear = () => { $('fIn').value = ''; at = 0; draw(); };
   function go(q) {
     if (!q) return; show(false); if (q.run) return q.run(); A.go(q.page, q.el instanceof Element ? q.el : null); if (q.page === 'controls' && q.el && !q.el.isConnected) q.el = [...document.querySelectorAll('#binds>span')].find(e => tidy(e.textContent) === q.name); const e = typeof q.el === 'string' ? document.querySelector('#presets ' + q.el) : q.el; if (!e) return; const row = e.closest('.set') || (typeof q.el === 'string' && e.closest('.row')) || e;
-    row.scrollIntoView({ block: 'center' }); row.classList.remove('hit'); void row.offsetWidth; row.classList.add('hit'); setTimeout(() => row.classList.remove('hit'), 2400); const f = row.querySelector('input,button,select') || (row.matches('#binds>span') ? row.nextElementSibling.querySelector('button') : row); if (f.focus) f.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'center' }); row.classList.remove('sought'); void row.offsetWidth; row.classList.add('sought'); setTimeout(() => row.classList.remove('sought'), 2400); const f = row.querySelector('input,button,select') || (row.matches('#binds>span') ? row.nextElementSibling.querySelector('button') : row); if (f.focus) f.focus({ preventScroll: true });
   }
   function init(api) {
     A = api; const box = $('find'); $('fIn').oninput = () => { at = 0; draw(); }; $('fIn').onfocus = () => { list = null; }; $('fX').onclick = () => { clear(); $('fIn').focus(); };
