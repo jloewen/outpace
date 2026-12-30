@@ -828,7 +828,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     C.near += (C.zoom - C.near) * e(12); const want = C.dist * C.near; // the player's own zoom, on top of what speed does
     let room = want; const hit = World.ray(C.f.x, C.f.y, C.f.z, dx, dy, dz, want + 0.4, true); if (hit) room = Math.max(0.9, hit.t - 0.4);
     C.room = room < C.room ? C.room + (room - C.room) * e(40) : C.room + (room - C.room) * e(5);
-    const R = Math.min(C.room, room + 0.25);
+    if (!dt) C.room = room; const R = Math.min(C.room, room + 0.25); // behind a loading screen it goes straight to where it belongs
     { const u = pl.rail && pl.rail.under > 0.2 ? 1 : 0; C.slung = (C.slung || 0) + (u - (C.slung || 0)) * e(8); if (C.slung < 0.005) C.slung = 0; } // hanging under a rail: the camera comes down with you, or the rail would be in the way
     const duck = Math.max(0, dy) * C.slung; cam.position.set(C.f.x + dx * R, C.f.y + dy * R - C.dip - duck * R - C.slung * 0.9, C.f.z + dz * R);
     let roll = 0; if (C.fx && pl.wallRun > 0 && pl.wall) roll = (pl.wall.x * Math.cos(C.yaw) - pl.wall.z * Math.sin(C.yaw)) * -0.11;

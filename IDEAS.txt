@@ -28,6 +28,10 @@ QUESTIONS FOR YOU
 15. Which corner screen frame is best? Which is boring?
 16. Any names left that sound weird?
 17. Does clicking around the menus feel good? What is still boring?
+18. Does the house grow too slow or too fast now?
+19. Which rooms did you join? Which new room is best?
+20. Is the sandbox still full enough?
+21. Which new furniture looks bad?
 
 
 ADD LATER (all AI)
@@ -38,7 +42,7 @@ ADD LATER (all AI)
        It does what you do, but a bit late, and a bit wrong:
        it waves when you do not, or runs on when you stop.
        It never touches you. You just notice it.
-[ ] 4. Feed the cats, or do not
+[ ] 4. Paint your own picture and hang it up
 [ ] 5. Flood tower with other floods: sand, fog, light
 [ ] 6. Hide from a watcher for a prize
 [ ] 7. Fix one broken Casino machine and keep it
@@ -66,7 +70,10 @@ ADD LATER (all AI)
 [ ] 26. Secret side rooms you only find by missing a jump
 [ ] 27. Rooms in the house that swap places when you sleep
 [ ] 28. A frame that slowly wakes up the longer you play
-[ ] 29. Pick your own click pop: squares, eyes, teeth, coins
+[ ] 29. Things in the house you only get from a friend
+[ ] 30. The house gets a second front door. You did not build it
+[ ] 31. Weather on the roof: rain, snow, teeth
+[ ] 32. A cellar under the house, one floor down at a time
 
 
 MAKE IT MORE ADDICTIVE (all AI)

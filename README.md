@@ -42,6 +42,9 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `worlds.js` | Making your own sandbox: ready-made worlds, sky, rules and world codes |
 | `events.js` | Sandbox weather, disasters, rare events and the items they leave |
 | `home.js` | Your house: a building you walk around in that grows new rooms as you explore, its beds and its Casino door, and its page in the menu |
+| `joins.js` | The rooms that turn into one bigger room when they stand side by side |
+| `roof.js` | The roof, chimney and porch, made to fit whatever rooms the house has |
+| `load.js` | The little course the loading screen builds |
 | `furnish.js` | Building in the house, full screen: furniture, doors, rooms and colors. Drag things in, around and back |
 | `rank.js` | Experience, levels and the stars you spend |
 | `days.js` | The three daily tasks and the coins that fly when you collect |
@@ -61,7 +64,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `seat.js` | Sitting on furniture, in the house and the Casino |
 | `drink.js` | Ordering a drink at the empty Casino bars |
 | `mate.js` | Somebody else in your house, who runs when you talk to them |
-| `stuff.js` | Furniture, cats and house codes |
+| `stuff.js` | Furniture, art for the walls, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |
 | `badge.js` | The player icon: pictures, borders and backgrounds |
 | `social.js` | Leaderboards, friends, ghosts and sharing. A run is sent as the keys that were pressed, and played back before it counts |
@@ -89,7 +92,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `three.min.js`, `fonts.js` | Three.js r150 (MIT) and the typefaces (SIL Open Font License), with the game's own blocky letters and numbers |
 | `replay.js` | Recording, packing and playing back runs, and what a ghost does after the finish |
 | `wear.js` | Everything to wear, and the wardrobe page |
-| `hover.js` | What the small windows over numbers and buttons say, and bars that slide when they hold more than fits, the frame that follows the pointer, and the pop on a click |
+| `hover.js` | What the small windows over numbers and buttons say, and bars that slide when they hold more than fits, and the frame that follows the pointer |
 | `view.js` | Rendering, runner, effects, camera |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |

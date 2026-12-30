@@ -19,7 +19,7 @@ const Days = (() => {
   function fly(from, to, many, make, land, end) {
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); if (!A.moving() || !b.width) { land(1); return end(); } let got = 0;
     for (let k = 0; k < many; k++) setTimeout(() => {
-      const c = make(k), w = c.className === 'fcoin' ? 17 : 9, x0 = a.left + a.width * Math.random() - w, y0 = a.top + a.height * Math.random() - w, x1 = b.left + b.width / 2 - w, y1 = b.top + b.height / 2 - w, mx = (x0 + x1) / 2 + (Math.random() - 0.5) * 220, my = (y0 + y1) / 2 + (Math.random() - 0.5) * 160; document.body.append(c);
+      const c = make(k), w = c.className === 'fcoin' ? 10 : 9, x0 = a.left + a.width * Math.random() - w, y0 = a.top + a.height * Math.random() - w, x1 = b.left + b.width / 2 - w, y1 = b.top + b.height / 2 - w, mx = (x0 + x1) / 2 + (Math.random() - 0.5) * 220, my = (y0 + y1) / 2 + (Math.random() - 0.5) * 160; document.body.append(c);
       const at = u => { const e = u * u * (1.6 - 0.6 * u), p = (1 - e) ** 2, q = 2 * e * (1 - e), r = e * e; return `translate(${p * x0 + q * mx + r * x1}px,${p * y0 + q * my + r * y1}px) scale(${u < 0.12 ? 0.4 + u * 7 : 1.24 - 0.44 * u},${w > 9 ? Math.max(0.15, Math.abs(Math.cos(u * 9))) * (1.2 - 0.4 * u) : 1.1})`; };
       c.animate(Array.from({ length: 10 }, (_, i) => ({ transform: at(i / 9), easing: 'step-end' })), { duration: 660 }).onfinish = () => { c.remove(); land(++got / many); to.classList.remove('hit'); void to.offsetWidth; to.classList.add('hit'); const f = (w > 9 ? 1046 : 330) * 2 ** (got / many * 1.3); A.tone(f, f * 0.997, 0.12, 0.06, w > 9 ? 'sine' : 'square'); if (got === many) end(); };
     }, k * 62);
@@ -32,7 +32,7 @@ const Days = (() => {
   }
   function draw(e) {
     el = e; if (!el || !A) return; fresh(); const all = S.day.ids.every(k => S.day.got[k]); el.innerHTML = `<h3>Daily tasks</h3><div class="days">${S.day.ids.map(k => { const q = find(k), n = done(k), got = S.day.got[k], full = n >= q[1]; return `<div class="${got ? 'got' : full ? 'full' : ''}"><b>${q[2]}</b><u><s style="width:${(got ? 1 : n / q[1]) * 100}%"></s></u><span>${got ? 'Collected' : `${Math.floor(n)} of ${q[1]}`}</span>${full && !got ? `<button class="go" data-day="${k}">Collect</button>` : `<em>${got ? '' : `${q[3]} coins, ${q[4]} XP`}</em>`}</div>`; }).join('')}</div>${all ? '<p class="note">New ones tomorrow.</p>' : ''}`;
-    el.onclick = v => { const b = v.target.closest('[data-day]'); if (b) { const row = b.parentNode, r = b.getBoundingClientRect(); collect(b.dataset.day, { getBoundingClientRect: () => r }); void row; } };
+    el.onclick = v => { const b = v.target.closest('[data-day]'); if (b) { const r = b.getBoundingClientRect(); return collect(b.dataset.day, { getBoundingClientRect: () => r }); } if (!busy) A.goals(); }; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Daily tasks. Opens your goals'); el.onkeydown = v => { if (v.target === el && (v.code === 'Enter' || v.code === 'Space')) { v.preventDefault(); A.goals(); } };
   }
   return { link: (s, a) => { S = s; A = a; fresh(); }, step, draw, collect, pick, done, today, find, ALL, get busy() { return busy; } };
 })();

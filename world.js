@@ -12,7 +12,7 @@ const World = (() => {
   let SEED = 7;
   // How the sandbox is put together. main = the palette at home, variety = how many palettes share the world, area = how far one reaches (cells),
   // the rest are shares of the usual amount
-  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, toys: 1, deco: 1, safe: false, size: 1, towers: 1, marks: 1, floats: 1, holes: 1, rails: 1, hard: 0, kind: '', offToys: '' }, USUAL = { ...OPT };
+  const OPT = { main: 'Miami', variety: 32, area: 10, islands: 1, stages: 1, hoops: 1, toys: 1, deco: 1, safe: false, size: 1, towers: 1, marks: 1, floats: 1, holes: 1, rails: 1, hard: 0, kind: '', offToys: '', thin: 1 }, USUAL = { ...OPT };
   // Signals in colors that stay apart whichever kind of color vision you have: dark blue, orange-red, pale yellow, sky blue
   const SAFE = { slide: 0x0050b0, wall: 0xd55e00, up: 0xf8ec60, boost: 0x8ad4ff }, HOOPS = [PAL.hoops.slice(), [0x8ad4ff, 0xf8ec60, 0xd55e00]];
   function setup(o) { const was = JSON.stringify(OPT); Object.assign(OPT, o); PAL.hoops = HOOPS[OPT.safe ? 1 : 0]; if (JSON.stringify(OPT) === was) return false; memoPerm.seed = null; reseed(SEED); return true; }
@@ -337,10 +337,10 @@ const World = (() => {
     function rails() {
       const r = stream(i, j, k, 910), t = tools(r), B = c.boxes.map(b => { const e = [0, 1, 2].map(a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2]); return [b.x - e[0], b.y - e[1], b.z - e[2], b.x + e[0], b.y + e[1], b.z + e[2]]; });
       const free = (p, lo = 1.2, hi = 3) => !B.some(b => p[0] > b[0] - 1 && p[0] < b[3] + 1 && p[1] > b[1] - hi && p[1] < b[4] + lo && p[2] > b[2] - 1 && p[2] < b[5] + 1), put = (Q, o) => { const { R, vols } = railOf(Q, o); if (!R.P.every((p, n) => n < 5 || n > R.P.length - 6 || free(p, 0))) return false; (c.rails || (c.rails = [])).push(R); for (const v of vols) { v.id = nextId++; c.vols.push(v); } c.used.push('rail'); return true; };
-      for (const ax of [0, 1]) { const l = link(i, j, k, ax); if (!l || !t.chance((l.slide ? 0.3 : 0.4) * OPT.rails)) continue; const { A, B: E } = l, w = (A.w + E.w) / 2, s = l.slide ? 6 : -6, dy = E.y - A.y, down = dy <= 0, kind = l.slide ? t.pick([0, 0, 2]) : t.pick([0, 1, 2]);
+      for (const ax of [0, 1]) { const l = link(i, j, k, ax); if (!l || !t.chance((l.slide ? 0.3 : 0.4) * OPT.rails * OPT.thin)) continue; const { A, B: E } = l, w = (A.w + E.w) / 2, s = l.slide ? 6 : -6, dy = E.y - A.y, down = dy <= 0, kind = l.slide ? t.pick([0, 0, 2]) : t.pick([0, 1, 2]);
         for (const e of [t.pick([-1, 1]) * (l.slide ? 6.6 : 5.6), 0]) { const at = (u, y) => ax ? [w + s + e, y, u] : [u, y, w + s + e]; if (!e && !l.slide) break; const x = e || (t.chance(0.5) ? 9 : -9), Q = [], top = l.slide ? 2.6 : 0.2, g = E.u - A.u; Q.push(at(A.u - 5, A.y + 0.2)); for (let m = 0; m <= 6; m++) { const f = m / 6, S = f * f * (3 - 2 * f), y = A.y + dy * S + top * Math.sin(f * Math.PI) + 0.2, q = at(A.u + g * f, y); q[ax ? 0 : 2] += (x - e) * Math.sin(f * Math.PI); Q.push(q); } Q.push(at(E.u + 5, E.y + 0.7)); if (!down) Q.reverse(); if (put(Q, { pow: 26, kind })) break; } }
       // In the open air: a long swoop down, or a wave, often with a throw at its end
-      if (!D && !shaft(i, j, k)) for (let n = 0; n < 3; n++) { if (!t.chance(0.16 * OPT.rails)) continue; let yaw = t.num(0, 6.28), p = [i * C - Math.sin(yaw) * 52, k * L + t.num(-8, 16), j * C - Math.cos(yaw) * 52]; const Q = [p], turn = t.num(-0.32, 0.32), wave = t.chance(0.4) ? t.num(3, 6) : 0, fall = t.num(1, 4.5), kind = t.pick([0, 1, 2, 2]); let good = free(p, 3, 4);
+      if (!D && !shaft(i, j, k)) for (let n = 0; n < 3; n++) { if (!t.chance(0.16 * OPT.rails * OPT.thin)) continue; let yaw = t.num(0, 6.28), p = [i * C - Math.sin(yaw) * 52, k * L + t.num(-8, 16), j * C - Math.cos(yaw) * 52]; const Q = [p], turn = t.num(-0.32, 0.32), wave = t.chance(0.4) ? t.num(3, 6) : 0, fall = t.num(1, 4.5), kind = t.pick([0, 1, 2, 2]); let good = free(p, 3, 4);
         for (let m = 1; m < 8 && good; m++) { yaw += turn; p = [p[0] + Math.sin(yaw) * 14, p[1] - fall * (m < 6 ? 1.3 : 0.2), p[2] + Math.cos(yaw) * 14]; const q = [p[0], p[1] + wave * Math.sin(m * 1.57), p[2]]; if (Math.abs(q[0] - i * C) > 62 || Math.abs(q[2] - j * C) > 62 || !free(q, 3, 4)) { good = Q.length > 5; break; } Q.push(q); }
         if (good && put(Q, { pow: 30, kind })) break; }
     }
@@ -348,7 +348,7 @@ const World = (() => {
     function toys() {
       const t = tools(stream(i, j, k, 860)), B = c.boxes.map(b => { const e = [0, 1, 2].map(a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2]); return [b.x - e[0], b.y - e[1], b.z - e[2], b.x + e[0], b.y + e[1], b.z + e[2]]; }), tops = c.boxes.filter(b => !b.step && !b.kind && b.h[0] > 4 && b.h[2] > 4), all = tops.reduce((s, b) => s + b.h[0] * b.h[2], 0); if (!all) return;
       const clear = (x0, y0, z0, x1, y1, z1) => !B.some(q => x1 > q[0] && x0 < q[3] && y1 > q[1] && y0 < q[4] && z1 > q[2] && z0 < q[5]), lanes = []; for (const ax of [0, 1]) for (const a of [-1, 0]) { const l = link(i + (ax ? 0 : a), j + (ax ? a : 0), k, ax); if (l) lanes.push([ax, (l.A.w + l.B.w) / 2 + (l.slide ? 6 : -6)]); }
-      const no = OPT.offToys.split(','), kinds = Object.keys(TOYS).filter(k => !no.includes(k)); if (!kinds.length) return; let left = Math.round(OPT.toys * t.num(1.6, 4.4)), want = t.pick(kinds), tries = 0;
+      const no = OPT.offToys.split(','), kinds = Object.keys(TOYS).filter(k => !no.includes(k)); if (!kinds.length) return; let left = Math.round(OPT.toys * OPT.thin * t.num(1.6, 4.4)), want = t.pick(kinds), tries = 0;
       for (let n = 0; n < 90 && left > 0; n++) { if (++tries > 24) { want = t.pick(kinds); tries = 0; }
         let q = t.num(0, all), b = tops[0]; for (const e of tops) { q -= e.h[0] * e.h[2]; b = e; if (q < 0) break; } const kind = want, T = TOYS[kind], ax = t.int(0, 1), s = t.pick([1, -1]), a = (ax ? T.w : T.l) / 2, d = (ax ? T.l : T.w) / 2; if (b.h[0] < a + 1 || b.h[2] < d + 1) { t.num(0, 1); t.num(0, 1); continue; }
         const x = b.x + t.num(-1, 1) * (b.h[0] - a - 0.8), z = b.z + t.num(-1, 1) * (b.h[2] - d - 0.8), y = b.y + b.h[1], m = T.room, up = T.up, F = T.ahead || 0; if (Math.hypot(x, z) < 26 && !k && !i && !j) continue;
@@ -375,7 +375,7 @@ const World = (() => {
         const y0 = D0 ? D0.y + 3 : k * L - 22, y1 = k * L + (tall ? 58 : 20);
         const ok = (p, m) => Math.abs(p[0] - i * C) < 62 && Math.abs(p[2] - j * C) < 62 && p[1] > y0 && p[1] < y1 && !hit(p[0], p[1], p[2], m) && !lanes.some(q => p[0] > q[0] && p[0] < q[3] && p[1] > q[1] && p[1] < q[4] && p[2] > q[2] && p[2] < q[5])
           && !(D && D.spire && Math.abs(p[0] - D.x) < 54 && Math.abs(p[2] - D.z) < 54) && !(!D && under && Math.abs(p[0] - i * C) > 13 && Math.abs(p[2] - j * C) > 13 && p[1] < under.y + 110); // corners over an island belong to its tall stages
-        for (let q = D ? 1 : 2; q--;) if (t.chance(g.hoops * OPT.hoops)) {
+        for (let q = D ? 1 : 2; q--;) if (t.chance(g.hoops * OPT.hoops * OPT.thin)) {
           let best = []; for (let n = 0; n < 9 && best.length < 5; n++) {
             const ground = D0 && n < 5, s = t.pick([1, -1]), ax = t.int(0, 1); let yaw = ground ? (ax ? 0 : Math.PI / 2) + (s < 0 ? Math.PI : 0) : t.num(0, 6.28), pitch = ground ? 0.12 : t.pick([-0.7, -0.35, 0, 0.3, 0.6, 1.1]);
             let p = ground ? [D0.x + (ax ? t.num(-9, 9) : s * t.num(-12, 14)), D0.y + 3.5, D0.z + (ax ? s * t.num(-12, 14) : t.num(-9, 9))] : [i * C + t.num(-55, 55), t.num(y0, y1), j * C + t.num(-55, 55)];
@@ -386,7 +386,7 @@ const World = (() => {
           if (best.length < 3) continue; const N = best.length, up = t.int(0, 2); string(best, n => n === N - 1 ? 3 : n >= N - 2 || (n + up) % 3 === 2 ? 2 : 1, 90, 3.9);
         }
         // A hoop hanging over a launch ramp, right where the throw takes you
-        for (const b of c.boxes.filter(b => b.kind === 'launch' && b.step && b.step.wide === 10)) { if (!t.chance((tall ? 0.6 : 0.25) * OPT.hoops)) continue; const s = b.step, d = s.y1 > s.y0 ? 1 : -1, u = (d > 0 ? s.u1 : s.u0) + d * 6, p = [s.ax ? s.w : u, Math.max(s.y0, s.y1) + 17, s.ax ? u : s.w]; if (hit(...p, 5)) continue; const o = Math.hypot(0.3, 1); c.vols.push({ id: nextId++, type: 'hoop', x: p[0], y: p[1], z: p[2], d: [s.ax ? 0 : 0.3 * d / o, 1 / o, s.ax ? 0.3 * d / o : 0], rad: 4.6, tier: tall ? 2 : 1 }); }
+        for (const b of c.boxes.filter(b => b.kind === 'launch' && b.step && b.step.wide === 10)) { if (!t.chance((tall ? 0.6 : 0.25) * OPT.hoops * OPT.thin)) continue; const s = b.step, d = s.y1 > s.y0 ? 1 : -1, u = (d > 0 ? s.u1 : s.u0) + d * 6, p = [s.ax ? s.w : u, Math.max(s.y0, s.y1) + 17, s.ax ? u : s.w]; if (hit(...p, 5)) continue; const o = Math.hypot(0.3, 1); c.vols.push({ id: nextId++, type: 'hoop', x: p[0], y: p[1], z: p[2], d: [s.ax ? 0 : 0.3 * d / o, 1 / o, s.ax ? 0.3 * d / o : 0], rad: 4.6, tier: tall ? 2 : 1 }); }
       }
       // Strength and looks. One ring = a push, two = strong, three = mega
       if (OPT.hoops < 1) c.vols = c.vols.filter((v, n) => v.type !== 'hoop' || v.str || hash(i * 31 + n, j, k, 821) < OPT.hoops);
@@ -407,7 +407,7 @@ const World = (() => {
       }
       // One long spiral through the whole height of a shaft. Each cell hangs up its own stretch
       function spiral() {
-        const I = Math.floor(i / 2), J = Math.floor(j / 2), o = hash(I, J, 0, 93) * 10, cc = Math.floor((k + o) / 10), q = tools(stream(I, J, cc, 94)); if (q.chance(0.15) || hash(I, J, cc, 95) >= OPT.hoops) return;
+        const I = Math.floor(i / 2), J = Math.floor(j / 2), o = hash(I, J, 0, 93) * 10, cc = Math.floor((k + o) / 10), q = tools(stream(I, J, cc, 94)); if (q.chance(0.15) || hash(I, J, cc, 95) >= OPT.hoops * OPT.thin) return;
         const k0 = Math.ceil(cc * 10 - o), lo = k0 * L + 4, X = (I * 2 + 0.5) * C, Z = (J * 2 + 0.5) * C, turn = q.pick([1, -1]), a0 = q.num(0, 6.28), R0 = q.num(36, 74), R1 = q.num(0, 26), rise = q.num(8, 16), wob = q.num(0.15, 0.5), len = q.num(25, 30), N = Math.floor(9.2 * L / rise), P = [];
         let a = a0; for (let n = 0; n < N; n++) { const R = R0 + R1 * Math.sin(n * wob); P.push([X + Math.cos(a) * R, lo + n * rise, Z + Math.sin(a) * R]); a += turn * len / R; }
         P.forEach((p, n) => { if (idx(p[0]) !== i || idx(p[2]) !== j || lev(p[1]) !== k || hit(...p, 4.5)) return; c.vols.push({ id: nextId++, type: 'hoop', x: p[0], y: p[1], z: p[2], d: unit(P[Math.max(0, n - 1)], P[Math.min(N - 1, n + 1)]), rad: 4.6, tier: n === N - 1 || !n ? 3 : n % 4 === 2 ? 2 : 1, cap: 62, str: `s${I},${J},${cc}`, next: P[n + 1], prev: P[n - 1] }); });
@@ -424,7 +424,7 @@ const World = (() => {
       return true;
     }
     function floats() {
-      const r = stream(i, j, k, 200), many = shaft(i, j, k) ? 0.03 * OPT.floats : g.floats * OPT.stages * OPT.floats; if (deck(i, j, k - 1) && !deck(i, j, k - 1).spire) return; // that air belongs to the island below
+      const r = stream(i, j, k, 200), many = shaft(i, j, k) ? 0.03 * OPT.floats : g.floats * OPT.stages * OPT.floats * OPT.thin; if (deck(i, j, k - 1) && !deck(i, j, k - 1).spire) return; // that air belongs to the island below
       for (let n = 0; n < 4; n++) if (r() < many) { const sx = n & 1 ? 1 : -1, sz = n & 2 ? 1 : -1, s = K.stage({ ox: i * C + sx * EDGE, oy: k * L + Math.floor(r() * 13) - 6, oz: j * C + sz * EDGE, sx, sz, swap: r() < 0.5 }, { a: VOLQ, b: VOLQ, h: [-14, 24] }, stream(i, j, k, 210 + n)); const from = c.boxes.length; run(choose('float', r), s);
         // A few loose blocks drifting round it: handholds, and no two alike
         const t = tools(stream(i, j, k, 220 + n)), f = [i * C + sx * EDGE, s.vol, j * C + sz * EDGE], y0 = k * L; for (let m = t.int(1, 5); m--;) { const w = t.int(4, 14) / 2, d = t.int(4, 14) / 2, h = t.int(1, 6) / 2, X = f[0] + sx * t.num(3, 43), Z = f[2] + sz * t.num(3, 43), Y = y0 + t.num(-12, 20); if (c.boxes.some((q, o) => o >= from && Math.abs(q.x - X) < q.r + w && Math.abs(q.z - Z) < q.r + d && Math.abs(q.y - Y) < q.r + 3)) continue; K.block(X - w / 2, Y - h, Z - d / 2, X + w / 2, Y, Z + d / 2, t.pick(['top', 'alt', 'body', 'stone', 'accent'])); } }
@@ -452,7 +452,7 @@ const World = (() => {
       const open = sides.filter(o => o.use === '' || o.use === 'flat').sort((p, o) => (o.opp === 'in') * 4 + (o.use === '') - (p.opp === 'in') * 4 - (p.use === ''));
       open.slice(0, open[0] && open[0].opp === 'in' ? g.ramps : Math.min(1, g.ramps)).forEach(o => { const E = edge(D, o.ax, o.s); K.launch(o.ax, E.u, o.s, y, E.w + 6, 10, reach(o.ax, o.s)); });
       // Corner stages
-      const n = Math.min(4, Math.round((home ? 4 : T.int(g.quads[0], g.quads[1])) * OPT.stages)), first = T.int(0, 3), order = [[1, 1], [-1, -1], [1, -1], [-1, 1]];
+      const n = Math.min(4, Math.round((home ? 4 : T.int(g.quads[0], g.quads[1])) * OPT.stages)) - (OPT.thin < 1 && !home && hash(i, j, k, 97) < 0.5 ? 1 : 0), first = T.int(0, 3), order = [[1, 1], [-1, -1], [1, -1], [-1, 1]];
       for (let m = 0; m < n; m++) { const [sx, sz] = order[(first + m) % 4]; const S = K.stage({ ox: x + sx * EDGE, oy: y, oz: z + sz * EDGE, sx, sz, swap: T.chance(0.5) }, { a: VOLQ, b: VOLQ, h: [-14, head] }, stream(i, j, k, 600 + m), { edgeA: hx - EDGE, edgeB: hz - EDGE }); if (S) run(choose('quad', T.r), S); }
     }
     function routes() {
@@ -494,11 +494,11 @@ const World = (() => {
   function around(x, y, z) {
     if (solo) return solo;
     const i = idx(x), j = idx(z), k = lev(y), q = key(i, j, k); if (q === nearKey) return nearList;
-    nearKey = q; nearVols = null; nearList = []; const far = course ? 3 : 2; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -far; d <= far; d++) { const c = cell(i + a, j + b, k + d); if (c.boxes.length || c.vols.length) nearList.push(c); } if (guest && !course) nearList.push(guest); return nearList;
+    nearKey = q; nearVols = null; nearList = []; const far = course ? 3 : 2; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -far; d <= far; d++) { const c = cell(i + a, j + b, k + d); if (c.boxes.length || c.vols.length) nearList.push(c); } if (guest && (!course || guest.all)) nearList.push(guest); return nearList;
   }
   // Something that stands in the sandbox but does not belong to it: the runner's house. build(K) lays its boxes; nothing of it is drawn here
   let roam = null; // things that move through the sandbox: the train
-  let guest = null; function extra(build) { guest = null; nearKey = null; if (!build) return; const c = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }; build(maker(c, { mat: {} })); for (const b of c.boxes) b.hid = true; index(c); guest = c; }
+  let guest = null; function extra(build, all) { guest = null; nearKey = null; if (!build) return; const c = { boxes: [], deco: [], vols: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] }; build(maker(c, { mat: {} })); for (const b of c.boxes) b.hid = true; index(c); c.all = all; guest = c; }
   // Is there nothing solid in this piece of the sandbox?
   function clear(lo, hi) { const was = course; course = null; try { return empty(lo, hi); } finally { course = was; } } function empty(lo, hi) { for (let i = idx(lo[0]) - 1; i <= idx(hi[0]) + 1; i++) for (let j = idx(lo[2]) - 1; j <= idx(hi[2]) + 1; j++) for (let k = lev(lo[1]) - 1; k <= lev(hi[1]) + 1; k++) for (const b of cell(i, j, k).boxes) { const e = a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2]; if (b.x + e(0) > lo[0] && b.x - e(0) < hi[0] && b.y + e(1) > lo[1] && b.y - e(1) < hi[1] && b.z + e(2) > lo[2] && b.z - e(2) < hi[2]) return false; } return true; }
   const touches = (c, x0, y0, z0, x1, y1, z1) => x1 > c.lo[0] && x0 < c.hi[0] && y1 > c.lo[1] && y0 < c.hi[1] && z1 > c.lo[2] && z0 < c.hi[2];

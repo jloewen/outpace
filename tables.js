@@ -209,14 +209,14 @@ const Tables = (() => {
   } const UP = V(0, 1, 0);
   function build(k) { K = k; tubs(); for (const g of GAMES) { if (g.at1 !== undefined) { g.grp = new THREE.Group(); k.G.add(g.grp); K = { ...k, G: g.grp }; } g.build(); K = k; } goTo(0); }
   // ---------- sitting down, choosing, getting up ----------
-  const nearest = () => { const p = A().player.p; if (p.y > 3) return null; return GAMES.find(g => here(g) && (g.slot ? Math.abs(p.x - g.x) < 1.7 && p.z > -8.4 && p.z < -5 : g === lift ? Math.abs(p.x) < 1.9 && p.z > LZ + 0.7 : g.wall ? Math.abs(p.x - g.x) < g.half + 0.5 && p.z > -8.7 && p.z < -5 : Math.abs(p.x - g.x) < 3.2 && Math.abs(p.z - g.z) < 2.9)) || null; };
+  let away = false; const nearest = () => { const p = A().player.p; if (away || p.y > 3) return null; return GAMES.find(g => here(g) && (g.slot ? Math.abs(p.x - g.x) < 1.7 && p.z > -8.4 && p.z < -5 : g === lift ? Math.abs(p.x) < 1.9 && p.z > LZ + 0.7 : g.wall ? Math.abs(p.x - g.x) < g.half + 0.5 && p.z > -8.7 && p.z < -5 : Math.abs(p.x - g.x) < 3.2 && Math.abs(p.z - g.z) < 2.9)) || null; };
   function use() { if (now) return yes(); const g = nearest(); if (!g) return A().sit(); flip(g); now = last = g; if (g.sit) g.sit(A().player.p); A().tip(''); was = { x: 0, ok: true, y: 0 }; const said = g.news; g.news = ''; if (show || live) { shown = ''; bar(); } else bets(said || undefined); K.tone(300, 420, 0.08, 0.1, 'triangle'); }
   function yes() { const o = opts[sel]; if (!o) return; tick(640); o.f(); }
   function up() { if (!now || now === lift && show) return; flip(null); now = null; K.card(null); bar(); const [x, z] = last.stand; A().player.reset(last.slot ? { x: x - 1.9, y: 0.05, z: z + 1.6 } : { x: last.x, y: 0.05, z: last === lift ? LZ + 2 : last.z + 2.2 }); if (last === lift) A().face(); View.C.act = null; }
   function enter() { now = cur = null; for (const g of GAMES) { g.c = fresh(); g.hid = 0; g.news = ''; } idle = fresh(); ({ opts, sel, title, show, stake, live } = idle); seat = 0; bar(); goTo(0); GAMES.forEach(g => as(g, () => g.draw(0))); }
   // Out through the menu in the middle of something: whatever is still open is finished the plain way, so nothing is lost and nothing is taken back
   function leave() { for (const g of GAMES) as(g, () => { if (live) { const n = live(); live = null; win(n); } show = null; g.hid = 0; }); if (cur) flip(null); now = null; opts = []; title = ''; seat = 0; bar(); }
-  function step(dt, walking, seated) {
+  function step(dt, walking, seated, gone) { away = !!gone;
     clock += dt; frame += dt; const fps = Math.max(8, Math.min(24, S().fps || 12)), a = A(); for (const g of GAMES) if (runs(g)) as(g, () => { if (!show) return; const s = show; s.t += dt; const u = Math.min(1, s.t / s.T); if (u >= 1) { s.draw(1, dt, s.k); show = null; s.then(); } else if (frame >= 1 / fps) s.draw(u, frame, s.k); });
     if (frame >= 1 / fps) { const by = near(); for (const g of GAMES) if (by && here(g) || runs(g)) as(g, () => g.draw(frame)); pour(frame); frame %= 1 / fps; }
     seat += ((now ? 1 : 0) - seat) * (1 - Math.exp(-dt * 7)); if (seat > 0.004 && last) View.C.cine = { p: V(...last.eye), a: V(...last.at), fov: 50, k: a.calm() ? now ? 1 : 0 : seat }; else View.C.cine = null;

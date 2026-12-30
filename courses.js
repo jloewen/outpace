@@ -10,6 +10,7 @@ const Courses = (() => {
   function use(pl) { if (!making) return false; put(pl); return true; }
   function stop() { making = job = null; show(); }
   function race(c) { stop(); const p = c.g[0], q = c.g[1]; job = { c, n: 1, t: 0, on: false }; path = []; pathT = 0; A.stand(p, Math.atan2(p[0] - q[0], p[2] - q[2])); show(); A.play(); A.say(c.name); }
+  const again = () => { if (job) race(job.c); };
   function step(pl, dt) {
     if (!job) return; const j = job, g = j.c.g, P = pl.p, to = g[j.n]; if (!j.on) { if (dist([P.x, P.y, P.z], g[0]) < 2.5) return; j.on = true; } j.t += dt; if ((pathT -= dt) <= 0 && path.length < 3000) { pathT += 0.1; path.push([num(P.x), num(P.y), num(P.z)]); }
     if (Math.hypot(P.x - to[0], P.z - to[2]) > R || P.y < to[1] - 3 || P.y > to[1] + 11) return; if (j.n < g.length - 1) { j.n++; A.sound(1 + j.n * 0.06); show(); return; }
@@ -42,5 +43,5 @@ ${L.length ? `<div class="races">${L.map((c, i) => { const b = Records.best(kind
       if (d.code) { const t = code(c); note = 'Copied. Send it to somebody.'; try { navigator.clipboard.writeText(t).then(() => {}, () => {}); } catch { note = t; } } if (d.del) { if (sure !== c.id) sure = c.id; else { S.courses.splice(d.del, 1); Records.drop(kind(c)); sure = ''; A.save(); } }
       if (d.take !== undefined) { const q = read(el.querySelector('#cCode').value); if (!q) note = 'That is not a race code.'; else if (L.length >= MOST) note = 'That is as many as fit. Delete one first.'; else { L.push(q); note = q.name + ' is in your list.'; A.save(); } } page(el); };
   }
-  return { link, page, use, step, draw, tip, clock, stop, race, begin, put, read, code, get making() { return making; }, get job() { return job; } };
+  return { link, page, use, step, draw, tip, clock, stop, race, begin, again, put, read, code, get making() { return making; }, get job() { return job; } };
 })();

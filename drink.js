@@ -9,7 +9,8 @@ const Drink = (() => {
   function near(p) { for (const b of K.bars()) { const c = Math.cos(b.f), s = Math.sin(b.f), X = p.x - b.x, Z = p.z - b.z, a = X * c - Z * s, d = X * s + Z * c; if (p.y < 2 && d > 0 && d < 2.1 && Math.abs(a) < b.w / 2) return { b, a: Math.max(-b.w / 2 + 0.5, Math.min(b.w / 2 - 0.5, a)) }; } return null; }
   const place = (b, a) => { const c = Math.cos(b.f), s = Math.sin(b.f), d = -0.22; return [b.x + a * c + d * s, 1.13, b.z - a * s + d * c]; };
   const put = ([x, y, z]) => { if (G.parent !== View.scene) View.scene.add(G); G.position.set(x, y, z); G.rotation.set(0, 0, 0); G.visible = true; };
-  function clear() { st = ''; if (G) G.visible = false; if (tint) { tint = 0; K.calm(); } hic = 0; }
+  const LEAN = { lean: 4, bend: 6, La: 10, Lo: 8, Le: 12, Ra: 34, Ro: 10, Re: 58, Lh: 0, Lk: 0, Rh: 0, Rk: 0, nod: 4 }; let mine = false; const let1 = () => { if (mine) { mine = false; View.C.act = null; } };
+  function clear() { let1(); st = ''; if (G) G.visible = false; if (tint) { tint = 0; K.calm(); } hic = 0; }
   function use() {
     const h = near(api().player.p); if (st === 'here' && h && spot && h.b.id === spot.b.id) { st = 'drink'; t = 0; return true; } if (!h || st && st !== 'here') return false; if (!rich()) { K.tone(160, 120, 0.12, 0.08, 'square'); return true; }
     if (!G) make(); if (!Feats.dev) { api().S.coins -= cost(); Feats.add('drink'); } api().save(); K.money(); let n; do n = Math.floor(Math.random() * MENU.length); while (n === last); what = MENU[last = n]; juice.material.color.setHex(what[1]); juice.visible = true; juice.scale.y = 1; juice.position.y = 0.13;
@@ -19,7 +20,9 @@ const Drink = (() => {
   // Every frame. True while you are drinking, so that you stand still
   function step(dt, seated) {
     if (tint && (tint -= dt) <= 0) { tint = 0; K.calm(); } if (hic && (hicT -= dt) < 0) { hic--; hicT = 1.6 + Math.random() * 2; K.tone(420, 900, 0.07, 0.09, 'triangle'); if (!seated && api().player.ground) api().player.v.y = 4.5; }
-    if (!st) return false; t += dt; const p = api().player.p; if (Math.hypot(p.x - spot.b.x, p.z - spot.b.z) > 40) { st = ''; G.visible = false; return false; }
+    if (!st) return false; t += dt; const p = api().player.p; if (Math.hypot(p.x - spot.b.x, p.z - spot.b.z) > 40) { st = ''; G.visible = false; let1(); return false; }
+    // While it is on its way they stand turned to the counter, unless they walk off
+    if (!seated && st !== 'drink') { const v = api().player.v, h = near(p); if (h && h.b.id === spot.b.id && Math.hypot(v.x, v.z) < 0.7) { View.C.act = { ...LEAN, face: spot.b.f + Math.PI }; mine = true; } else let1(); } else mine = false;
     if (st === 'wait' && t > 1.1) { st = 'slide'; t = 0; K.hiss(1800, 700, 0.9, 0.05); }
     if (st === 'slide') { const u = Math.min(1, t / 1.1), e = Math.floor((1 - (1 - u) ** 3) * 24) / 24; put(place(spot.b, from + (spot.a - from) * e)); if (u >= 1) { st = 'here'; t = 0; K.tone(1250, 1180, 0.09, 0.08, 'triangle'); } }
     if (st === 'drink') {

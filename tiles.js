@@ -68,7 +68,7 @@ const Tiles = (() => {
     // Sliders on the move and a gear going round
     opts(t, lit) {
       r(0, 0, W, H, 0x1c2244); for (let k = 0; k < 4; k++) { const y = 7 + k * 9, v = 0.5 + 0.42 * Math.sin(Math.floor((t * (0.7 + k * 0.23) + k * 2) * 6) / 6), c = [0xff6f57, 0xffc62b, 0x6fe0ff, 0x9cff8a][k]; r(8, y + 1, 50, 3, 0x0a0e24); r(8, y + 1, 50 * v, 3, c); r(6 + 50 * v, y - 1, 5, 7, 0xf6f1e4); r(9 + 50 * v, y + 1, 1, 3, 0x8a90b8); }
-      const a = Math.floor(t * (lit ? 8 : 4)) * PI / 16, X = 81, Y = 22; for (let k = 0; k < 8; k++) { const q = a + k * PI / 4; r(X + Math.cos(q) * 13 - 2.5, Y + Math.sin(q) * 13 - 2.5, 5, 5, lit ? 0xffe27a : 0xffc62b); } for (let k = -10; k <= 10; k++) { const w = Math.sqrt(110 - k * k); r(X - w, Y + k, w * 2, 1, k < -4 ? 0xffe89a : lit ? 0xffe27a : 0xffc62b); } for (let k = -4; k <= 4; k++) { const w = Math.sqrt(20 - k * k); r(X - w, Y + k, w * 2, 1, 0x1c2244); }
+      gear(81, 22, Math.floor(t * (lit ? 6 : 3)), lit ? 0xe4ecff : 0xb8c4dc, 0x7886a8);
     },
     // Jump, slide, dash: with the key that does it
     how(t, lit) {
@@ -87,6 +87,11 @@ const Tiles = (() => {
     // A bit of everything that is in there
     more(t, lit) { r(0, 0, W, H, 0x181e42); for (let k = 0; k < 8; k++) r(wrap(k * 17 + t * 4, W + 8) - 8, k * 11 % H, 5, 5, 0x202854); const n = Math.floor(t * 1.4) % 6; ['hanger', 'casino', 'trophies', 'make', 'opts', 'how'].forEach((k, i) => { const x = 14 + i % 3 * 29, y = 5 + (i > 2 ? 19 : 0), on = i === n, c = [0xff8ac0, 0xffc62b, 0x9cff8a, 0x6fe0ff, 0xd88aff, 0xff6f57][i]; r(x, y - (on ? 2 : 0), 18, 15, on ? c : 0x2c3668); pic(k, x + 4.5, y + 3 - (on ? 2 : 0), on ? 0x141830 : lit ? c : 0x8f9ad8); }); },
   };
+  // A cog of 3 px squares: eight square teeth, a body, a ring in the shade and a hole for the axle. Eight pictures take it from one tooth to the next
+  const COGS = []; function gear(X, Y, n, col, low) {
+    const k = ((n % 4) + 4) % 4, l = COGS[k] || (COGS[k] = (() => { const o = [], a = k * PI / 16; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const d = Math.hypot(x, y), q = (Math.atan2(y, x) - a) / (PI / 4), off = Math.abs(q - Math.round(q)) * PI / 4 * d; if (d < 1.9 || d > 6.7 || d > 4.6 && off > 1.12) continue; o.push([x, y, d > 2.9 && d < 3.7 ? 1 : 0]); } return o; })());
+    for (const [x, y] of l) r(X + x * 3 - 1, Y + y * 3, 3, 3, 0x0a0e24); for (const [x, y, s] of l) r(X + x * 3 - 1, Y + y * 3 - 1, 3, 3, s ? low : col);
+  }
   const paint = (cv, t, lit) => { const f = SCENE[cv.dataset.scene]; if (!f) return; g = cv.getContext('2d'); f(t, lit); if (cv.dataset.no !== undefined) { g.fillStyle = '#0b0d1fbb'; g.fillRect(0, 0, W, H); pic('lock', 45, 14, 0xf6f1e4, 1.6); } };
   function tick() {
     const now = performance.now() / 1000, dt = Math.min(0.25, now - last), l = document.querySelectorAll('canvas[data-scene]'), still = quiet(); last = now; let any = false; if (document.hidden) return;
