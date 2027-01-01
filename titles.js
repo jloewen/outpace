@@ -56,5 +56,5 @@ Blood Money@coin 1000|Kingpin@coin 10000|All Night@gate 10|Won't Stop@gate 25|St
   function tips(S, K) { const m = S.me || {}, l = []; for (const f of T) { let r = false; try { r = f(m); } catch {} if (r) l.push(r); } return l.sort((a, b) => b[0] - a[0]).map(r => r[1](K)); }
   // One tip for the day, out of the three that matter most
   const tip = (S, K, turn = 0) => { const l = tips(S, K).slice(0, 3); return l.length ? l[(Math.floor(Date.now() / 864e5) + turn) % l.length] : ''; };
-  return { row, ROWN, LIST: L, have, check, now, who, plate, page, tips, tip, says };
+  return { row, ROWS, ROWN, LIST: L, have, check, now, who, plate, page, tips, tip, says };
 })();

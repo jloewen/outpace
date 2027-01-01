@@ -28,7 +28,7 @@ const Drink = (() => {
     if (st === 'drink') {
       const u = t / 1.9, up = Math.min(1, u / 0.25), back = u > 0.8 ? (u - 0.8) / 0.2 : 0, k = Math.max(0, up - back); if (k > 0.7 && G.parent !== View.bones.head) { View.bones.head.add(G); G.position.set(0, 0.02, 0.42); } if (G.parent === View.bones.head) G.rotation.x = -0.4 - 1.1 * Math.min(1, u);
       const full = Math.max(0.02, 1 - Math.max(0, u - 0.25) / 0.5); juice.scale.y = full; juice.position.y = 0.03 + 0.1 * full; if (Math.floor(t * 4) !== Math.floor((t - dt) * 4) && u > 0.3 && u < 0.75) K.tone(230, 150, 0.06, 0.07, 'sine');
-      const arm = { Ra: 40 + k * 66, Ro: 10 - k * 4, Re: 50 + k * 76, nod: -26 * k }; View.C.act = seated ? { ...View.C.act, ...arm } : { lean: 0, bend: 0, La: 6, Lo: 8, Le: 10, Lh: 0, Lk: 0, Rh: 0, Rk: 0, ...arm, face: spot.b.f + Math.PI };
+      const arm = { Ra: 40 + k * 66, Ro: 10 - k * 4, Re: 50 + k * 76, nod: -26 * k }; View.C.act = seated ? { ...View.C.act, HR: null, ...arm } : { lean: 0, bend: 0, La: 6, Lo: 8, Le: 10, Lh: 0, Lk: 0, Rh: 0, Rk: 0, ...arm, face: spot.b.f + Math.PI };
       if (u >= 1) { if (!seated) View.C.act = null; put(place(spot.b, spot.a)); st = ''; if (what[2] === 'again') { juice.scale.y = 1; juice.position.y = 0.13; st = 'here'; K.tone(300, 700, 0.3, 0.05, 'sine'); } else { juice.visible = false; if (what[2] === 'lamp') { tint = 12; K.tint(what[3]); } else { hic = 4; hicT = 0.9; } } return false; }
       return !seated;
     }

@@ -43,14 +43,18 @@ const Nook = (() => {
   }
   function drop() { if (!G) return; View.scene.remove(G); G.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); G = figure = lamp = streaks = null; }
   const took = () => !!(S.nooks && S.nooks[from]);
-  function enter(a) { api = a; build(); t = 0; was = ''; left = false; api.tip(''); }
+  function enter(a) { api = a; build(); t = 0; was = null; // whatever the last place still had written there goes with the first step
+    left = false; api.tip(''); }
   function leave() { drop(); if (api) api.tip(''); api = null; }
   function step(dt) {
     if (!api || !G) return false; t += dt; const p = api.player.p, o = R(), q = Math.floor(t * 12) / 12; if (p.y < -5) api.player.reset(place()); if ((hum -= dt) < 0) { hum = 2.6; api.sound.tone(kind === 'car' ? 55 : 120, kind === 'car' ? 52 : 120, 2.8, 0.02, 'sawtooth'); if (kind === 'car') for (const k of [0, 0.18]) api.sound.tone(70, 44, 0.1, 0.05, 'triangle', k); }
     if (streaks) for (const m of streaks) m.position.z = 13 - ((q * 34 + m.n * 5.3) % 27); if (figure) { const d = Math.hypot(p.x - o.fig[0], p.z - o.fig[1]); if (!Odd.on || api.calm() || d < 6.2) figure.visible = false; }
     if (lamp) { lamp.rotation.y = q * 1.4; lamp.position.y = 1.1 + sin(q * 2) * 0.08; if (Math.hypot(p.x - o.item[0], p.z - o.item[1]) < 1.5) { G.remove(lamp); lamp = null; had = true; (S.nooks = S.nooks || {})[from] = 1; const w = kind === 'car' ? 'conductor' : 'exit', first = !Feats.mine('hat', w); if (first) Feats.won('hat', w); else S.coins += 200; api.save(); A.found(first ? Wear.nameOf('hat', w) + '. It is in your wardrobe' : '200 coins'); [0, 3, 7, 10, 15].forEach((k, i) => api.sound.tone(196 * 2 ** (k / 12), 196 * 2 ** (k / 12), 0.3, 0.09, 'triangle', i * 0.12)); } }
-    const far = Math.abs(p.z - (o.z0 + 0.4)); if (far > 2.4 || Math.abs(p.x) > 2.4) left = true; const near = far < 1.8 && Math.abs(p.x) < 1.6, inBed = o.bed && Math.hypot(p.x - o.bed[0], p.z - o.bed[1]) < 2.9, w = near ? `<b>${api.key()}</b> leave` : inBed ? `<b>${api.key()}</b> go to sleep` : ''; if (w !== was) { was = w; api.tip(w); } if (near && left && p.z > o.z0 + 0.45) A.out(); return false;
+    const far = Math.abs(p.z - (o.z0 + 0.4)); if (far > 2.4 || Math.abs(p.x) > 2.4) left = true; const near = far < 1.8 && Math.abs(p.x) < 1.6, inBed = o.bed && Math.hypot(p.x - o.bed[0], p.z - o.bed[1]) < 2.9, side = kind === 'hall' ? doorAt(p) : -1, w = near ? `<b>${api.key()}</b> leave` : side >= 0 ? `<b>${api.key()}</b> open the door` : inBed ? `<b>${api.key()}</b> go to sleep` : ''; if (w !== was) { was = w; api.tip(w); } if (near && left && p.z > o.z0 + 0.45) A.out(); return false;
   }
+  // The twelve doors along the hallway, each to a place of its own (limbo.js)
+  const DOORS = [0, -8, -16, -24, -32, -40], doorAt = p => Math.abs(p.x) < 1 || Math.abs(p.x) > 2.5 ? -1 : (k => k < 0 ? -1 : k * 2 + (p.x > 0 ? 1 : 0))(DOORS.findIndex(z => Math.abs(p.z - z) < 1.3));
+  function back(k) { kind = 'hall'; Object.assign(START, { x: (k & 1 ? 1 : -1) * 1.1, y: 0.05, z: DOORS[k >> 1] }); A.again(); }
   const place = () => ({ x: 0, y: 0.05, z: R().z0 - 3.4 });
 
   // ---------- the door in a level ----------
@@ -69,5 +73,5 @@ const Nook = (() => {
   // Every frame in a level. live = really playing it
   function watch(run, p, live) { if (!run) { if (D || on) { clearDoor(); on = ''; } return; } if (on !== run.c.def.id || run !== watch.run) { watch.run = run; hang(run); } if (!D || !live) return; const [x, y, z] = D.c, a = D.ax ? p.z - z : p.x - x, b = D.ax ? p.x - x : p.z - z; if (Math.abs(a) < 1.5 && Math.abs(b) < 4.4 && p.y > y - 1.5 && p.y < y + 11) go(['room', 'pool', 'office', 'hotel', 'wash'][hash(run.c.def.id + 'k') % 5], run.c.def.id); }
   function go(k, id) { kind = k; from = id; seedN++; Object.assign(START, place()); A.enter(); }
-  return { link: (s, a) => { S = s; A = a; }, def, START, enter, leave, step, use() { if (/sleep/.test(was)) A.dream(); else if (was) A.out(); }, ROOMS, watch, go, has, get door() { return D; }, get inside() { return !!G; }, held: false, cine: 0, duck: 0.35, busy: false, forget: () => { on = ''; } };
+  return { link: (s, a) => { S = s; A = a; }, def, START, enter, leave, step, use() { if (/sleep/.test(was)) A.dream(); else if (/open/.test(was)) A.door(doorAt(api.player.p)); else if (was) A.out(); }, ROOMS, watch, go, back, has, get door() { return D; }, get inside() { return !!G; }, held: false, cine: 0, duck: 0.35, busy: false, forget: () => { on = ''; } };
 })();

@@ -23,6 +23,10 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `index.html` | Page, menu and styles |
 | `main.js` | Input, settings, menu, sound, game loop |
 | `player.js` | Movement |
+| `air.js`, `airhelp.js` | The body in the air: how it tumbles, goes feet first and lands, for you and for every ghost, and the words on its settings page |
+| `bhop.js` | The B-hop settings page and the helper that shows when to jump and how to turn |
+| `hopset.js`, `stamset.js` | The layout of those settings pages, and the Stamina page. All three pages only show in Dev mode |
+| `plane.js` | The plain: a flat field for practicing hops (Explore, Sandbox) |
 | `run.js` | Level timer, gates, the line of lights, and the record of a run that proves a medal time was really run |
 | `levels.js`, `lv_a.js`, `lv_b.js`, `lv_c.js` | Level building tools, the menu categories and the nine hand-built levels |
 | `kit.js` | Blocks, styles and scenery that levels are made from |
@@ -56,6 +60,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `courses.js` | Races you lay out yourself in the sandbox |
 | `train.js` | The train in the sandbox, and the hatch in its roof |
 | `nook.js` | The rooms behind doors that look slightly wrong, the long Casino hallway, and the inside of the train |
+| `limbo.js` | The twelve endless places behind the doors of the hallway with no name. Each is one piece that repeats for ever |
 | `dream.js` | The dream: go to sleep in a bed. What you do not look at changes |
 | `guide.js` | What a locked thing is and how to open it, and one short card when something opens |
 | `howto.js` | How to play: small moving scenes and a practice strip |

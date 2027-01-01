@@ -153,7 +153,8 @@ const Levels = (() => {
       // A small ground gate in the middle of a section, standing in the gap you are meant to take. w = half width.
       // stand = where you come back to, if just in front of it won't do. high = clearance, for stretches you cross in the air
       mark(a, b, h, w = 4, o = {}) {
-        const H = o.tall ? 44 : o.high || 10, at = o.stand || [a - (o.back || 6), b, h + (o.drop || 0)]; gates.push({ kind: 'check', mark: true, tall: !!o.tall, p: S.at(a, b, h + 4), stand: S.at(at[0], at[1], at[2] + 0.05), near: !o.stand, n: S.dir(1, 0, 0), side: w + 1, up: o.tall ? 400 : H - 3, yaw: S.yaw, route: route.length }); S.way(a, b, h);
+        const H = o.tall ? 44 : o.high || 10, at = o.stand || [a - (o.back || 6), b, h + (o.drop || 0)], b0 = b; b = o.mid ?? b; // mid = the middle of the gate, when the way runs to one side of it
+         gates.push({ kind: 'check', mark: true, tall: !!o.tall, p: S.at(a, b, h + 4), stand: S.at(at[0], at[1], at[2] + 0.05), near: !o.stand, n: S.dir(1, 0, 0), side: w + 1, up: o.tall ? 400 : H - 3, yaw: S.yaw, route: route.length }); S.way(a, b0, h);
         for (const s of [-1, 1]) for (let q = 0; q < H / 2; q++) S.deco(a - 0.6, b + s * (w + 0.3) - 0.45, h + q * 2, a + 0.6, b + s * (w + 0.3) + 0.45, h + q * 2 + 2, q & 1 ? 'white' : 'glow');
         if (!o.tall) for (let q = 0; q < 6; q++) S.deco(a - 0.6, b - w - 0.75 + (2 * w + 1.5) * q / 6, h + H, a + 0.6, b - w - 0.75 + (2 * w + 1.5) * (q + 1) / 6, h + H + 1, q & 1 ? 'white' : 'glow');
       },

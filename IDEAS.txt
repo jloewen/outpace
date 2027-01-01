@@ -36,6 +36,10 @@ QUESTIONS FOR YOU
 20. Is the sandbox still full enough?
 21. Which new furniture looks bad?
 22. Do the new Casino icons look right?
+23. Do the red walls before the stairs help? Where is one missing?
+24. Which place behind the twelve doors is best? Which is dull?
+25. Do the Prism ghosts look like a person now?
+26. Is the big runner in the background better now?
 
 
 ADD LATER (all AI)
@@ -68,8 +72,8 @@ ADD LATER (all AI)
 [ ] 20. A map of the Casino that fills in as you walk
 [ ] 21. Leave a note for whoever is in your house
 [ ] 22. A drink that makes you walk on the ceiling
-[ ] 23. A Casino game against the guy in the hallway
-[ ] 24. A door in the Casino hallway that was not there before
+[ ] 23. A thirteenth door in the hallway, on some nights only
+[ ] 24. Something far away in one of the endless places
 [ ] 25. Walk into a level picture on the menu to start it
 [ ] 26. Secret side rooms you only find by missing a jump
 [ ] 27. Rooms in the house that swap places when you sleep
@@ -119,6 +123,7 @@ The big guy
 MAYBE REMOVE
 [ ] 1. Menu shapes nobody picks (there are 6)
 [ ] 2. Six stamina displays, down to three
+
 
 
 YOUR IDEAS

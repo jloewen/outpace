@@ -476,7 +476,7 @@ const World = (() => {
   }
   // Blocks sorted into 16 m buckets, so standing in a busy cell costs no more than an empty one
   const G = 16;
-  function index(c) { const n = c.size = [0, 1, 2].map(a => Math.max(1, Math.ceil((c.hi[a] - c.lo[a] + 0.01) / G))); c.grid = new Map(); if (!c.boxes.length) return; for (const b of c.boxes) { const e = [0, 1, 2].map(a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2] + 0.9), p = [b.x, b.y, b.z], r = p.map((v, a) => [clamp(Math.floor((v - e[a] - c.lo[a]) / G), 0, n[a] - 1), clamp(Math.floor((v + e[a] - c.lo[a]) / G), 0, n[a] - 1)]);
+  function index(c) { const n = c.size = [0, 1, 2].map(a => Math.max(1, Math.ceil((c.hi[a] - c.lo[a] + 0.01) / G))); c.grid = new Map(); if (!c.boxes.length) return; let no = 0; for (const b of c.boxes) { b.no = no++; const e = [0, 1, 2].map(a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2] + 0.9), p = [b.x, b.y, b.z], r = p.map((v, a) => [clamp(Math.floor((v - e[a] - c.lo[a]) / G), 0, n[a] - 1), clamp(Math.floor((v + e[a] - c.lo[a]) / G), 0, n[a] - 1)]);
     for (let x = r[0][0]; x <= r[0][1]; x++) for (let y = r[1][0]; y <= r[1][1]; y++) for (let z = r[2][0]; z <= r[2][1]; z++) { const q = (x * 64 + y) * 64 + z, l = c.grid.get(q); l ? l.push(b) : c.grid.set(q, [b]); } } }
   // Only the cells round the player keep their blocks. Everything rebuilds identically from the seed, so the rest can go once drawn
   const drop = (i, j, k) => !course && cells.delete(key(i, j, k));
@@ -502,52 +502,57 @@ const World = (() => {
   // Is there nothing solid in this piece of the sandbox?
   function clear(lo, hi) { const was = course; course = null; try { return empty(lo, hi); } finally { course = was; } } function empty(lo, hi) { for (let i = idx(lo[0]) - 1; i <= idx(hi[0]) + 1; i++) for (let j = idx(lo[2]) - 1; j <= idx(hi[2]) + 1; j++) for (let k = lev(lo[1]) - 1; k <= lev(hi[1]) + 1; k++) for (const b of cell(i, j, k).boxes) { const e = a => Math.abs(b.A[0][a]) * b.h[0] + Math.abs(b.A[1][a]) * b.h[1] + Math.abs(b.A[2][a]) * b.h[2]; if (b.x + e(0) > lo[0] && b.x - e(0) < hi[0] && b.y + e(1) > lo[1] && b.y - e(1) < hi[1] && b.z + e(2) > lo[2] && b.z - e(2) < hi[2]) return false; } return true; }
   const touches = (c, x0, y0, z0, x1, y1, z1) => x1 > c.lo[0] && x0 < c.hi[0] && y1 > c.lo[1] && y0 < c.hi[1] && z1 > c.lo[2] && z0 < c.hi[2];
-  // Sphere against nearby boxes; calls hit(nx,ny,nz,depth,box) for overlaps
+  // Sphere against nearby boxes; calls hit(nx,ny,nz,depth,box) for overlaps. Runs many times a tick, so it makes no lists or arrays on the way
+  const bin = (v, lo, n) => { const k = Math.floor((v - lo) / G); return k < 0 ? 0 : k > n - 1 ? n - 1 : k; };
   function sphere(px, py, pz, r, hit) {
-    const near = around(px(), py(), pz()), free = course ? course.movers : roam || [], more = free.length ? 1 : 0;
+    let x = px(), y = py(), z = pz(); const near = around(x, y, z), free = course ? course.movers : roam || [], more = free.length ? 1 : 0; // only a hit can move it, so its place is asked for again after each hit
     for (let w = 0; w < near.length + more; w++) {
       const c = near[w]; let list = c ? null : free; if (c) {
-        if (!touches(c, px() - r, py() - r, pz() - r, px() + r, py() + r, pz() + r)) continue;
-        const n = c.size, at = (v, a) => clamp(Math.floor((v - c.lo[a]) / G), 0, n[a] - 1); list = c.grid.get((at(px(), 0) * 64 + at(py(), 1)) * 64 + at(pz(), 2)); if (!list) continue;
+        if (!touches(c, x - r, y - r, z - r, x + r, y + r, z + r)) continue;
+        const n = c.size; list = c.grid.get((bin(x, c.lo[0], n[0]) * 64 + bin(y, c.lo[1], n[1])) * 64 + bin(z, c.lo[2], n[2])); if (!list) continue;
       }
-      for (const b of list) {
-        const dx = px() - b.x, dy = py() - b.y, dz = pz() - b.z, R = b.r + r;
+      for (let j = 0; j < list.length; j++) {
+        const b = list[j], dx = x - b.x, dy = y - b.y, dz = z - b.z, R = b.r + r;
         if (dx * dx + dy * dy + dz * dz > R * R) continue;
-        const l = b.A.map(a => dx * a[0] + dy * a[1] + dz * a[2]), h = b.h;
-        const q = l.map((v, i) => Math.max(-h[i], Math.min(h[i], v)));
-        const e = l.map((v, i) => v - q[i]), d2 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
-        let n, depth;
-        if (d2 > 1e-9) { if (d2 >= r * r) continue; const d = Math.sqrt(d2); n = e.map(v => v / d); depth = r - d; }
-        else { let k = 0, best = Infinity; for (let i = 0; i < 3; i++) if (h[i] - Math.abs(l[i]) < best) { best = h[i] - Math.abs(l[i]); k = i; } n = [0, 0, 0]; n[k] = Math.sign(l[k]) || 1; depth = best + r; }
-        const A = b.A;
-        hit(A[0][0] * n[0] + A[1][0] * n[1] + A[2][0] * n[2], A[0][1] * n[0] + A[1][1] * n[1] + A[2][1] * n[2], A[0][2] * n[0] + A[1][2] * n[1] + A[2][2] * n[2], depth, b);
+        const A = b.A, a = A[0], a1 = A[1], a2 = A[2], h = b.h, h0 = h[0], h1 = h[1], h2 = h[2];
+        const l0 = dx * a[0] + dy * a[1] + dz * a[2], l1 = dx * a1[0] + dy * a1[1] + dz * a1[2], l2 = dx * a2[0] + dy * a2[1] + dz * a2[2];
+        const e0 = l0 - Math.max(-h0, Math.min(h0, l0)), e1 = l1 - Math.max(-h1, Math.min(h1, l1)), e2 = l2 - Math.max(-h2, Math.min(h2, l2)), d2 = e0 * e0 + e1 * e1 + e2 * e2;
+        let n0 = 0, n1 = 0, n2 = 0, depth;
+        if (d2 > 1e-9) { if (d2 >= r * r) continue; const d = Math.sqrt(d2); n0 = e0 / d; n1 = e1 / d; n2 = e2 / d; depth = r - d; }
+        else { const f0 = h0 - Math.abs(l0), f1 = h1 - Math.abs(l1), f2 = h2 - Math.abs(l2); let best = f0, k = 0; if (f1 < best) { best = f1; k = 1; } if (f2 < best) { best = f2; k = 2; } if (k === 0) n0 = Math.sign(l0) || 1; else if (k === 1) n1 = Math.sign(l1) || 1; else n2 = Math.sign(l2) || 1; depth = best + r; }
+        hit(a[0] * n0 + a1[0] * n1 + a2[0] * n2, a[1] * n0 + a1[1] * n1 + a2[1] * n2, a[2] * n0 + a1[2] * n1 + a2[2] * n2, depth, b); x = px(); y = py(); z = pz();
       }
     }
   }
-  // Nearest box along a unit ray, or null
+  // Nearest box along a unit ray, or null. A short one only looks through the buckets it touches
   function ray(ox, oy, oz, dx, dy, dz, max, skipTrees) {
-    let best = null, bt = max; const ex = ox + dx * max, ey = oy + dy * max, ez = oz + dz * max;
+    let best = null, bt = max, bn = 0, bc = -1, bk = 0, bs = 0; const ex = ox + dx * max, ey = oy + dy * max, ez = oz + dz * max, x0 = Math.min(ox, ex), y0 = Math.min(oy, ey), z0 = Math.min(oz, ez), x1 = Math.max(ox, ex), y1 = Math.max(oy, ey), z1 = Math.max(oz, ez);
     const near = around(ox, oy, oz), free = course ? course.movers : roam || [], more = free.length ? 1 : 0;
-    for (let w = 0; w < near.length + more; w++) {
-      const c = near[w]; if (c && !touches(c, Math.min(ox, ex) - 0.1, Math.min(oy, ey) - 0.1, Math.min(oz, ez) - 0.1, Math.max(ox, ex) + 0.1, Math.max(oy, ey) + 0.1, Math.max(oz, ez) + 0.1)) continue;
-      for (const b of c ? c.boxes : free) {
-        if (skipTrees && b.kind === 'tree') continue;
+    const scan = (list, w) => {
+      for (let j = 0; j < list.length; j++) {
+        const b = list[j]; if (skipTrees && b.kind === 'tree') continue;
         const x = b.x - ox, y = b.y - oy, z = b.z - oz, m = x * dx + y * dy + z * dz;
         if (m < -b.r || m > bt + b.r || x * x + y * y + z * z - m * m > b.r * b.r) continue;
         let t0 = 0, t1 = bt, k = -1, sg = 0, ok = true;
         for (let i = 0; i < 3 && ok; i++) {
-          const a = b.A[i], o = -(x * a[0] + y * a[1] + z * a[2]), d = dx * a[0] + dy * a[1] + dz * a[2];
-          if (Math.abs(d) < 1e-8) { if (Math.abs(o) > b.h[i]) ok = false; continue; }
-          let n = (-b.h[i] - o) / d, f = (b.h[i] - o) / d, s = -1;
-          if (n > f) { [n, f] = [f, n]; s = 1; }
+          const a = b.A[i], o = -(x * a[0] + y * a[1] + z * a[2]), d = dx * a[0] + dy * a[1] + dz * a[2], h = b.h[i];
+          if (Math.abs(d) < 1e-8) { if (Math.abs(o) > h) ok = false; continue; }
+          let n = (-h - o) / d, f = (h - o) / d, s = -1;
+          if (n > f) { const q = n; n = f; f = q; s = 1; }
           if (n > t0) { t0 = n; k = i; sg = s; }
           if (f < t1) t1 = f;
           if (t0 > t1) ok = false;
         }
-        if (ok && k >= 0 && t0 < bt) { bt = t0; best = { t: t0, x: b.A[k][0] * sg, y: b.A[k][1] * sg, z: b.A[k][2] * sg, box: b }; }
+        if (ok && k >= 0 && (t0 < bt || best && bc === w && t0 === bt && b.no < bn)) { bt = t0; best = b; bn = b.no; bc = w; bk = k; bs = sg; }
       }
+    };
+    for (let w = 0; w < near.length + more; w++) {
+      const c = near[w]; if (!c) { scan(free, -2); continue; } if (!touches(c, x0 - 0.1, y0 - 0.1, z0 - 0.1, x1 + 0.1, y1 + 0.1, z1 + 0.1)) continue;
+      const n = c.size, l = c.lo, i0 = bin(x0, l[0], n[0]), i1 = bin(x1, l[0], n[0]), j0 = bin(y0, l[1], n[1]), j1 = bin(y1, l[1], n[1]), k0 = bin(z0, l[2], n[2]), k1 = bin(z1, l[2], n[2]);
+      if (c.boxes.length < 12 || (i1 - i0 + 1) * (j1 - j0 + 1) * (k1 - k0 + 1) > 4) { scan(c.boxes, w); continue; }
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) { const q = c.grid.get((i * 64 + j) * 64 + k); if (q) scan(q, w); }
     }
-    return best;
+    if (!best) return null; const a = best.A[bk]; return { t: bt, x: a[0] * bs, y: a[1] * bs, z: a[2] * bs, box: best };
   }
   // During a long fall: the island that takes the least sideways travel to land on
   function catcher(p, fall, wx, wz) {

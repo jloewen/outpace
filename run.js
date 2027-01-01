@@ -72,30 +72,31 @@ Run.launch = (c, n, s) => {
 };
 
 // Everything somebody pressed during one run, tick by tick. Played back through the same level it gives the same run again, so it is the proof that a
-// time was run and not typed. Where you push is rounded to 512 directions and 7 strengths, both here and in the game, so the two never differ
+// time was run and not typed. Where you push is rounded to 512 directions and 7 strengths, how fast the view turns to 120 steps and the moment of a jump to a thousandth of a second, both here and in the game, so the two never differ
 class Tape {
-  constructor(tricks) { this.b = []; this.n = 0; this.run = 0; this.s = [0, 0, 0, 0]; this.face = 0; this.tricks = (tricks || []).slice(0, 3); this.back = 0; }
+  constructor(tricks) { this.b = []; this.n = 0; this.run = 0; this.s = [0, 0, 0, 0, 0, 0]; this.face = 0; this.tricks = (tricks || []).slice(0, 3); this.back = 0; }
   static push(q, m, face) { const a = q * Math.PI / 256; return { x: m ? Math.sin(a) * m / 7 : 0, z: m ? Math.cos(a) * m / 7 : 0, face: face * Math.PI / 256 }; }
+  static spin(v) { return Math.max(-127, Math.min(127, Math.round(v * 20))); } // radians a second, in twentieths
   // The player's wish this tick. Written down, and handed back rounded
-  add(w, hold, press, face) {
+  add(w, hold, press, face, turn = 0, off = 0) {
     const m = Math.min(7, Math.round(Math.hypot(w.x, w.z) * 7)), q = m ? Math.round(Math.atan2(w.x, w.z) / Math.PI * 256) & 511 : this.s[0], t = press.trick || press.trick2 || press.trick3; if (t) this.face = Math.round(face / Math.PI * 256) & 511;
-    const btn = (hold.jump ? 1 : 0) | (hold.slide ? 2 : 0) | (press.jump ? 4 : 0) | (press.dash ? 8 : 0) | (press.slide ? 16 : 0) | (t ? 32 : 0) | (press.trick2 ? 64 : press.trick3 ? 128 : 0), s = [q, m | this.back | (w.side ? 16 : 0), btn, this.face]; this.back = 0; // back: 8 = put back at the checkpoint before this tick, 32 = and set down standing
-    if (this.n && s.every((v, i) => v === this.s[i]) && this.run < 4000 && !(s[1] & 40)) this.run++; else { this.flush(); this.s = s; this.run = 1; } this.n++; return { ...Tape.push(q, m, this.face), side: !!w.side };
+    const btn = (hold.jump ? 1 : 0) | (hold.slide ? 2 : 0) | (press.jump ? 4 : 0) | (press.dash ? 8 : 0) | (press.slide ? 16 : 0) | (t ? 32 : 0) | (press.trick2 ? 64 : press.trick3 ? 128 : 0), u = Tape.spin(turn), e = press.jump ? Math.max(0, Math.min(50, Math.round(off * 1000))) : 0, s = [q, m | this.back | (w.side ? 16 : 0) | (e ? 64 : 0), btn, this.face, u, e]; this.back = 0; // back: 8 = put back at the checkpoint before this tick, 32 = and set down standing
+    if (this.n && s.every((v, i) => v === this.s[i]) && this.run < 4000 && !(s[1] & 40)) this.run++; else { this.flush(); this.s = s; this.run = 1; } this.n++; return { ...Tape.push(q, m, this.face), side: !!w.side, turn: u / 20, jumpOff: e / 1000 };
   }
   // One state and how long it lasted: a first byte with what changed and a short length, then only the parts that changed
   flush() {
-    if (!this.run) return; const o = this.old || [0, 0, 0, 0], s = this.s, d = ((s[0] - o[0] + 768) & 511) - 256, small = d > -128 && d < 128, r = this.run, c = (s[0] !== o[0] ? small ? 1 : 2 : 0) | (s[1] !== o[1] || s[2] !== o[2] ? 4 : 0) | (s[3] !== o[3] ? 8 : 0);
-    this.b.push(c | (r < 16 ? r : 0) << 4); if (r > 15) this.b.push(r >> 8, r & 255); if (c & 1) this.b.push(d + 128); if (c & 2) this.b.push(s[0] >> 8, s[0] & 255); if (c & 4) this.b.push(s[1], s[2]); if (c & 8) this.b.push(s[3] >> 8, s[3] & 255); this.old = s; this.run = 0;
+    if (!this.run) return; const o = this.old || [0, 0, 0, 0, 0, 0], s = this.s, d = ((s[0] - o[0] + 768) & 511) - 256, small = d > -128 && d < 128, r = this.run, spin = s[4] !== o[4], c = (small ? spin ? 3 : s[0] !== o[0] ? 1 : 0 : 2) | (s[1] !== o[1] || s[2] !== o[2] || s[5] !== o[5] ? 4 : 0) | (s[3] !== o[3] ? 8 : 0); // 3 = a small turn of the push, and how fast the view turns
+    this.b.push(c | (r < 16 ? r : 0) << 4); if (r > 15) this.b.push(r >> 8, r & 255); if ((c & 3) === 2) this.b.push(s[0] >> 8 | (spin ? 2 : 0), s[0] & 255); else if (c & 3) this.b.push(d + 128); if (c & 2 && spin) this.b.push(s[4] + 128); if (c & 4) { this.b.push(s[1], s[2]); if (s[5]) this.b.push(s[5]); } if (c & 8) this.b.push(s[3] >> 8, s[3] & 255); this.old = s; this.run = 0;
   }
   text() { this.flush(); let t = ''; for (let i = 0; i < this.b.length; i += 4096) t += String.fromCharCode(...this.b.slice(i, i + 4096)); return this.tricks.join(',') + '|' + btoa(t); }
   static ok(t) { return typeof t === 'string' && t.length < 150000 && /^[a-z0-9,-]*\|[A-Za-z0-9+/=]+$/i.test(t); }
   // Plays it back. Gives the time it really takes, or 0 if it does not reach the finish
   static play(course, text, seen) {
-    const [tr, code] = text.split('|'), B = atob(code), at = i => B.charCodeAt(i), run = new Run(course), p = new Player(), tricks = tr ? tr.split(',') : undefined, DT = 1 / 120, s = [0, 0, 0, 0]; let i = 0, n = 0;
+    const [tr, code] = text.split('|'), B = atob(code), at = i => B.charCodeAt(i), run = new Run(course), p = new Player(), tricks = tr ? tr.split(',') : undefined, DT = 1 / 120, s = [0, 0, 0, 0, 0, 0]; let i = 0, n = 0;
     run.on = (e, k) => { if (e === 'fall') run.put(p); else if (e === 'missed') run.put(p, k); }; run.reset(); p.light = !!(course.def && course.def.light); run.put(p);
     while (i < B.length) {
-      const h = at(i++); let r = h >> 4; if (!r) { r = at(i) << 8 | at(i + 1); i += 2; } if (h & 1) s[0] = s[0] + at(i++) - 128 & 511; if (h & 2) { s[0] = (at(i) << 8 | at(i + 1)) & 511; i += 2; } if (h & 4) { s[1] = at(i++); s[2] = at(i++); } if (h & 8) { s[3] = (at(i) << 8 | at(i + 1)) & 511; i += 2; } if (!(r > 0) || (n += r) > 120 * 1200) return 0;
-      for (let k = 0; k < r; k++) { if (k === 0 && s[1] & 40) { if (s[1] & 8) run.put(p); if (s[1] & 32) run.put(p, undefined, true); } const b = s[2], prev = { ...p.p }; World.clock(run.t); p.step({ ...Tape.push(s[0], Math.min(7, s[1] & 7), s[3]), side: !!(s[1] & 16), jump: !!(b & 1), slide: !!(b & 2), jumpP: !!(b & 4), dashP: !!(b & 8), slideP: !!(b & 16), trickP: !!(b & 32), trickN: b & 64 ? 2 : b & 128 ? 3 : 0, tricks }, DT); run.step(prev, p, DT); if (seen) seen(p, run); if (run.done) return run.t; }
+      const h = at(i++); let r = h >> 4; if (!r) { r = at(i) << 8 | at(i + 1); i += 2; } { const k = h & 3; let spin = k === 3; if (k === 2) { spin = !!(at(i) & 2); s[0] = (at(i) & 1) << 8 | at(i + 1); i += 2; } else if (k) s[0] = s[0] + at(i++) - 128 & 511; if (spin) s[4] = at(i++) - 128; } if (h & 4) { s[1] = at(i++); s[2] = at(i++); s[5] = s[1] & 64 ? at(i++) : 0; } if (h & 8) { s[3] = (at(i) << 8 | at(i + 1)) & 511; i += 2; } if (!(r > 0) || (n += r) > 120 * 1200) return 0;
+      for (let k = 0; k < r; k++) { if (k === 0 && s[1] & 40) { if (s[1] & 8) run.put(p); if (s[1] & 32) run.put(p, undefined, true); } const b = s[2], prev = { ...p.p }; World.clock(run.t); p.step({ ...Tape.push(s[0], Math.min(7, s[1] & 7), s[3]), side: !!(s[1] & 16), turn: Math.max(-127, s[4]) / 20, jumpOff: Math.min(50, s[5]) / 1000, jump: !!(b & 1), slide: !!(b & 2), jumpP: !!(b & 4), dashP: !!(b & 8), slideP: !!(b & 16), trickP: !!(b & 32), trickN: b & 64 ? 2 : b & 128 ? 3 : 0, tricks }, DT); run.step(prev, p, DT); if (seen) seen(p, run); if (run.done) return run.t; }
     }
     return 0;
   }
