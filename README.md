@@ -26,7 +26,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `air.js`, `airhelp.js` | The body in the air: how it tumbles, goes feet first and lands, for you and for every ghost, and the words on its settings page |
 | `bhop.js` | The B-hop settings page and the helper that shows when to jump and how to turn |
 | `hopset.js`, `stamset.js` | The layout of those settings pages, and the Stamina page. All three pages only show in Dev mode |
-| `plane.js` | The plain: a flat field for practicing hops (Explore, Sandbox) |
+| `plane.js` | The plane: a flat field for practicing hops (Explore, Sandbox) |
 | `run.js` | Level timer, gates, the line of lights, and the record of a run that proves a medal time was really run |
 | `levels.js`, `lv_a.js`, `lv_b.js`, `lv_c.js` | Level building tools, the menu categories and the nine hand-built levels |
 | `kit.js` | Blocks, styles and scenery that levels are made from |
@@ -66,7 +66,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `howto.js` | How to play: small moving scenes and a practice strip |
 | `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
 | `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look. The one that swims past can be ridden |
-| `seat.js` | Sitting on furniture, in the house and the Casino, and the eleven things to smoke while you do |
+| `seat.js` | Sitting on furniture, in the house and the Casino, and the eleven things to smoke, there or in the middle of a run |
 | `drink.js` | Ordering a drink at the empty Casino bars |
 | `mate.js` | Somebody else in your house, who runs when you talk to them |
 | `stuff.js` | Furniture, art for the walls, cats and house codes |
@@ -100,6 +100,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `him.js` | The one behind the wall at the end of the Casino hallway, and the game he plays with you. Its nine rules are at the top of the file |
 | `hover.js` | What the small windows over numbers and buttons say, and bars that slide when they hold more than fits, and the frame that follows the pointer |
 | `view.js` | Rendering, runner, effects, camera |
+| `snug.js` | Keeps arms, head and scarf from going through hats, faces and things on the back |
 | `mesh.js`, `worker.js` | Builds the world's shapes, on a background thread in the sandbox |
 | `previews.js` | Level pictures in the menu |
 | `gauge.js` | The speed and stamina display: its six looks, and lighting them up |
