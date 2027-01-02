@@ -92,7 +92,8 @@ const View = (() => {
     if (B && E.dark < 1) { const mixC = (a, b) => tmpC.setHex(a).lerp(litC.setHex(b), E.dark).getHex(), A = LAMPS[B[1]] || LAMPS.day; sky = sky.map((c, n) => mixC(B[0][n], c)); L = [mixC(A[0], L[0]), A[1] + (L[1] - A[1]) * E.dark, A[2] + (L[2] - A[2]) * E.dark, mixC(A[3] || 0xa9a3c4, L[3] || 0xa9a3c4)]; }
     if (now) { tintNew = true; ceiling = 1e9; } C.sky = sky; C.pal = z.pal; tintTo = z.haze; clear = thick; lamp = L; lampC.set(lamp[0]); under.setHex(lamp[3] || 0xa9a3c4); }
   // Through a door: the picture comes along without a jolt, and the sky takes on other colors
-  function through(w) { const [x, y, z] = w.off; C.f.x += x; C.f.y += y; C.f.z += z; if (C.was) { C.was.x += x; C.was.y += y; C.was.z += z; } if (w.sky) { const p = PALETTES.get(w.sky); if (p) C.sky = p.sky; } }
+  // You are somewhere else, and nobody should see it: whatever you leave behind in the air comes along, or it would hang there as a second you
+  function through(w) { const [x, y, z] = w.off; for (const l of [ghosts, prints]) for (const m of l) { const a = m.instanceMatrix.array; for (let i = 12; i < a.length; i += 16) { a[i] += x; a[i + 1] += y; a[i + 2] += z; } m.instanceMatrix.needsUpdate = true; } for (const p of [...tp, ...wind, ...bursts.map(m => m.position), boomAt, ...dust, ...bits, ...crumbs]) if (p) { p.x += x; p.y += y; p.z += z; } wake.shift(x, y, z); scarf.shift(x, y, z); if (typeof Twin !== 'undefined') Twin.shift(x, y, z); if (typeof Seat !== 'undefined') Seat.shift(x, y, z); C.f.x += x; C.f.y += y; C.f.z += z; if (C.was) { C.was.x += x; C.was.y += y; C.was.z += z; } if (w.sky) { const p = PALETTES.get(w.sky); if (p) C.sky = p.sky; } }
   function skyDrift(dt) { if (!C.sky) return; const k = tintNew ? 1 : 1 - Math.exp(-1.3 * dt); tintNew = false; tint.forEach((t, n) => t.lerp(tmpC.set(C.sky[n]).lerp(SPACE, [0.3, 0.1, 0.22][n]), k)); tintK += (tintTo - tintK) * k; sun.color.lerp(lampC, k); hemi.groundColor.lerp(under, k); sun.intensity += (lamp[1] - sun.intensity) * k; hemi.intensity += (lamp[2] - hemi.intensity) * k; U.uNight.value += (dusky - U.uNight.value) * k; [U.uA, U.uB, U.uG].forEach((u, n) => u.value.lerp(tint[n], tintK)); }
   const SPACE = new THREE.Color(0x140c34), tmpC = new THREE.Color(), litC = new THREE.Color();
   function skyAt(y) { const v = y / 320, i = Math.floor(v), f = v - i, t = f * f * (3 - 2 * f), a = SKIES[((i % 5) + 5) % 5], b = SKIES[(((i + 1) % 5) + 5) % 5]; [U.uA, U.uB, U.uG].forEach((u, k) => u.value.copy(a[k]).lerp(b[k], t)); }
@@ -218,7 +219,7 @@ const View = (() => {
   // Is a ball at this place anywhere on the screen? Whatever is huge only goes away while it is not
   const seeF = new THREE.Frustum(), seeM = new THREE.Matrix4(), seeB = new THREE.Sphere(); let held0 = null, heldT = 0;
   function sees(x, y, z, r) { cam.updateMatrixWorld(); seeF.setFromProjectionMatrix(seeM.multiplyMatrices(cam.projectionMatrix, seeM.copy(cam.matrixWorld).invert())); seeB.center.set(x, y, z); seeB.radius = r; return seeF.intersectsSphere(seeB); }
-  function giants(pl, dt) { if (typeof Surreal === 'undefined') return; const kind = C.giants === false || C.calm || C.wide || C.from ? '' : giantNow(dt); if (!kind) { bigOne(false); return Surreal.hide(); } let at; if (World.course) { const R = World.course.route, a = R[0], b = R[Math.min(R.length - 1, World.course.one || 1e9) - 1] || a, m = R[R.length >> 1], q = Math.hypot(b[0] - a[0], b[2] - a[2]) > 200 ? b : m; at = Math.atan2(a[0] - q[0], a[2] - q[2]) + 0.3; } horizon.copy(U.uB.value).lerp(U.uA.value, 0.25); bigOne(kind === 'double', dt, at === undefined ? Surreal.yawOf(kind, held0 && held0.id) : at, C.far); Surreal.draw({ level: World.course ? String((World.course.def.base || World.course.def).id).split("~")[0] : "", scene, cam, reach: C.far, sky: horizon, kind, where: World.course ? World.course.def.id : held0 && held0.id, pal: C.pal && { mat: World.course ? World.course.zone.mat : held0 && held0.mat }, at, p: pl || gone0, look: C.look, still: C.still, dt, clock }); }
+  function giants(pl, dt) { if (typeof Surreal === 'undefined') return; const kind = C.giants === false || C.calm || C.wide || C.from || C.own ? '' : giantNow(dt); if (!kind) { bigOne(false); return Surreal.hide(); } let at; if (World.course) { const R = World.course.route, a = R[0], b = R[Math.min(R.length - 1, World.course.one || 1e9) - 1] || a, m = R[R.length >> 1], q = Math.hypot(b[0] - a[0], b[2] - a[2]) > 200 ? b : m; at = Math.atan2(a[0] - q[0], a[2] - q[2]) + 0.3; } horizon.copy(U.uB.value).lerp(U.uA.value, 0.25); bigOne(kind === 'double', dt, at === undefined ? Surreal.yawOf(kind, held0 && held0.id) : at, C.far); Surreal.draw({ level: World.course ? String((World.course.def.base || World.course.def).id).split("~")[0] : "", scene, cam, reach: C.far, sky: horizon, kind, where: World.course ? World.course.def.id : held0 && held0.id, pal: C.pal && { mat: World.course ? World.course.zone.mat : held0 && held0.mat }, at, p: pl || gone0, look: C.look, still: C.still, dt, clock }); }
   const clearOf = m => { const s = m.geometry.boundingSphere; const E = C.from || pos; return Math.hypot(m.position.x + s.center.x - E.x, m.position.y + s.center.y - E.y, m.position.z + s.center.z - E.z) - s.radius < Math.max(U.uFar.value, C.wide || 0) + 25; }; // past this it is exactly sky color
   function show(b) { b.on = !!b.m; for (const c of b.has) if (c.near) b.on = false; if (b.m) b.m.visible = b.on && clearOf(b.m); for (const c of b.cells) c.m.visible = !(b.on && b.has.has(c)) && clearOf(c.m); }
   let todo = []; // bunches waiting to be put together: a couple each frame
@@ -313,7 +314,7 @@ const View = (() => {
   const clouds = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), block({ color: 0xffffff }, false), puffs.length); clouds.frustumCulled = false; scene.add(clouds);
   function sky2(clock) {
     const L = 1500, H = 900, w = (a, c, l) => c + ((((a - c) % l) + l * 1.5) % l) - l / 2;
-    const n = clouds.count = C.wide ? 0 : Math.min(puffs.length, Math.round(140 * (!World.course && C.mood ? C.mood.clouds : 1)));
+    sky.visible = !C.own; const n = clouds.count = C.wide || C.own ? 0 : Math.min(puffs.length, Math.round(140 * (!World.course && C.mood ? C.mood.clouds : 1)));
     for (let i = 0; i < n; i++) { const [x, y, z, ox, oy, oz, a, b, c] = puffs[i], X = w(x * L + clock * 2, pos.x, L), Y = w(y * H, pos.y, H), Z = w(z * L, pos.z, L), k = Math.min(1, Math.max(0.0001, (Math.hypot(X - pos.x, Y - pos.y, Z - pos.z) - 190) / 80)); M.makeScale(a * k, b * k, c * k).setPosition(X + ox * k, Y + oy * k, Z + oz * k); clouds.setMatrixAt(i, M); } clouds.instanceMatrix.needsUpdate = true;
   }
   // ---------- what comes down (or drifts up) in the sandbox: little blocks in a box of air that moves along with the camera ----------
@@ -650,7 +651,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const N = 110, L = Array.from({ length: N }, () => ({ t: 1, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0 })), m = new THREE.InstancedMesh(cube.clone(), plainFin(new THREE.MeshBasicMaterial()), N), k = new THREE.Color(), fins = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); m.geometry.setAttribute('fin', fins); let T = null, w = null, at = 0, n = 0, due = 0; m.frustumCulled = false; m.visible = false; for (let i = 0; i < N; i++) m.setColorAt(i, k); scene.add(m); const was = V3();
     // Where each trail starts. Hands and feet take turns, left and right
     const FROM = { back: [[chest, 0, 0.12, -0.17]], head: [[head, 0, 0.5, -0.12]], hands: [[AL.e, 0, -0.06, 0], [AR.e, 0, -0.06, 0]], feet: [[LL.e, 0, 0, -0.1], [LR.e, 0, 0, -0.1]], butt: [[pelvis, 0, 0.02, -0.16]] }, now = [V3(), V3()], last = [V3(), V3()]; let old = null;
-    return { set(o) { w = o; T = o.trail ? Wear.TRAILS[o.trail] : null; m.visible = !!T; for (const d of L) d.t = 1; },
+    return { set(o) { w = o; T = o.trail ? Wear.TRAILS[o.trail] : null; m.visible = !!T; for (const d of L) d.t = 1; }, shift(x, y, z) { for (const d of [...L, was, ...last]) { d.x += x; d.y += y; d.z += z; } },
       step(pl, dt) {
         if (!T) return; const [, c, size, life, fall, wild, lines, from] = T, src = FROM[from] || FROM.back, show = !!C.show && !C.show.quiet, go = (show || Math.hypot(pl.v.x, pl.v.y, pl.v.z) > 8) && !pl.rag; root.updateWorldMatrix(true, true); src.forEach(([o, x, y, z], i) => { o.localToWorld(now[i].set(x, y, z)); if (old !== T || pos.distanceTo(was) > 25) last[i].copy(now[i]); }); old = T; due = go ? due + dt * 62 : 0; const many = Math.min(6, Math.floor(due)); due -= many; const fx = Math.sin(face), fz = Math.cos(face);
         for (let q = 0; q < many; q++) { const f = (q + 1) / many, d = L[at = (at + 1) % N], h = n % src.length, A = last[h], B = now[h], r = () => (Math.random() - 0.5) * wild; Object.assign(d, { t: 0, x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f + r() * 0.08, z: A.z + (B.z - A.z) * f, u: r() - (show ? fx * 3 : 0), v: r() * 0.7 + (fall > 3 ? 1.6 : 0), w: r() - (show ? fz * 3 : 0) }); { const q = Wear.puff(w, c, n, lines); m.setColorAt(at, k.setHex(q)); fins.array[at] = Wear.finOf(q); } n++; }
@@ -683,7 +684,7 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
         t.p.forEach((p, i) => { const w = Math.max(0.02, wide + i * grow); m.setMatrixAt(n * N + i, M.makeScale(w, Math.max(w, 0.1), Math.max(w, 0.1)).setPosition(p.x - pos.x, p.y - pos.y, p.z - pos.z)); });
       }); m.instanceMatrix.needsUpdate = true;
     }
-    return { mesh: m, update, cut: shape };
+    return { mesh: m, update, cut: shape, shift(x, y, z) { for (const t of tails) for (const p of t.p) { p.x += x; p.y += y; p.z += z; } } };
   })();
   wear(outfit);
 
@@ -858,8 +859,16 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     const W = target.width, Hh = target.height; cam.setViewOffset(W, Hh, -Math.round(W * (s.side || 0)), Math.round(Hh * (s.low || 0)), W, Hh); aside = true; C.f.copy(pos); C.f.y += 1.6; C.was = null; root.visible = s.runner !== false;
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(1); sun.target.position.copy(pos); sun.position.copy(pos).addScaledVector(SUN, 160);
   }
+  // In rooms: the camera starts from a spot that is free, and not just its middle but its corners keep clear of everything, whichever way it points. C.block = what the place has that only looks solid
+  const eye = V3(), nudge = V3(), far1 = (x, y, z, dx, dy, dz, max) => { const h = World.ray(x, y, z, dx, dy, dz, max, true); let t = h ? h.t : max; if (C.block) t = Math.min(t, C.block(x, y, z, dx, dy, dz, t)); return t; };
+  function indoors(p, dx, dy, dz, want) {
+    const y0 = p.y + 0.9; eye.y = y0 + Math.min(Math.max(0.1, eye.y - C.dip - y0), Math.max(0.05, far1(p.x, y0, p.z, 0, 1, 0, 3.2) - 0.32)); const ax = eye.x - p.x, az = eye.z - p.z, l = Math.hypot(ax, az); if (l > 0.01) { const t = Math.min(l, Math.max(0, far1(p.x, eye.y, p.z, ax / l, 0, az / l, l + 0.35) - 0.35)); eye.x = p.x + ax / l * t; eye.z = p.z + az / l * t; }
+    const rx = Math.cos(C.yaw), rz = -Math.sin(C.yaw), ux = -Math.sin(C.yaw) * dy, uy = Math.cos(C.pitch), uz = -Math.cos(C.yaw) * dy; let room = far1(eye.x, eye.y, eye.z, dx, dy, dz, want + 0.35) - 0.35;
+    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { nudge.set(rx * a * 0.3 + ux * b * 0.22, uy * b * 0.22, rz * a * 0.3 + uz * b * 0.22); const n = nudge.length(); nudge.multiplyScalar(1 / n); const k = Math.max(0, Math.min(n, far1(eye.x, eye.y, eye.z, nudge.x, nudge.y, nudge.z, n + 0.03) - 0.03)); room = Math.min(room, far1(eye.x + nudge.x * k, eye.y + nudge.y * k, eye.z + nudge.z * k, dx, dy, dz, room + 0.12) - 0.12); }
+    return Math.max(0.05, room);
+  }
   function camera(pl, dt) {
-    if (C.show) return parked(C.show); if (aside) { aside = false; cam.clearViewOffset(); cam.fov = 0; reachTo(0.2, 1500); }
+    if (C.show) return parked(C.show); if (aside) { aside = false; cam.clearViewOffset(); cam.fov = 0; reachTo(0.2, 1500); } const tight = !!World.course && !!World.course.def.hall; reachTo(tight ? 0.1 : 0.2, 1500);
     const p = pos, s = pl.speed, sp = Math.hypot(s, pl.v.y), fast = sp > 12 && !pl.rag ? 1 - Math.exp(-(sp - 12) / 34) : 0, e = r => 1 - Math.exp(-r * dt);
     C.idle += dt; // the view is yours: nothing here turns it except a string of hoops
     if (pl.ride > 0 && C.idle > 0.2) { if (s > 5) C.yaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, angDelta(Math.atan2(-pl.v.x, -pl.v.z), C.yaw) * e(5))); C.pitch += (0.2 - Math.atan2(pl.v.y, s) * 0.6 - C.pitch) * e(4); } // on a string of hoops, look where it's taking you
@@ -870,18 +879,18 @@ float s=fract(d*.8-t*.35),b=fract(floor((p.y*2.6+q.x*.5+n.y*.4)*12.)/12.);return
     C.dist += (6.4 + fast * 4.4 - (C.fx ? H.prism * Math.min(1, C.wow) * 4.6 : 0) - C.dist) * e(3);
     const cp = Math.cos(C.pitch), dx = Math.sin(C.yaw) * cp, dy = Math.sin(C.pitch), dz = Math.cos(C.yaw) * cp;
     C.near += (C.zoom - C.near) * e(12); const want = C.dist * C.near; // the player's own zoom, on top of what speed does
-    let room = want; const hit = World.ray(C.f.x, C.f.y, C.f.z, dx, dy, dz, want + 0.4, true); if (hit) room = Math.max(0.9, hit.t - 0.4);
+    let room = want; eye.copy(C.f); if (tight) room = indoors(p, dx, dy, dz, want); else { const hit = World.ray(C.f.x, C.f.y, C.f.z, dx, dy, dz, want + 0.4, true); if (hit) room = Math.max(0.9, hit.t - 0.4); }
     C.room = room < C.room ? C.room + (room - C.room) * e(40) : C.room + (room - C.room) * e(5);
-    if (!dt) C.room = room; const R = Math.min(C.room, room + 0.25); // behind a loading screen it goes straight to where it belongs
+    if (!dt) C.room = room; const R = Math.min(C.room, room + (tight ? 0 : 0.25)); // behind a loading screen it goes straight to where it belongs
     { const u = pl.rail && pl.rail.under > 0.2 ? 1 : 0; C.slung = (C.slung || 0) + (u - (C.slung || 0)) * e(8); if (C.slung < 0.005) C.slung = 0; } // hanging under a rail: the camera comes down with you, or the rail would be in the way
-    const duck = Math.max(0, dy) * C.slung; cam.position.set(C.f.x + dx * R, C.f.y + dy * R - C.dip - duck * R - C.slung * 0.9, C.f.z + dz * R);
+    const duck = Math.max(0, dy) * C.slung; cam.position.set(eye.x + dx * R, eye.y + dy * R - (tight ? 0 : C.dip) - duck * R - C.slung * 0.9, eye.z + dz * R);
     let roll = 0; if (C.fx && pl.wallRun > 0 && pl.wall) roll = (pl.wall.x * Math.cos(C.yaw) - pl.wall.z * Math.sin(C.yaw)) * -0.11;
     if (C.shake > 0 && C.jolt < C.shake) C.jolt = C.shake; C.jolt = Math.min(C.jolt, 40) * (C.jolts < 1 ? C.jolts : 1); C.roll += (roll - C.roll) * e(7); if (C.jolt > 0.01) { C.jolt *= Math.exp(-11 * dt); if (C.fx) { const j = C.jolt * 0.22 * Math.min(1, C.wow); cam.position.x += Math.sin(clock * 83) * j; cam.position.y += Math.sin(clock * 97) * j; } } C.kick *= Math.exp(-4 * dt);
     cam.rotation.set(-C.pitch * (1 - C.slung * (C.pitch > 0 ? 1 : 0)), C.yaw, C.roll + (C.over || 0), 'YXZ');
     const wild = H.prism * C.wow, fov = Math.min(140, C.base + (C.fx ? fast * 26 + C.kick + wild * 20 - H.press * 9 * Math.min(1, C.wow) : 0)); C.fov += (fov - C.fov) * e(8);
     if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = C.fov; cam.updateProjectionMatrix(); }
     if (C.cine) { const s = C.cine; cam.position.lerp(s.p, s.k); cineM.lookAt(s.p, s.a, UP); cam.quaternion.slerp(cineQ.setFromRotationMatrix(cineM), s.k); cam.fov = C.fov + (s.fov - C.fov) * s.k; cam.updateProjectionMatrix(); } // the machine in the Casino borrows the view
-    (C.off = C.off || V3()).copy(cam.position).sub(pos); root.visible = R > 1.3 || !!C.cine;
+    (C.off = C.off || V3()).copy(cam.position).sub(pos); root.visible = R > 1.3 || !!C.cine; scarf.mesh.visible = root.visible && scarf.mesh.count > 0;
     sky.position.copy(cam.position); skyAt(cam.position.y); skyDrift(dt); giants(pl, dt);
     const g = 160 / 2048 * 8, sx = Math.round(p.x / g) * g, sy = Math.round(p.y / g) * g, sz = Math.round(p.z / g) * g;
     sun.target.position.set(sx, sy, sz); sun.position.copy(sun.target.position).addScaledVector(SUN, 160);

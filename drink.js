@@ -16,7 +16,7 @@ const Drink = (() => {
     if (!G) make(); if (!Feats.dev) { api().S.coins -= cost(); Feats.add('drink'); } api().save(); K.money(); let n; do n = Math.floor(Math.random() * MENU.length); while (n === last); what = MENU[last = n]; juice.material.color.setHex(what[1]); juice.visible = true; juice.scale.y = 1; juice.position.y = 0.13;
     spot = h; from = (h.a > 0 ? -1 : 1) * (h.b.w / 2 - 0.3); st = 'wait'; t = 0; G.visible = false; K.tone(1760, 1740, 0.5, 0.07, 'sine'); return true;
   }
-  const tip = p => { const h = near(p); if (!h) return st && st !== 'here' ? '' : ''; const k = `<b>${api().key3()}</b> `; return st === 'wait' || st === 'slide' ? 'Your drink is on its way' : st === 'drink' ? what[0] : st === 'here' && h.b.id === spot.b.id ? k + 'drink it. ' + what[0] : rich() ? `${k}order a drink, ${cost()} coins` : `A drink is ${cost()} coins`; };
+  const tip = p => { const h = near(p); if (!h) return st && st !== 'here' ? '' : ''; const k = `<b>${api().key3()}</b> `; return st === 'wait' || st === 'slide' ? 'Your drink is on its way' : st === 'drink' ? what[0] : st === 'here' && h.b.id === spot.b.id ? k + 'drink ' + what[0].toLowerCase() : rich() ? `${k}order a drink ${Prompt.coins('-' + cost())}` : `A drink costs ${Prompt.coins(cost())}`; };
   // Every frame. True while you are drinking, so that you stand still
   function step(dt, seated) {
     if (tint && (tint -= dt) <= 0) { tint = 0; K.calm(); } if (hic && (hicT -= dt) < 0) { hic--; hicT = 1.6 + Math.random() * 2; K.tone(420, 900, 0.07, 0.09, 'triangle'); if (!seated && api().player.ground) api().player.v.y = 4.5; }

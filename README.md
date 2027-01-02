@@ -60,13 +60,16 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `courses.js` | Races you lay out yourself in the sandbox |
 | `train.js` | The train in the sandbox, and the hatch in its roof |
 | `nook.js` | The rooms behind doors that look slightly wrong, the long Casino hallway, and the inside of the train |
-| `limbo.js` | The twelve endless places behind the doors of the hallway with no name. Each is one piece that repeats for ever |
-| `dream.js` | The dream: go to sleep in a bed. What you do not look at changes |
+| `limbo.js` | The twelve endless places behind the doors of the hallway with no name. Each is one piece that repeats for ever. On the street with the houses you now and then see yourself cross the other road |
+| `hills.js` | Behind the front door of those houses: green hills without an end, and a windmill every minute or two at full speed |
+| `twin.js` | Copies of your own body that move when you move, and the plain blocks, haze and sky the strange places are drawn with |
+| `dream.js` | The dream: go to sleep in a bed. Five places where turning round does not work the way it should |
 | `guide.js` | What a locked thing is and how to open it, and one short card when something opens |
 | `howto.js` | How to play: small moving scenes and a practice strip |
 | `odd.js` | The faint drawings behind the menus, and the rare low hum. One switch in Dev mode |
 | `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look. The one that swims past can be ridden |
-| `seat.js` | Sitting on furniture, in the house and the Casino, and the eleven things to smoke, there or in the middle of a run |
+| `prompt.js` | The small box that says what you can do here, for every place that has one |
+| `seat.js` | Sitting on furniture, in the house and the Casino, and the things to smoke, there or in the middle of a run: how they burn down, and putting them away |
 | `drink.js` | Ordering a drink at the empty Casino bars |
 | `mate.js` | Somebody else in your house, who runs when you talk to them |
 | `stuff.js` | Furniture, art for the walls, cats and house codes |

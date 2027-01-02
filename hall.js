@@ -289,7 +289,7 @@ const Beyond = (() => {
     { fog: 0x3a1420, A: card, B: card, a: (a, b) => [0, 0, (a + b) * Math.PI / 4, 1], b: (a, b) => [4.6 + wave(b, a), 0, -(a + b) * Math.PI / 4, 1.4] },
     { fog: 0x2e2410, A: stool, B: stool, a: (a, b) => [0, 0, 0, 1 + ((a + b) & 3) * 0.5], b: (a, b) => [8 - ((a + b) & 3), 1, 0, 2] },
     { fog: 0x1a1a3a, A: die, B: EYE, a: (a, b) => [(wave(a, b) + 2) * 0.4, 0, (a - b) * Math.PI / 4, 1], b: (a, b) => [4.4 + wave(a, b) * 0.6, 0, 0, 1] }];
-  function solid(box) { box(-60, Y - 2, -60, 60, Y, 60); for (let a = -5; a < 5; a++) for (let b = -5; b < 5; b++) { const x = (a + 0.5) * CELL, z = (b + 0.5) * CELL; box(x - 1, Y, z - 0.7, x + 1, Y + 1.2, z + 0.7); } }
+  function solid(box) { box(-60, Y - 2, -60, 60, Y, 60); }
   function build(k) {
     K = k; const F = [[-1.15, 0, -0.35, -0.85, 3.3, 0.35, G, 0.2], [0.85, 0, -0.35, 1.15, 3.3, 0.35, G, 0.2], [-1.15, 3, -0.35, 1.15, 3.35, 0.35, G, 0.2], [-0.85, 0, -0.2, 0.85, 3, 0.2, 0x000002, 1], [-0.85, 0, 0.2, 0.85, 0.06, 0.6, 0xffe2a0, 1.2], [-0.85, 0, -0.6, 0.85, 0.06, -0.2, 0xffe2a0, 1.2]]; door = new THREE.Mesh(K.many(F), plain()); door.visible = false; K.G.add(door);
     exits = new THREE.InstancedMesh(door.geometry, door.material, 25); const m = new THREE.Matrix4(); for (let i = 0; i < 25; i++) exits.setMatrixAt(i, m.makeTranslation((i % 5 - 2) * R * 2 + 3, Y, (Math.floor(i / 5) - 2) * R * 2 + 3)); exits.frustumCulled = exits.visible = false; K.G.add(exits);
@@ -297,7 +297,10 @@ const Beyond = (() => {
   }
   const plain = () => K.mat('void main(){gl_FragColor=vec4(lit(C,gl),1.);}', { vertexColors: true });
   // The same thing in every cell, above the floor and again under it
+  const solidOf = (g, [y, over, turn, s]) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const b of g) for (let i = 0; i < 8; i++) { let X = b[i & 1 ? 3 : 0] * s, Yy = b[i & 2 ? 4 : 1] * s, Z = b[i & 4 ? 5 : 2] * s; const c = Math.cos(turn), q = Math.sin(turn), x = X * c + Z * q; let z = -X * q + Z * c; if (over) { Yy = -Yy; z = -z; } [x, Yy + y + Y, z].forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); } return [...lo, ...hi]; };
+  let things = [], stuff = []; // for the camera, and what you can bump into
   function fillWith(n) {
+    things = []; stuff = []; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (const [g, at] of [[KIND[n].A, KIND[n].a], [KIND[n].B, KIND[n].b]]) { const q = solidOf(g, at(a, b)), x = (a + 0.5) * CELL, z = (b + 0.5) * CELL; const e = [q[0] + x, q[1], q[2] + z, q[3] + x, q[4], q[5] + z]; things.push(e); if (e[1] < Y + 4) for (const i of [-1, 0]) for (const j of [-1, 0]) stuff.push(Void.solid(e[0] + i * R * 2, e[1], e[2] + j * R * 2, e[3] + i * R * 2, e[4], e[5] + j * R * 2)); } for (const [a, b] of [[-1.15, -0.85], [0.85, 1.15], [-0.85, 0.85]]) things.push([3 + a, Y, 2.65, 3 + b, Y + 3.35, 3.35]);
     for (const m of set) { K.G.remove(m); m.geometry.dispose(); m.dispose(); } set = []; const q = KIND[n], N = 18, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), Z = new THREE.Vector3(); for (const [g, at] of [[q.A, q.a], [q.B, q.b]]) { const m = new THREE.InstancedMesh(K.many(g), door.material, N * N * 2); let i = 0; for (let a = -N / 2; a < N / 2; a++) for (let b = -N / 2; b < N / 2; b++) { const [y, over, turn, s] = at(((a % 4) + 4) % 4, ((b % 4) + 4) % 4), x = (a + 0.5) * CELL, z = (b + 0.5) * CELL; for (const w of [1, -1]) m.setMatrixAt(i++, M.compose(P.set(x, Y + w * y + (w < 0 ? -0.05 : 0), z), Q.setFromEuler(E.set((over ? Math.PI : 0) + (w < 0 ? Math.PI : 0), turn, 0)), Z.set(s, s, s))); } m.frustumCulled = false; K.G.add(m); set.push(m); }
   }
   const luck = (x, z, n) => { const v = Math.sin(x * 12.9898 + z * 78.233 + n * 37.719) * 43758.5453; return v - Math.floor(v); };
@@ -309,7 +312,7 @@ const Beyond = (() => {
   let visit = 1, scanT = 0; const fog = new THREE.Color(), home = new THREE.Color(0x241c30);
   function go(to) { const p = K.api().player; inside = { back: { x: to.x + to.nx * 2.4, y: 0.05, z: to.z + to.nz * 2.4 }, was: { ...off } }; let n = any(KIND.length); if (n === been) n = (n + 1) % KIND.length; been = n; fillWith(n); fog.setHex(KIND[n].fog); K.F.value.copy(fog); show(true); p.reset({ x: 0, y: Y + 0.05, z: 1 }); K.api().face(); hold = 0.6; K.tone(110, 55, 1.2, 0.14, 'triangle'); K.hiss(300, 60, 0.9, 0.12); }
   function out() { const p = K.api().player, b = inside.back; inside = null; show(false); K.F.value.copy(home); p.reset({ x: b.x, y: b.y, z: b.z }); K.tone(55, 110, 0.8, 0.12, 'triangle'); hold = 1; }
-  const show = on => { grid.visible = exits.visible = on; for (const m of set) m.visible = on; for (const m of K.tiles) m.visible = !on; door.visible = false; };
+  const show = on => { if (World.course) World.course.movers = on ? stuff : []; View.C.block = on ? (...a) => Void.hit(things, [R * 2, 0, R * 2], ...a) : null; grid.visible = exits.visible = on; for (const m of set) m.visible = on; for (const m of K.tiles) m.visible = !on; door.visible = false; };
   function step(dt) {
     t += dt; hold -= dt; const a = K.api(), p = a.player; if (inside) {
       for (const k of ['x', 'z']) if (Math.abs(p.p[k]) > R) { const d = -Math.sign(p.p[k]) * R * 2; a.shift(k === 'x' ? d : 0, k === 'z' ? d : 0); } if (p.p.y < Y - 5) p.reset({ x: 0, y: Y + 0.05, z: 1 }); if (hold < 0 && Math.abs(p.p.x - 3) < 0.95 && Math.abs(p.p.z - 3) < 0.75) out(); a.tip(''); return true; }
