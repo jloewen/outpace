@@ -9,7 +9,7 @@
   let playing = false, sens = 1;
 
   // ---------- settings ----------
-  const VERSION = '3.53', STORE = 'driftline3', CAM = { ...Air.DEF, fps: 12, sens: 1, zoom: 100, view: 900, pix: 3, wow: 1, vol: 50, volFx: 100, volBed: 100, volUi: 80, volMus: 50, cbN: 100, tips: 1, clockN: 100, fov: 70, lineN: 100, dithN: 100, cols: 20, partN: 100, shakeN: 100, cap: 0, hazeN: 100, darkN: 100, dropsN: 100, ui: 100, hud: 100, padSens: 100, padDead: 15, opStats: 45, opArt: 85, opMeter: 90, opBox: 25,
+  const VERSION = '3.54', STORE = 'driftline3', CAM = { ...Air.DEF, fps: 12, sens: 1, zoom: 100, view: 900, pix: 3, wow: 1, vol: 50, volFx: 100, volBed: 100, volUi: 80, volMus: 50, cbN: 100, tips: 1, clockN: 100, fov: 70, lineN: 100, dithN: 100, cols: 20, partN: 100, shakeN: 100, cap: 0, hazeN: 100, darkN: 100, dropsN: 100, ui: 100, hud: 100, padSens: 100, padDead: 15, opStats: 45, opArt: 85, opMeter: 90, opBox: 25,
     variety: 32, pats: 100, area: 10, islands: 100, stages: 100, hoopN: 100, toyN: 100, deco: 100, ...Worlds.USUAL }; // sliders that aren't movement
   const S = { ...CAM, fx: true, snd: true, aim: true, ghost: true, music: true, menuMus: true, safe: false, tour: true, still: false, manim: true, dim: true, rate: false, dev: false, flipY: false, rumble: true, ui: 100, ...Object.fromEntries(Object.entries(Worlds.BASE).filter(([k]) => !(k in Worlds.USUAL))), tune: {}, seed: 7, at: null, found: [] }, DEF = { ...TUNE };
   try {

@@ -35,7 +35,7 @@ const Seat = (() => {
   // The key pressed: light something, then the next thing each time, round and round. Kept down: a puff. Works in a seat and anywhere else, whatever they are doing
   function light(snd, down) { sound = snd; if (lit < 0) return swap(last1); press = down || null; pressT = 0; changed = false; if (!press) other(); return true; }
   // Another key: put it away
-  function quit(snd) { sound = snd; press = null; if (lit < 0) return false; if (sound) sound.hiss(700, 260, 0.22, 0.08); return swap(-1); }
+  function quit(snd) { sound = snd; press = null; if (lit < 0) return false; if (away > 0) { later = true; return true; } if (sound) sound.hiss(700, 260, 0.22, 0.08); return swap(-1); }
   function again() { tell('puff', lit + 1); if (pu < 0) { pu = 0; blew = 0; turn++; } else if (pu > T.in) more = true; }
   const other = () => swap((lit + 1) % THINGS.length);
   function swap(n) { const end = n < 0 && lit >= 0; if (end && stick && !on0()) off = { t: pu > T.up && pu < T.let ? 0.2 : 0, toss: burn >= 1 && (LAST[what()] || [])[1] !== 'bowl', go: null }; else if (!end) { off = null; burn = 0; last1 = n; } const first = lit < 0 && n >= 0 && !on, held = lit >= 0 && n >= 0 && pu >= 0 && pu < T.up; lit = n; tell('smoke', lit + 1); lone = true; if (!held) { fetch = first; pu = first ? 0 : -1; if (first) turn++; } /* still on its way up: only what is in the hand changes */ idle = AUTO - 0.7; more = false; blew = 0; if (lit >= 0 && sound) { sound.hiss(2600, 1400, 0.16, 0.12); sound.hiss(900, 500, 0.3, 0.06); } return true; }
@@ -70,17 +70,26 @@ const Seat = (() => {
     B.set(0, 0, GRIP).applyQuaternion(qa).add(A); const to = [-B.x + 0.03 * (1 - w), B.y - 0.13 + 0.05 * w, B.z + 0.02 - 0.02 * w]; if (f !== undefined) { const H = to.map((v, i) => POCKET[i] + (v - POCKET[i]) * f + (i === 2 ? Math.sin(f * Math.PI) * 0.16 : 0)); stick.position.set(A.x - H[0] + to[0], A.y + H[1] - to[1], A.z + H[2] - to[2]); stick.quaternion.copy(qa); stick.visible = f > 0; H.q = qa; H.k = f; return H; }
     const H = !rest ? to : to.map((v, i) => rest[i] + (v - rest[i]) * k + (i === 2 ? Math.sin(k * Math.PI) * 0.06 : 0)); H.q = qa; H.k = k; return H; // q, k: the hand turns until it is square to what it holds
   }
+  // While the right hand lifts a glass, the left one takes what they smoke out of the mouth, holds it beside them, and puts it back after. away = how long it has been out, AWAY = when it is all the way out
+  const AWAY = 0.7, SIDE = [0.36, 0.1, 0.3]; let away = 0, later = false;
+  function aside(a) {
+    if (!(away > 0) || lit < 0) return a; const m = cut(away, 0, 0.32), w = cut(away, 0.28, AWAY); a.HL = () => {
+      const { head, chest } = View.bones, neck = head.parent; IN[2] = Snug.front; if (stick.parent !== chest) chest.add(stick); stick.scale.setScalar(1.15); head.updateMatrix(); neck.updateMatrix(); A.set(...IN).applyMatrix4(head.matrix).applyMatrix4(neck.matrix); qa.copy(head.quaternion).multiply(tilt);
+      qb.setFromEuler(eu.set(-0.25, 0.45, 0)); A.lerp(B.set(...SIDE), w); qa.slerp(qb, w); stick.position.copy(A); stick.quaternion.copy(qa); B.set(0, 0, GRIP).applyQuaternion(qa).add(A); const H = [B.x + 0.03, B.y - 0.13 + 0.05 * w, B.z + 0.02 - 0.02 * w]; H.q = qa; H.k = m; H.mix = m; return H;
+    }; return a;
+  }
   // Out of the seat it stays in the mouth, whatever they do
   const stay = () => { stick.scale.setScalar(1.15); IN[2] = Snug.front; const { head } = View.bones; if (stick.parent !== head) head.add(stick); stick.position.set(...IN); stick.quaternion.copy(tilt); };
   function smoke(dt, act, busy) {
     const free = !on && !busy; View.C.hands = null; if (lit >= 0 && !on && !rerun && (beat += dt) > 1) { beat = 0; tell('smoking', lit + 1); if (LAST[what()]) tell('burn', Math.round(burn * 100)); }
     if (on && at.W.smoke && lit < 0 && !lone) { lit = 1; idle = AUTO - 1; } if (lit < 0) { act = rid(dt, act, busy); drift(dt); return act; } make(); wane(); const [, , size, , how] = THINGS[lit], bub = how === 'bubble', vape = how === 'vape', lasts = LAST[what()];
+    away = Math.max(0, Math.min(AWAY, away + (Drink.state === 'drink' ? dt : -dt))); if (away > 0) { pu = -1; idle = 0; more = fetch = false; press = null; } else if (later) { later = false; quit(sound); act = rid(dt, act, busy); drift(dt); return act; }
     if (press) { pressT += dt; if (!press()) { press = null; if (!changed) { other(); make(); } } else if (pressT > 0.35 && !changed) { changed = true; again(); } }
     if (!act && !free || busy) { pu = -1; fetch = false; more = false; idle = 0; } else if (pu >= 0) { if ((pu += dt) > T.down) { pu = -1; idle = 0; fetch = false; } else if (more && pu > T.let) { more = false; pu = T.up; fetch = false; blew = 0; turn++; } } else if (!rerun && (idle += dt) > AUTO) again();
-    if (lasts && burn < 1) burn = Math.min(rerun ? 0.99 : 1, burn + dt * (pu > T.up && pu < T.drag ? 3 : 1) / lasts[0]); if (burn >= 1 && !rerun) { more = false; if (pu < 0 || pu > T.let) { tell('burn', 100); swap(-1); act = rid(dt, act, busy); drift(dt); return act; } }
+    if (lasts && burn < 1) burn = Math.min(rerun ? 0.99 : 1, burn + dt * (pu > T.up && pu < T.drag ? 3 : 1) / lasts[0]); if (burn >= 1 && !rerun && !away) { more = false; if (pu < 0 || pu > T.let) { tell('burn', 100); swap(-1); act = rid(dt, act, busy); drift(dt); return act; } }
     const u = pu, go = u >= 0, k = !go ? 0 : u < T.let ? cut(u, 0, T.up) : 1 - cut(u, T.let, T.down), w = !go ? 0 : cut(u, T.drag, T.out) - cut(u, T.blow, T.in), drag = go && u > T.up && u < T.drag, out = go && u > T.out - 0.08 && u < T.blow, cough = size > 1.5 && !vape && turn % 3 === 2 && out;
     const { head } = View.bones; const out0 = fetch && u < T.up; if (!out0) stick.visible = true; if (drag && !hit) tell('hit', lit + 1); hit = drag;
-    if (!go) { stay(); if (act && !busy) act.HR = at.W.rest || [0.36, -0.06, 0.32]; } else if (!act) {
+    if (away > 0) { if (act) { if (!busy) act.HR = at.W.rest || [0.36, -0.06, 0.32]; aside(act); } else if (free) View.C.hands = t => aside({ ...t }); } else if (!go) { stay(); if (act && !busy) act.HR = at.W.rest || [0.36, -0.06, 0.32]; } else if (!act) {
       // On the move: the rest of the body goes on with what it does, and only the right arm and the head are borrowed
       const c = cough ? Math.floor((u - T.out) * 9) % 2 ? 14 : 2 : drag ? 2 : -13 * (cut(u, T.out - 0.1, T.out + 0.16) - cut(u, T.blow - 0.16, T.blow + 0.1)), f = out0 ? cut(u, 0.2, T.up) : undefined, m = out0 ? cut(u, 0, 0.2) : k;
       View.C.hands = t => { const n = { ...t, nod: t.nod + c }; n.HR = () => { const H = hand(n, null, k, w, f); H.mix = m; return H; }; return n; };
@@ -123,7 +132,7 @@ const Seat = (() => {
   function sit(hit, p) { on = hit; way = 0; t = 0; lone = lit >= 0; pu = -1; idle = 0; press = null; free = false; from = { ...p }; place(); }
   function next() { if (!on) return false; way = (way + 1) % HOW[on.q.how].length; t = 0; place(); return true; }
   function rise() { if (on) View.C.act = null; on = null; pu = -1; press = null; more = false; fresh0 = true; View.C.hands = null; if (stick && lit >= 0) stay(); }
-  function drop() { rise(); lit = -1; burn = 0; off = null; lone = false; if (stick) { stick.visible = false; for (const q of puffs) { q.t = 9; q.m.visible = false; } } }
+  function drop() { rise(); lit = -1; away = 0; later = false; burn = 0; off = null; lone = false; if (stick) { stick.visible = false; for (const q of puffs) { q.t = 9; q.m.visible = false; } } }
   // Every frame while seated. go = something is pressed to move. True while the seat has you
   function step(dt, pl, go, busy) {
     if (!on) return false; t += dt; if (last && Math.hypot(pl.p.x - last.x, pl.p.z - last.z) > 0.01) { last = null; rise(); return false; } if (!go) free = true;
@@ -131,5 +140,5 @@ const Seat = (() => {
     pl.p = { x: at.x, y: at.y, z: at.z }; pl.v = { x: 0, y: 0, z: 0 }; pl.ground = true; pl.state = 'run'; last = { x: at.x, z: at.z }; View.C.act = smoke(dt, { ...REST, ...at.W.pose(t), y: at.hip, face: at.f }, busy); return true;
   }
   let last = null;
-  return { shift: (x, y, z) => { for (const q of puffs) { q.m.position.x += x; q.m.position.y += y; q.m.position.z += z; } if (stick && stick.parent === View.scene) { stick.position.x += x; stick.position.y += y; stick.position.z += z; } }, near, sit: (h, p) => { last = null; sit(h, p); }, next, step, walk, watch, unwatch, set heard(f) { tell = (e, d) => { if (!rerun) f(e, d); }; }, light, quit, what, get puffing() { return pu; }, get burn() { return burn; }, set burn(v) { burn = v; }, get stick() { return stick; }, THINGS, drop: () => { last = null; drop(); }, moved(k, d) { if (on) { at[k] += d; from[k] += d; if (last) last[k] += d; } }, HOW, WAYS, get on() { return !!on; }, get way() { return on ? HOW[on.q.how][way] : ''; } };
+  return { shift: (x, y, z) => { for (const q of puffs) { q.m.position.x += x; q.m.position.y += y; q.m.position.z += z; } if (stick && stick.parent === View.scene) { stick.position.x += x; stick.position.y += y; stick.position.z += z; } }, near, sit: (h, p) => { last = null; sit(h, p); }, next, step, walk, watch, unwatch, set heard(f) { tell = (e, d) => { if (!rerun) f(e, d); }; }, light, quit, what, aside, get puffing() { return pu; }, get burn() { return burn; }, set burn(v) { burn = v; }, get stick() { return stick; }, THINGS, drop: () => { last = null; drop(); }, moved(k, d) { if (on) { at[k] += d; from[k] += d; if (last) last[k] += d; } }, HOW, WAYS, get on() { return !!on; }, get way() { return on ? HOW[on.q.how][way] : ''; } };
 })();

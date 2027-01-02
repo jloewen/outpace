@@ -62,7 +62,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `nook.js` | The rooms behind doors that look slightly wrong, the long Casino hallway, and the inside of the train |
 | `limbo.js` | The twelve endless places behind the doors of the hallway with no name. Each is one piece that repeats for ever. On the street with the houses you now and then see yourself cross the other road |
 | `hills.js` | Behind the front door of those houses: green hills without an end, and a windmill every minute or two at full speed |
-| `twin.js` | Copies of your own body that move when you move, and the plain blocks, haze and sky the strange places are drawn with |
+| `twin.js` | Copies of your own body that move when you move, the plain blocks, haze and sky the strange places are drawn with, and whether a spot is inside a block, which keeps the camera out of things |
 | `dream.js` | The dream: go to sleep in a bed. Five places where turning round does not work the way it should |
 | `guide.js` | What a locked thing is and how to open it, and one short card when something opens |
 | `howto.js` | How to play: small moving scenes and a practice strip |
@@ -70,7 +70,7 @@ Nothing is saved behind your back: replays and clips are only kept when you say 
 | `dread.js` | Rare things far off in the sandbox, at the edge of what you see. Gone when you look. The one that swims past can be ridden |
 | `prompt.js` | The small box that says what you can do here, for every place that has one |
 | `seat.js` | Sitting on furniture, in the house and the Casino, and the things to smoke, there or in the middle of a run: how they burn down, and putting them away |
-| `drink.js` | Ordering a drink at the empty Casino bars |
+| `drink.js` | Ordering a drink at the empty Casino bars. If you smoke, one hand takes it out while the other lifts the glass |
 | `mate.js` | Somebody else in your house, who runs when you talk to them |
 | `stuff.js` | Furniture, art for the walls, cats and house codes |
 | `titles.js` | Titles for under your name, and tips picked from how you play |

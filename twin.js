@@ -43,5 +43,10 @@ gl_FragColor=vec4(c,1.);}` })); m.frustumCulled = false; m.renderOrder = -9; ret
       for (let i = R[0][0]; i <= R[0][1]; i++) for (let j = R[1][0]; j <= R[1][1]; j++) for (let k = R[2][0]; k <= R[2][1]; k++) { const s = [i * P[0], j * P[1], k * P[2]]; let t0 = 0, t1 = best; for (let a = 0; a < 3 && t0 <= t1; a++) { const p = b[a] + s[a] - o[a], q = b[a + 3] + s[a] - o[a]; if (Math.abs(d[a]) < 1e-7) { if (p > 0 || q < 0) t1 = -1; continue; } const u = p / d[a], v = q / d[a]; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } if (t0 <= t1 && t0 < best) best = t0; } }
     return best;
   }
-  return { geo, uniforms, mat, sky, solid, hit };
+  // Whether a spot is inside one of these blocks, or closer to it than r. Made once for a list, then quick to ask
+  function fill(L) {
+    const S = 2, at = new Map(), cell = v => Math.floor(v / S); for (const b of L) { if (b[4] < 0.1 || Math.min(b[3] - b[0], b[4] - b[1], b[5] - b[2]) < 0.03) continue; for (let i = cell(b[0] - 0.3); i <= cell(b[3] + 0.3); i++) for (let j = cell(b[2] - 0.3); j <= cell(b[5] + 0.3); j++) { const k = i * 4096 + j, l = at.get(k); l ? l.push(b) : at.set(k, [b]); } }
+    return (x, y, z, r) => { const l = at.get(cell(x) * 4096 + cell(z)); if (l) for (const b of l) if (x > b[0] - r && x < b[3] + r && y > b[1] - r && y < b[4] + r && z > b[2] - r && z < b[5] + r) return true; return false; };
+  }
+  return { geo, uniforms, mat, sky, solid, hit, fill };
 })();
