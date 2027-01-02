@@ -89,7 +89,7 @@ vec3 o=mix(c*warm*l*s*1.15,c,clamp(glow,0.,1.))*max(1.,glow)*mix(W,vec3(1.),clam
   function leave() { if (!built || !G.visible) return; World.extra(null); Seat.drop(); Drink.clear(); Tables.leave(); G.visible = false; View.C.act = View.C.cine = null; card(null); api.tip(''); }
   // The seats of the square you stand in
   function seatNear() { const p = api.player.p, I = Math.round(p.x / TILE), J = Math.round(p.z / TILE), l = Hall.seatsOf(I || J || gone ? kindAt(I, J) : -1, Tables.floor), hit = Seat.near(l, { x: p.x - I * TILE, y: p.y, z: p.z - J * TILE }); return hit && { a: hit.a, q: { ...hit.q, x: hit.q.x + I * TILE, z: hit.q.z + J * TILE } }; }
-  const smokeTip = () => `<b>${api.keyS()}</b> ${Seat.what() ? 'take a puff, or hold to change' : 'smoke something'}`;
+  const smokeTip = () => `<b>${api.keyS()}</b> ${Seat.what() ? 'the next thing, hold for a puff<br><b>' + api.keyQ() + '</b> stop smoking' : 'smoke something'}`;
   function sit() { const s = seatNear(); if (s) { Seat.sit(s, api.player.p); Feats.add('sat'); api.tip(`<b>${api.key()}</b> sit another way`); tone(180, 140, 0.08, 0.06, 'triangle'); } }
   function follow(p) {
     const I = Math.round(p.x / TILE), J = Math.round(p.z / TILE); if (tiles.I !== I || tiles.J !== J) { tiles.I = I; tiles.J = J; tiles.forEach((m, k) => { const i = I + k % 5 - 2, j = J + Math.floor(k / 5) - 2; m.visible = !!(i || j) || gone; m.geometry = tiles.geo[kindAt(i, j)]; m.sign.geometry = tiles.signs[kindAt(i, j)]; m.position.set(i * TILE, 0, j * TILE); }); }

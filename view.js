@@ -278,8 +278,8 @@ const View = (() => {
   }  // Everything near a spot at once, for stepping into another place
   // Going somewhere: a first piece at once, and the rest a little each frame behind the loading cover, so neither the picture nor the music stands still. true when all that is near is there
   let easing = 0; const nigh = () => queue.length && queue[queue.length - 1][0] < 240;
-  function easeOn(ms = 11) {
-    if (!easing) return true; if (World.course) { if (!whole) return false; } else { const t0 = performance.now(), end = t0 + ms; while (nigh() && performance.now() < end) { const q = queue[queue.length - 1]; if (!World.mega.ready(q[1], q[2], q[3], end)) break; queue.pop(); if (!live.has(World.key(q[1], q[2], q[3]))) build(q[1], q[2], q[3]); } if (nigh() && t0 - easing < 1500) return false; }
+  function easeOn(now, ms = 11) { // now = it took far too long: go on with what is there
+    if (now) easing = 0; if (!easing) return true; if (World.course) { if (!whole) return false; } else { const t0 = performance.now(), end = t0 + ms; while (nigh() && performance.now() < end) { const q = queue[queue.length - 1]; if (!World.mega.ready(q[1], q[2], q[3], end)) break; queue.pop(); if (!live.has(World.key(q[1], q[2], q[3]))) build(q[1], q[2], q[3]); } if (nigh() && t0 - easing < 1500) return false; }
     easing = 0; return true;
   }
   function fill(pl, ms = 400, bit = false) { easing = bit ? performance.now() : 0; if (bit) ms = 24; pos.set(pl.p.x, pl.p.y, pl.p.z); C.f.copy(pos); C.f.y += 1.5; C.was = null; scan = 0; stream({ speed: 0, v: { x: 0, y: 0, z: 0 } }, ms, true); H.s = 0; wave = 9; }

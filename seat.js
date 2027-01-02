@@ -29,11 +29,13 @@ const Seat = (() => {
     ['Chimney', [[0.05, 0.05, 0.12, 0x8a8a98, 0, 0.06], [0.2, 0.3, 0.2, 0xa8483a, 0.07, 0.2], [0.24, 0.05, 0.24, 0x7a3028, 0.22, 0.2], [0.12, 0.03, 0.12, 0, 0.255, 0.2, 1]], 2.6, 0x9a96a4]];
   let lit = -1, sound = null, stick = null, glow = [], cloud = null, puffs = [], fresh = 0, made = -1, blew = 0, pu = -1, idle = 0, turn = 0, more = false, press = null, pressT = 0, lone = false, clock = 0, late = 0, changed = false, fetch = false, rerun = false, beat = 0, tell = () => {}; const V = () => new THREE.Vector3(), mouth = V(), palm = V(), q1 = new THREE.Quaternion();
   const box = (w, h, d, c, o) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c, ...o })), ease = k => k * k * (3 - 2 * k);
-  // The key pressed: light something, or take a puff of what is lit. Kept down: something else. Kept down longer: put away. Works in a seat and anywhere else, whatever they are doing
-  function light(snd, down) { sound = snd; if (lit < 0) return other(); press = down || null; pressT = 0; changed = false; if (!press) again(); return true; }
+  // The key pressed: light something, then the next thing each time, round and round. Kept down: a puff. Works in a seat and anywhere else, whatever they are doing
+  function light(snd, down) { sound = snd; if (lit < 0) return swap(0); press = down || null; pressT = 0; changed = false; if (!press) other(); return true; }
+  // Another key: put it away
+  function quit(snd) { sound = snd; press = null; if (lit < 0) return false; if (sound) sound.hiss(700, 260, 0.22, 0.08); return swap(-1); }
   function again() { tell('puff', lit + 1); if (pu < 0) { pu = 0; blew = 0; turn++; } else if (pu > T.in) more = true; }
-  const other = () => swap(lit + 1 >= THINGS.length ? -1 : lit + 1);
-  function swap(n) { const first = lit < 0 && n >= 0 && !on; lit = n; tell('smoke', lit + 1); lone = true; fetch = first; pu = first ? 0 : -1; if (first) turn++; idle = AUTO - 0.5; more = false; blew = 0; if (lit >= 0 && sound) { sound.hiss(2600, 1400, 0.16, 0.12); sound.hiss(900, 500, 0.3, 0.06); } return true; }
+  const other = () => swap((lit + 1) % THINGS.length);
+  function swap(n) { const first = lit < 0 && n >= 0 && !on, held = lit >= 0 && n >= 0 && pu >= 0 && pu < T.up; lit = n; tell('smoke', lit + 1); lone = true; if (!held) { fetch = first; pu = first ? 0 : -1; if (first) turn++; } /* still on its way up: only what is in the hand changes */ idle = AUTO - 0.7; more = false; blew = 0; if (lit >= 0 && sound) { sound.hiss(2600, 1400, 0.16, 0.12); sound.hiss(900, 500, 0.3, 0.06); } return true; }
   const what = () => lit < 0 ? '' : THINGS[lit][0];
   function make() { if (!stick) { stick = new THREE.Group(); stick.scale.setScalar(1.15); stick.position.set(-0.07, 0.15, 0.29); stick.rotation.set(0.12, -0.3, 0); View.bones.head.add(stick); cloud = new THREE.Group(); View.scene.add(cloud); for (let k = 0; k < 70; k++) { const m = box(1, 1, 1, ASH, { transparent: true, opacity: 0.5, depthWrite: false }); m.visible = false; cloud.add(m); puffs.push({ m, t: 9, life: 2, v: [0, 0, 0] }); } } if (made === lit) return; made = lit; for (const m of stick.children.slice()) { stick.remove(m); m.geometry.dispose(); m.material.dispose(); } glow = []; for (const [w, h, d, c, y, z, g, x = 0] of THINGS[lit][1]) { const m = box(w, h, d, g === 1 ? 0xff7a3d : c); m.position.set(x, y, z); stick.add(m); if (g) glow.push(m); } }
   function puff(from, big, v, life = 2) { const q = puffs.find(p => p.t > p.life); if (!q) return; const [, , , c, how] = THINGS[lit]; q.m.position.copy(from); q.t = 0; q.life = life; q.m.rotation.y = on ? at.f : View.facing(); q.m.scale.setScalar(big); q.m.visible = true; q.big = big; q.v = v; q.bub = how === 'bubble'; q.m.material.color.setHex(q.bub ? [0x9ce8ff, 0xffb0dc, 0xc8b0ff][Math.floor(Math.random() * 3)] : c); }
@@ -54,7 +56,7 @@ const Seat = (() => {
   function smoke(dt, act, busy) {
     const free = !on && !busy; View.C.hands = null; if (lit >= 0 && !on && !rerun && (beat += dt) > 1) { beat = 0; tell('smoking', lit + 1); }
     if (on && at.W.smoke && lit < 0 && !lone) { lit = 1; idle = AUTO - 1; } if (lit < 0) { if (stick) stick.visible = false; drift(dt); return act; } make(); const [, , size, , how] = THINGS[lit], bub = how === 'bubble';
-    if (press) { pressT += dt; if (!press()) { press = null; if (!changed) again(); } else if (pressT > 1.4) { press = null; swap(-1); stick.visible = false; drift(dt); return act; } else if (pressT > 0.45 && !changed) { changed = true; other(); if (lit < 0) return act; make(); } }
+    if (press) { pressT += dt; if (!press()) { press = null; if (!changed) { other(); make(); } } else if (pressT > 0.35 && !changed) { changed = true; again(); } }
     if (!act && !free || busy) { pu = -1; fetch = false; more = false; idle = 0; } else if (pu >= 0) { if ((pu += dt) > T.down) { pu = -1; idle = 0; fetch = false; } else if (more && pu > T.let) { more = false; pu = T.up; fetch = false; blew = 0; turn++; } } else if (!rerun && (idle += dt) > AUTO) again();
     const u = pu, go = u >= 0, k = !go ? 0 : u < T.let ? cut(u, 0, T.up) : 1 - cut(u, T.let, T.down), w = !go ? 0 : cut(u, T.drag, T.out) - cut(u, T.blow, T.in), drag = go && u > T.up && u < T.drag, out = go && u > T.out - 0.08 && u < T.blow, cough = size > 1.5 && turn % 3 === 2 && out, bang = how === 'pop' && go && u > T.out;
     const { head } = View.bones; const out0 = fetch && u < T.up; if (!out0) stick.visible = !bang;
@@ -110,5 +112,5 @@ const Seat = (() => {
     pl.p = { x: at.x, y: at.y, z: at.z }; pl.v = { x: 0, y: 0, z: 0 }; pl.ground = true; pl.state = 'run'; last = { x: at.x, z: at.z }; View.C.act = smoke(dt, { ...REST, ...at.W.pose(t), y: at.hip, face: at.f }, busy); return true;
   }
   let last = null;
-  return { near, sit: (h, p) => { last = null; sit(h, p); }, next, step, walk, watch, unwatch, set heard(f) { tell = (e, d) => { if (!rerun) f(e, d); }; }, light, what, get puffing() { return pu; }, THINGS, drop: () => { last = null; drop(); }, moved(k, d) { if (on) { at[k] += d; from[k] += d; if (last) last[k] += d; } }, HOW, WAYS, get on() { return !!on; }, get way() { return on ? HOW[on.q.how][way] : ''; } };
+  return { near, sit: (h, p) => { last = null; sit(h, p); }, next, step, walk, watch, unwatch, set heard(f) { tell = (e, d) => { if (!rerun) f(e, d); }; }, light, quit, what, get puffing() { return pu; }, THINGS, drop: () => { last = null; drop(); }, moved(k, d) { if (on) { at[k] += d; from[k] += d; if (last) last[k] += d; } }, HOW, WAYS, get on() { return !!on; }, get way() { return on ? HOW[on.q.how][way] : ''; } };
 })();
